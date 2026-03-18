@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './Qa.css';
+import './Qa.scss';
 
 interface QaKnowledge {
   id: number;

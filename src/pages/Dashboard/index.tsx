@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import './Dashboard.css';
+import './Dashboard.scss';
 
 // 注册 Chart.js 组件
 Chart.register(...registerables);

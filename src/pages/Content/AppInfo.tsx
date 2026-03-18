@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './AppInfo.css';
+import './AppInfo.scss';
 
 export default function AppInfo() {
   const [appInfo, setAppInfo] = useState({

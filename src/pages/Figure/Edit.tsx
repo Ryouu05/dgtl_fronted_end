@@ -1,6 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import './Edit.css';
+import './Edit.scss';
 
 interface ActionVideo {
   id: string;

@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
-import './Sidebar.css';
+import './Sidebar.scss';
 
 interface MenuItem {
   path: string;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './Agreement.css';
+import './Agreement.scss';
 
 export default function AgreementManagement() {
   const [agreements, setAgreements] = useState({

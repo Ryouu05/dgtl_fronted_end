@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import '../Add/Add.css';
+import '../Add/Add.scss';
 
 interface FormData {
   id: string;

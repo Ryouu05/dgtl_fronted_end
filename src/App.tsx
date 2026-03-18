@@ -28,7 +28,7 @@ import AppInfo from './pages/Content/AppInfo';
 import UserManagement from './pages/User';
 import UserAdd from './pages/User/Add';
 import UserEdit from './pages/User/Edit';
-import './App.css';
+import './App.scss';
 
 function App() {
   return (

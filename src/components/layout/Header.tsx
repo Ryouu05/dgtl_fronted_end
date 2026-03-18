@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './Header.css';
+import './Header.scss';
 
 export default function Header() {
   const navigate = useNavigate();

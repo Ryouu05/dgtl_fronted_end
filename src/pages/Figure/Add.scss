@@ -1,0 +1,1005 @@
+// SCSS变量定义
+$primary-color: #605DFF;
+$secondary-color: #7B78FF;
+$bg-color: #1C2739;
+$text-white: #ffffff;
+$text-white-op-8: rgba(255, 255, 255, 0.8);
+$text-white-op-7: rgba(255, 255, 255, 0.7);
+$text-white-op-6: rgba(255, 255, 255, 0.6);
+$text-white-op-5: rgba(255, 255, 255, 0.5);
+$text-white-op-4: rgba(255, 255, 255, 0.4);
+$text-white-op-1: rgba(255, 255, 255, 0.1);
+$bg-white-op-05: rgba(255, 255, 255, 0.05);
+$bg-white-op-03: rgba(255, 255, 255, 0.03);
+$bg-white-op-08: rgba(255, 255, 255, 0.08);
+$bg-white-op-1: rgba(255, 255, 255, 0.1);
+$border-white-op-1: rgba(255, 255, 255, 0.1);
+$error-color: #ef4444;
+$success-color: #22c55e;
+
+// ==================== 页面基础 ====================
+.figure-add-page {
+  padding: 20px;
+  background-color: $bg-color;
+  min-height: 100vh;
+}
+
+// ==================== 页面容器 ====================
+.page-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+// ==================== 页面标题 ====================
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+
+  &-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+.back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: $bg-white-op-05;
+  color: $text-white-op-7;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  text-decoration: none;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.9);
+  }
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: $text-white;
+  margin: 0;
+}
+
+// ==================== 进度步骤条 ====================
+.steps-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 40px;
+  padding: 20px;
+  background: $bg-white-op-03;
+  border-radius: 16px;
+  border: 1px solid $bg-white-op-08;
+}
+
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  &.active {
+    .step-number {
+      background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+      border-color: $primary-color;
+      color: $text-white;
+      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.4);
+    }
+
+    .step-label {
+      color: $primary-color;
+    }
+  }
+}
+
+.step-number {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: $bg-white-op-05;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  color: $text-white-op-5;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.step-label {
+  font-size: 13px;
+  color: $text-white-op-5;
+  font-weight: 500;
+}
+
+.step-line {
+  width: 60px;
+  height: 2px;
+  background: $bg-white-op-1;
+  transition: all 0.3s ease;
+
+  &.active {
+    background: linear-gradient(90deg, $primary-color 0%, $secondary-color 100%);
+  }
+}
+
+// ==================== 表单容器 ====================
+.form-container {
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 16px;
+  padding: 32px;
+}
+
+.step-content {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: $text-white;
+  margin: 0 0 24px 0;
+}
+
+// ==================== 表单元素 ====================
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-white-op-8;
+  margin-bottom: 10px;
+}
+
+.required {
+  color: $error-color;
+  margin-left: 2px;
+}
+
+.char-count {
+  font-size: 12px;
+  color: $text-white-op-4;
+  text-align: right;
+  margin-top: 6px;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  background: $bg-white-op-05;
+  border: 1px solid $bg-white-op-1;
+  border-radius: 10px;
+  color: $text-white;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+
+  &::placeholder {
+    color: $text-white-op-4;
+  }
+
+  &:hover,
+  &:focus {
+    border-color: $primary-color;
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+
+.form-select {
+  option {
+    background: $bg-color;
+    color: $text-white;
+  }
+}
+
+.form-hint {
+  display: block;
+  font-size: 12px;
+  color: $text-white-op-5;
+  margin-top: 6px;
+}
+
+// ==================== 创建方式标签按钮 ====================
+.create-type-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  background: $bg-white-op-03;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid $bg-white-op-1;
+}
+
+.type-tab {
+  flex: 1;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: $text-white-op-6;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+
+  i {
+    font-size: 16px;
+  }
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background: $bg-white-op-05;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+    color: $text-white;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
+    transform: translateY(-1px);
+
+    &:hover {
+      box-shadow: 0 6px 16px rgba(96, 93, 255, 0.4);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+// ==================== 创建方式选择器 ====================
+.create-type-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.create-type-option {
+  flex: 1;
+  padding: 14px 20px;
+  border: 2px solid $bg-white-op-1;
+  border-radius: 12px;
+  background: $bg-white-op-03;
+  color: $text-white-op-7;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: rgba(96, 93, 255, 0.3);
+    background: $bg-white-op-05;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &.active {
+    border-color: $primary-color;
+    background: rgba(96, 93, 255, 0.1);
+    color: $primary-color;
+  }
+}
+
+.option-text {
+  display: block;
+  text-align: center;
+}
+
+// ==================== 风格选择器 ====================
+.style-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.style-option {
+  padding: 16px;
+  border: 2px solid $bg-white-op-1;
+  border-radius: 12px;
+  background: $bg-white-op-03;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: rgba(96, 93, 255, 0.3);
+    background: $bg-white-op-05;
+  }
+
+  &.active {
+    border-color: $primary-color;
+    background: rgba(96, 93, 255, 0.1);
+
+    .style-label {
+      color: $primary-color;
+    }
+  }
+}
+
+.style-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-white-op-8;
+}
+
+// ==================== 上传区域 ====================
+.upload-area {
+  border: 2px dashed $text-white-op-4;
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+  position: relative;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $primary-color;
+    background: rgba(96, 93, 255, 0.05);
+  }
+}
+
+.upload-content {
+  pointer-events: none;
+}
+
+.upload-icon {
+  font-size: 48px;
+  color: rgba(96, 93, 255, 0.3);
+  margin-bottom: 16px;
+}
+
+.upload-text {
+  font-size: 15px;
+  color: $text-white-op-8;
+  margin: 0 0 8px 0;
+}
+
+.upload-hint,
+.upload-recommend {
+  font-size: 13px;
+  color: $text-white-op-5;
+  margin: 4px 0;
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 8px;
+  color: $success-color;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+// ==================== 动作视频区域 ====================
+.action-video-section {
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.action-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.action-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: $text-white;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-upload-video {
+  padding: 8px 16px;
+  background: rgba(96, 93, 255, 0.1);
+  border: 1px solid rgba(96, 93, 255, 0.3);
+  border-radius: 8px;
+  color: $primary-color;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  &:hover {
+    background: rgba(96, 93, 255, 0.2);
+    border-color: $primary-color;
+  }
+}
+
+.empty-videos-hint {
+  padding: 24px;
+  text-align: center;
+  color: $text-white-op-4;
+  font-size: 14px;
+  border: 1px dashed $bg-white-op-1;
+  border-radius: 8px;
+}
+
+// ==================== 视频列表 ====================
+.video-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.video-item-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: rgba(96, 93, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.video-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.video-thumbnail {
+  width: 64px;
+  height: 40px;
+  background: rgba(96, 93, 255, 0.1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.video-icon {
+  font-size: 16px;
+  color: rgba(96, 93, 255, 0.5);
+}
+
+.video-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.video-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-white;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-meta {
+  font-size: 12px;
+  color: $text-white-op-5;
+}
+
+.btn-delete-video {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: $bg-white-op-05;
+  color: $text-white-op-7;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: $error-color;
+  }
+}
+
+.video-trigger-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .form-label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .form-input {
+    font-size: 13px;
+    padding: 10px 14px;
+  }
+
+  .form-hint {
+    font-size: 11px;
+  }
+}
+
+// ==================== 预览区域 ====================
+.preview-section {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.preview-card {
+  width: 100%;
+  max-width: 300px;
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.preview-image {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: linear-gradient(135deg, rgba(96, 93, 255, 0.1), rgba(96, 93, 255, 0.05));
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.preview-icon {
+  font-size: 64px;
+  color: rgba(96, 93, 255, 0.3);
+}
+
+.preview-info {
+  text-align: center;
+}
+
+.preview-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: $text-white;
+  margin: 0 0 8px 0;
+}
+
+.preview-meta {
+  font-size: 14px;
+  color: $text-white-op-6;
+  margin: 0 0 12px 0;
+}
+
+.preview-gender {
+  color: $text-white-op-8;
+}
+
+.preview-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.type-badge,
+.style-badge {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.type-badge {
+  background: rgba(96, 93, 255, 0.2);
+  color: $primary-color;
+}
+
+.style-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: $success-color;
+}
+
+// ==================== 视频预览区域 ====================
+.preview-videos-section {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid $bg-white-op-08;
+}
+
+.preview-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: $text-white;
+  margin: 0 0 20px 0;
+}
+
+.preview-videos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.preview-video-item {
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 10px;
+  padding: 16px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: rgba(96, 93, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.preview-video-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.preview-video-icon {
+  font-size: 14px;
+  color: $primary-color;
+}
+
+.preview-video-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: $text-white;
+  flex: 1;
+}
+
+.preview-video-triggers {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.triggers-label {
+  color: $text-white-op-5;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.triggers-value {
+  color: $text-white-op-8;
+  display: block;
+}
+
+.triggers-empty {
+  color: $text-white-op-4;
+  font-style: italic;
+}
+
+// ==================== 确认区域 ====================
+.confirm-section {
+  background: $bg-white-op-03;
+  border: 1px solid $bg-white-op-08;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.confirm-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: $text-white;
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid $bg-white-op-08;
+}
+
+.confirm-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-item {
+  display: flex;
+  font-size: 14px;
+}
+
+.confirm-label {
+  color: $text-white-op-5;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+.confirm-value {
+  color: rgba(255, 255, 255, 0.9);
+  flex: 1;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    border: 2px solid $text-white-op-4;
+    border-radius: 6px;
+    background: $bg-white-op-05;
+    cursor: pointer;
+    appearance: none;
+    position: relative;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+
+    &:hover {
+      border-color: $primary-color;
+    }
+
+    &:checked {
+      background: $primary-color;
+      border-color: $primary-color;
+
+      &::after {
+        content: '✓';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: $text-white;
+        font-size: 12px;
+        font-weight: bold;
+      }
+    }
+  }
+
+  span {
+    font-size: 14px;
+    color: $text-white-op-8;
+  }
+}
+
+// ==================== 操作按钮 ====================
+.form-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid $bg-white-op-08;
+}
+
+.btn {
+  flex: 1;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &-secondary {
+    background: $bg-white-op-05;
+    border: 1px solid $bg-white-op-1;
+    color: $text-white-op-7;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: $text-white-op-1;
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+
+  &-primary {
+    background: $primary-color;
+    color: $text-white;
+
+    &:hover:not(:disabled) {
+      background: #4F4CD9;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
+    }
+  }
+
+  &-success {
+    background: linear-gradient(135deg, $success-color 0%, #16a34a 100%);
+    color: $text-white;
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+    }
+  }
+}
+
+// ==================== Toast提示 ====================
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 16px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 9999;
+  animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.toast-success {
+  background: linear-gradient(135deg, $success-color 0%, #16a34a 100%);
+  color: $text-white;
+}
+
+.toast-error {
+  background: linear-gradient(135deg, $error-color 0%, #dc2626 100%);
+  color: $text-white;
+}
+
+.toast-info {
+  background: linear-gradient(135deg, $primary-color 0%, #4F4CD9 100%);
+  color: $text-white;
+}
+
+// ==================== 响应式 ====================
+@media (max-width: 768px) {
+  .figure-add-page {
+    padding: 12px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .steps-container {
+    padding: 12px;
+  }
+
+  .step-number {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .step-label {
+    font-size: 11px;
+  }
+
+  .step-line {
+    width: 40px;
+  }
+
+  .form-container {
+    padding: 20px;
+  }
+
+  .section-title {
+    font-size: 18px;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .toast {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+  }
+}

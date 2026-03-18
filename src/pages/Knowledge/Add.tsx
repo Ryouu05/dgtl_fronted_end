@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import './Add.css';
+import './Add.scss';
 
 type KbType = 'doc' | 'qa';
 

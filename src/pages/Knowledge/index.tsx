@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import './Knowledge.css';
+import './Knowledge.scss';
 
 export default function KnowledgeList() {
   return (

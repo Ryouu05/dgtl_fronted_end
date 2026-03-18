@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './Avatar.css';
+import './Avatar.scss';
 
 interface Avatar {
   id: number;

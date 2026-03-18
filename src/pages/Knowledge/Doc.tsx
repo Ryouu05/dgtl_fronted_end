@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './Doc.css';
+import './Doc.scss';
 
 interface DocKnowledge {
   id: number;

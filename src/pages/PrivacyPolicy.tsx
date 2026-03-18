@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import "./PrivacyPolicy.css";
+import "./PrivacyPolicy.scss";
 
 function PrivacyPolicy() {
   const navigate = useNavigate();

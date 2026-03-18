@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import './Content.css';
+import './Content.scss';
 
 export default function ContentManagement() {
   return (

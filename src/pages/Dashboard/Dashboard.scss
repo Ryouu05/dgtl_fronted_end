@@ -1,0 +1,901 @@
+// ==================== Dashboard 页面样式 ====================
+.dashboard {
+  max-width: 1600px;
+  margin: 0 auto;
+
+  // 页面标题
+  &-header {
+    margin-bottom: var(--spacing-xl);
+  }
+}
+
+.dashboard-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.dashboard-subtitle {
+  font-size: 14px;
+  color: var(--color-text-tertiary);
+}
+
+.dashboard-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 12px;
+  color: var(--color-text-quaternary);
+  margin-top: var(--spacing-sm);
+
+  i {
+    animation: pulse 2s infinite;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+// 区域标题
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-lg);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+
+  i {
+    color: var(--color-primary);
+  }
+}
+
+.section-badge {
+  padding: 2px 8px;
+  background-color: var(--color-primary);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+// 数据卡片网格
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+// 数据卡片
+.stat-card {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  transition: all var(--transition-normal);
+  cursor: default;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--color-primary);
+  }
+
+  &-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--spacing-md);
+  }
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: var(--spacing-xs);
+
+  &.primary {
+    color: var(--color-primary);
+  }
+
+  &.secondary {
+    color: var(--color-info);
+  }
+
+  &.accent {
+    color: var(--color-warning);
+  }
+
+  &.info {
+    color: #8B5CF6;
+  }
+
+  &.success {
+    color: var(--color-success);
+  }
+}
+
+.stat-description {
+  font-size: 11px;
+  color: var(--color-text-quaternary);
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &.primary {
+    background-color: rgba(96, 93, 255, 0.15);
+
+    i {
+      color: var(--color-primary);
+    }
+  }
+
+  &.secondary {
+    background-color: rgba(59, 130, 246, 0.15);
+
+    i {
+      color: var(--color-info);
+    }
+  }
+
+  &.accent {
+    background-color: rgba(245, 158, 11, 0.15);
+
+    i {
+      color: var(--color-warning);
+    }
+  }
+
+  &.info {
+    background-color: rgba(139, 92, 246, 0.15);
+
+    i {
+      color: #8B5CF6;
+    }
+  }
+
+  &.success {
+    background-color: rgba(16, 185, 129, 0.15);
+
+    i {
+      color: var(--color-success);
+    }
+  }
+
+  i {
+    font-size: 20px;
+  }
+}
+
+.stat-footer {
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: 12px;
+}
+
+.stat-trend {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-success);
+  font-weight: 500;
+
+  i {
+    font-size: 10px;
+  }
+}
+
+.stat-note {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+
+.stat-note {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+
+// ==================== 图表网格 ====================
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+// ==================== 图表卡片 ====================
+.chart-card {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+
+  &-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  &-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  &-filters {
+    display: flex;
+    gap: var(--spacing-sm);
+  }
+}
+
+.chart-select {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+
+  &:hover {
+    border-color: var(--color-primary);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+}
+
+// ==================== 图表容器 ====================
+.chart-container {
+  position: relative;
+  height: 280px;
+  margin-bottom: var(--spacing-md);
+}
+
+// ==================== 图表图例 ====================
+.chart-card-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+
+  &.primary {
+    background-color: var(--color-primary);
+  }
+
+  &.info {
+    background-color: var(--color-info);
+  }
+
+  &.warning {
+    background-color: var(--color-warning);
+  }
+}
+
+.legend-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.legend-note {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--color-text-quaternary);
+}
+
+// ==================== 饼图图例 ====================
+.pie-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.chart-note {
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-quaternary);
+}
+
+// ==================== 系统状态网格 ====================
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+// ==================== 状态卡片 ====================
+.status-card {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+
+  &-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  &-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  &-select {
+    padding: var(--spacing-xs) var(--spacing-md);
+    background-color: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all var(--transition-normal);
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-primary);
+    }
+  }
+}
+
+// ==================== 模型统计 ====================
+.model-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.model-stat {
+  text-align: center;
+
+  &-value {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: var(--spacing-xs);
+
+    &.primary {
+      color: var(--color-primary);
+    }
+
+    &.success {
+      color: var(--color-success);
+    }
+
+    &.info {
+      color: var(--color-info);
+    }
+
+    &.default {
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &-label {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+  }
+}
+
+// ==================== 模型列表 ====================
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.model-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  background-color: var(--color-bg-tertiary);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-normal);
+
+  &:hover {
+    background-color: rgba(96, 93, 255, 0.05);
+  }
+
+  &-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+  }
+
+  &-right {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+}
+
+.model-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &.normal {
+    background-color: var(--color-success);
+  }
+
+  &.warning {
+    background-color: var(--color-warning);
+  }
+
+  &.error {
+    background-color: var(--color-error);
+  }
+}
+
+.model-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.model-stat-info {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.model-stat-divider {
+  color: var(--color-text-quaternary);
+}
+
+.model-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 500;
+  flex-shrink: 0;
+
+  &.success {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: var(--color-success);
+  }
+
+  &.warning {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: var(--color-warning);
+  }
+
+  &.error {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: var(--color-error);
+  }
+}
+
+// ==================== 存储状态 ====================
+.storage-overview {
+  margin-bottom: var(--spacing-lg);
+}
+
+.storage-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+
+  &-label {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  &-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+
+    &.primary {
+      color: var(--color-primary);
+    }
+
+    &.success {
+      color: var(--color-success);
+    }
+  }
+}
+
+.storage-progress {
+  width: 100%;
+  height: 8px;
+  background-color: var(--color-bg-tertiary);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+
+  &-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-info));
+    border-radius: var(--radius-sm);
+    transition: width var(--transition-normal);
+  }
+}
+
+.storage-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.storage-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-md);
+
+  &-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+  }
+
+  &-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+
+    &.primary {
+      background-color: var(--color-primary);
+    }
+
+    &.secondary {
+      background-color: var(--color-info);
+    }
+
+    &.accent {
+      background-color: var(--color-warning);
+    }
+
+    &.info {
+      background-color: #8B5CF6;
+    }
+
+    &.quaternary {
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+  }
+
+  &-label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  &-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--spacing-xs);
+    flex: 1;
+  }
+
+  &-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  &-bar {
+    width: 100%;
+    height: 4px;
+    background-color: var(--color-bg-tertiary);
+    border-radius: 2px;
+    overflow: hidden;
+
+    &-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width var(--transition-normal);
+
+      &.primary {
+        background-color: var(--color-primary);
+      }
+
+      &.secondary {
+        background-color: var(--color-info);
+      }
+
+      &.accent {
+        background-color: var(--color-warning);
+      }
+
+      &.info {
+        background-color: #8B5CF6;
+      }
+
+      &.quaternary {
+        background-color: rgba(255, 255, 255, 0.3);
+      }
+    }
+  }
+}
+
+// ==================== 自定义时间范围选择器 ====================
+.date-range-picker {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md);
+  background-color: var(--color-bg-tertiary);
+  border-radius: var(--radius-md);
+}
+
+.date-range-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.date-range-label {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.date-range-input {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  transition: all var(--transition-normal);
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+}
+
+// ==================== react-datepicker 样式覆盖 ====================
+.date-range-input {
+  &.react-datepicker-wrapper {
+    width: 100%;
+  }
+
+  &.react-datepicker__input-container {
+    width: 100%;
+  }
+
+  &.react-datepicker__input-container input {
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    background-color: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text-primary);
+    font-size: 13px;
+    transition: all var(--transition-normal);
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-primary);
+    }
+  }
+}
+
+// ==================== react-datepicker popup 样式 ====================
+.react-datepicker-popper {
+  z-index: 9999;
+}
+
+.react-datepicker {
+  background-color: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  font-family: inherit;
+}
+
+.react-datepicker__header {
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--spacing-md) 0;
+}
+
+.react-datepicker__current-month {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.react-datepicker__day-names {
+  margin-top: var(--spacing-sm);
+}
+
+.react-datepicker__day-name {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  width: 32px;
+  line-height: 32px;
+}
+
+.react-datepicker__month {
+  margin: var(--spacing-md);
+}
+
+.react-datepicker__day {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  margin: 2px;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background-color: rgba(96, 93, 255, 0.1);
+    color: var(--color-text-primary);
+  }
+
+  &.react-datepicker__day--selected {
+    background-color: var(--color-primary);
+    color: white;
+  }
+
+  &.react-datepicker__day--keyboard-selected {
+    background-color: rgba(96, 93, 255, 0.2);
+    color: var(--color-text-primary);
+  }
+
+  &.react-datepicker__day--disabled {
+    color: var(--color-text-quaternary);
+    text-decoration: line-through;
+  }
+
+  &.react-datepicker__day--outside-month {
+    color: var(--color-text-quaternary);
+  }
+}
+
+.react-datepicker__triangle {
+  display: none;
+}
+
+.react-datepicker__navigation {
+  top: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+
+  &:hover {
+    background-color: rgba(96, 93, 255, 0.1);
+  }
+}
+
+.react-datepicker__navigation-icon {
+  &::before {
+    border-color: var(--color-text-secondary);
+    border-width: 2px 2px 0 0;
+    height: 7px;
+    width: 7px;
+    top: 6px;
+  }
+
+  &.next {
+    &::before {
+      transform: rotate(45deg);
+      right: 7px;
+    }
+  }
+
+  &.previous {
+    &::before {
+      transform: rotate(-135deg);
+      left: 7px;
+    }
+  }
+}
+
+// ==================== 响应式优化 ====================
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+  }
+
+  .charts-grid,
+  .status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .model-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard {
+    padding: var(--spacing-md);
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .model-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .date-range-picker {
+    flex-direction: column;
+  }
+
+  .chart-card-filters,
+  .model-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  .model-item-right {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}

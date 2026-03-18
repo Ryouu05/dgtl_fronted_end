@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import './Add.css';
+import './Add.scss';
 
 export default function BackgroundAdd() {
   const navigate = useNavigate();

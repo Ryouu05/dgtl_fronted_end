@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import "./UserAgreement.css";
+import "./UserAgreement.scss";
 
 function UserAgreement() {
   const navigate = useNavigate();

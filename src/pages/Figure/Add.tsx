@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import './Add.css';
+import './Add.scss';
 
 // 动作类型常量
 const ActionType = {

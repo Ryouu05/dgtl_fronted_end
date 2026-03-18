@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import './User.css';
+import './User.scss';
 
 interface User {
   id: number;

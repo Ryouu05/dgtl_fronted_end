@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import './Add.css';
+import './Add.scss';
 
 interface FormData {
   // 基本信息
