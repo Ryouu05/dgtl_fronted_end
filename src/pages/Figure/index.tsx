@@ -18,6 +18,14 @@ export default function FigureList() {
   const [deleteFigureId, setDeleteFigureId] = useState<number | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
+  // 根据角色确定标签名称
+  const tabLabels = userRole === 'admin'
+    ? { system: '系统形象', mine: '用户形象' }
+    : { system: '公共形象', mine: '我的形象' };
+
   // 模拟数据
   const systemFigures: Figure[] = [
     { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true },
@@ -104,13 +112,13 @@ export default function FigureList() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          系统形象
+          {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          用户形象
+          {tabLabels.mine}
         </button>
       </div>
 
