@@ -186,6 +186,8 @@
 - **数据访问**：`../Server/dao/` - 数据库操作层
 - **实体定义**：`../Server/entity/` - 数据模型和查询对象
 
+优先使用DaisyUI，DaisyUI不能满足时，再使用tailwind
+
 ---
 
 ## 二、核心代码修改要求

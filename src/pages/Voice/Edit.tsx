@@ -4,6 +4,15 @@ import './Add.scss';
 
 type GetType = 'upload' | 'record';
 
+// 示例文本库
+const SAMPLE_TEXTS = [
+  '您好，欢迎使用琥珀AI数字人系统。我是一名智能助手，可以为您提供专业的咨询和服务。如果您有任何问题，请随时告诉我。',
+  '人工智能技术正在改变我们的生活。通过深度学习和自然语言处理，我们创造了更加智能、更加人性化的交互体验。',
+  '在这春暖花开的季节里，愿您心情愉快，万事如意。让我们一起迎接美好的明天，创造更加精彩的未来。',
+  '科技的发展离不开创新与探索。我们始终致力于为用户提供最优质的服务，让科技真正服务于人类的生活。',
+  '数字人技术是人工智能与虚拟现实的完美结合。通过语音合成、面部表情模拟等技术，让虚拟角色更加真实生动。'
+];
+
 export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -18,6 +27,7 @@ export default function VoiceEdit() {
   });
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
+  const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
 
   useEffect(() => {
     // 模拟加载声音数据
@@ -47,6 +57,10 @@ export default function VoiceEdit() {
     }
   };
 
+  const changeSampleText = () => {
+    setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
+  };
+
   return (
     <div className="voice-add-page">
       <div className="add-header">
@@ -57,6 +71,26 @@ export default function VoiceEdit() {
       </div>
 
       <form onSubmit={handleSubmit} className="voice-form">
+        {/* 预览图 */}
+        <div className="form-section">
+          <div className="section-title">预览图</div>
+          <div className="form-group">
+            <div className="image-upload-area">
+              <div className="upload-icon">
+                <i className="fas fa-image"></i>
+              </div>
+              <p className="upload-text">点击上传预览图</p>
+              <p className="upload-hint">支持 JPG、PNG 格式，建议尺寸 200x200px</p>
+              <input
+                type="file"
+                accept="image/*"
+                className="file-input"
+                onChange={(e) => handleFileUpload('previewImage', e.target.files?.[0] || null)}
+              />
+            </div>
+          </div>
+        </div>
+
         {/* 基本信息 */}
         <div className="form-section">
           <div className="section-title">基本信息</div>
@@ -113,19 +147,7 @@ export default function VoiceEdit() {
 
         {/* 可选字段 */}
         <div className="form-section">
-          <div className="section-title">
-            可选
-            <span className="section-hint">预览图、试听文本</span>
-          </div>
-          <div className="form-group">
-            <label className="form-label">预览图</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="file-input"
-              onChange={(e) => handleFileUpload('previewImage', e.target.files?.[0] || null)}
-            />
-          </div>
+          <div className="section-title">试听文本</div>
           <div className="form-group">
             <label className="form-label">试听文本</label>
             <textarea

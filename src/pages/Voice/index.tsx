@@ -94,7 +94,7 @@ export default function VoiceList() {
             <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
               <i className="fas fa-edit"></i>
             </Link>
-            {!voice.isSystem && (
+            {(userRole === 'admin' || !voice.isSystem) && (
               <button
                 onClick={() => handleDelete(voice.id)}
                 className="action-btn icon-btn delete-btn"

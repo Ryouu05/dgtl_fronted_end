@@ -19,6 +19,9 @@ export default function AvatarList() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [deleteAvatarId, setDeleteAvatarId] = useState<number | null>(null);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
   // 模拟数据
   const systemAvatars: Avatar[] = [
     {
@@ -171,13 +174,15 @@ export default function AvatarList() {
           <Link to={`/avatar/edit/${avatar.id}`} className="action-btn" title="编辑">
             <i className="fas fa-edit"></i>
           </Link>
-          <button
-            onClick={() => handleDelete(avatar.id)}
-            className="action-btn delete-btn"
-            title="删除"
-          >
-            <i className="fas fa-trash"></i>
-          </button>
+          {(userRole === 'admin' || !avatar.isSystem) && (
+            <button
+              onClick={() => handleDelete(avatar.id)}
+              className="action-btn delete-btn"
+              title="删除"
+            >
+              <i className="fas fa-trash"></i>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -84,15 +84,16 @@ export default function FigureList() {
           </span>
         </div>
         <div className="figure-card-actions">
-          <Link to={`/figure/edit/${figure.id}`} className="action-btn">
-            <i className="fas fa-edit"></i> 编辑
+          <Link to={`/figure/edit/${figure.id}`} className="action-btn" title="编辑">
+            <i className="fas fa-edit"></i>
           </Link>
-          {!figure.isSystem && (
+          {(userRole === 'admin' || !figure.isSystem) && (
             <button
               onClick={() => handleDelete(figure.id)}
               className="action-btn delete-btn"
+              title="删除"
             >
-              <i className="fas fa-trash"></i> 删除
+              <i className="fas fa-trash"></i>
             </button>
           )}
         </div>

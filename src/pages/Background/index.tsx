@@ -22,6 +22,14 @@ export default function BackgroundList() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteBgId, setDeleteBgId] = useState<number | null>(null);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
+  // 根据角色确定标签名称
+  const tabLabels = userRole === 'admin'
+    ? { system: '系统背景', mine: '用户背景' }
+    : { system: '公共背景', mine: '我的背景' };
+
   // 模拟数据
   const systemBackgrounds: Background[] = [
     {
@@ -136,22 +144,18 @@ export default function BackgroundList() {
         </div>
         <p className="bg-desc">{bg.description}</p>
         <div className="bg-card-actions">
-          <button onClick={() => handlePreview(bg)} className="action-btn preview-btn">
-            <i className="fas fa-eye"></i> 预览
-          </button>
-          <div className="action-group">
-            <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn">
-              <i className="fas fa-edit"></i>
-            </Link>
-            {!bg.isSystem && (
-              <button
-                onClick={() => handleDelete(bg.id)}
-                className="action-btn icon-btn delete-btn"
-              >
-                <i className="fas fa-trash"></i>
-              </button>
-            )}
-          </div>
+          <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn" title="编辑">
+            <i className="fas fa-edit"></i>
+          </Link>
+          {(userRole === 'admin' || !bg.isSystem) && (
+            <button
+              onClick={() => handleDelete(bg.id)}
+              className="action-btn icon-btn delete-btn"
+              title="删除"
+            >
+              <i className="fas fa-trash"></i>
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -176,13 +180,13 @@ export default function BackgroundList() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          系统背景
+          {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          我的背景
+          {tabLabels.mine}
         </button>
       </div>
 

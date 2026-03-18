@@ -54,6 +54,7 @@
   padding: 24px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
 }
 
 .section-title {
@@ -122,6 +123,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 20px;
   margin-bottom: 20px;
+  width: 100%;
 
   .form-group {
     margin-bottom: 0;
@@ -130,6 +132,7 @@
 
 .form-group {
   margin-bottom: 20px;
+  width: 100%;
 
   &:last-child {
     margin-bottom: 0;
@@ -197,10 +200,34 @@
   transition: all 0.2s ease;
   cursor: pointer;
   position: relative;
+  width: 100%;
 
   &:hover {
     border-color: #605DFF;
     background: rgba(96, 93, 255, 0.05);
+  }
+}
+
+.image-upload-area {
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 32px 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
+  width: 100%;
+
+  &:hover {
+    border-color: #605DFF;
+    background: rgba(96, 93, 255, 0.05);
+  }
+
+  .upload-icon {
+    font-size: 40px;
+    color: rgba(96, 93, 255, 0.4);
+    margin-bottom: 12px;
   }
 }
 
@@ -238,6 +265,7 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
+  width: 100%;
 
   .form-textarea {
     margin-bottom: 0;
@@ -264,6 +292,43 @@
   border: 1px solid rgba(96, 93, 255, 0.15);
   border-radius: 12px;
   margin-bottom: 24px;
+}
+
+.sample-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.change-sample-btn {
+  padding: 6px 16px;
+  border: 1px solid rgba(96, 93, 255, 0.3);
+  background: rgba(96, 93, 255, 0.1);
+  border-radius: 8px;
+  color: #605DFF;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+
+  i {
+    font-size: 12px;
+  }
+
+  &:hover {
+    background: rgba(96, 93, 255, 0.2);
+    border-color: rgba(96, 93, 255, 0.5);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
 }
 
 .sample-label {
@@ -485,5 +550,11 @@
 
   .record-actions {
     flex-direction: column;
+  }
+
+  .sample-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
   }
 }
