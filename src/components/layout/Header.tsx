@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Header.css';
 
 export default function Header() {
+  const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -28,6 +30,13 @@ export default function Header() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('username');
+    localStorage.removeItem('userRole');
+    navigate('/login');
+  };
 
   return (
     <header className="header">
@@ -90,7 +99,7 @@ export default function Header() {
               <span>设置</span>
             </a>
             <div className="dropdown-divider"></div>
-            <a className="dropdown-item danger">
+            <a className="dropdown-item danger" onClick={handleLogout}>
               <i className="fas fa-sign-out-alt"></i>
               <span>退出登录</span>
             </a>
