@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import './Doc.css';
+
+interface DocKnowledge {
+  id: number;
+  name: string;
+  docCount: number;
+  status: 'enabled' | 'disabled';
+  updateTime: string;
+}
+
+export default function DocKnowledge() {
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteKbId, setDeleteKbId] = useState<number | null>(null);
+
+  const docKnowledgeList: DocKnowledge[] = [
+    { id: 1, name: '产品介绍知识库', docCount: 8, status: 'enabled', updateTime: '2026-03-15' },
+    { id: 2, name: '公司政策知识库', docCount: 12, status: 'disabled', updateTime: '2026-03-10' },
+    { id: 3, name: '技术文档知识库', docCount: 24, status: 'enabled', updateTime: '2026-03-08' },
+    { id: 4, name: '培训资料知识库', docCount: 16, status: 'enabled', updateTime: '2026-03-05' },
+  ];
+
+  const getFilteredKnowledge = (): DocKnowledge[] => {
+    return docKnowledgeList.filter(kb => {
+      const matchKeyword = !searchKeyword ||
+        kb.name.toLowerCase().includes(searchKeyword.toLowerCase());
+      const matchStatus = !statusFilter || kb.status === statusFilter;
+      return matchKeyword && matchStatus;
+    });
+  };
+
+  const handleDelete = (id: number) => {
+    setDeleteKbId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    setShowDeleteModal(false);
+    setDeleteKbId(null);
+  };
+
+  return (
+    <div className="doc-kb-page">
+      {/* 页面标题 */}
+      <div className="page-header">
+        <div className="header-left">
+          <Link to="/knowledge" className="back-link">
+            <i className="fas fa-arrow-left"></i>
+            <span>返回</span>
+          </Link>
+          <div className="header-title-group">
+            <h1 className="page-title">文档知识库</h1>
+            <p className="page-subtitle">管理文档类型的知识库</p>
+          </div>
+        </div>
+        <Link to="/knowledge/add?type=doc" className="btn-primary">
+          <i className="fas fa-plus"></i> 新增知识库
+        </Link>
+      </div>
+
+      {/* 操作栏 */}
+      <div className="toolbar">
+        <div className="search-wrapper">
+          <input
+            type="text"
+            placeholder="搜索知识库..."
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            className="search-input"
+          />
+          <button className="search-btn">
+            <i className="fas fa-search"></i>
+          </button>
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="filter-dropdown"
+        >
+          <option value="">全部状态</option>
+          <option value="enabled">已启用</option>
+          <option value="disabled">已禁用</option>
+        </select>
+      </div>
+
+      {/* 知识库卡片网格 */}
+      <div className="kb-grid">
+        {getFilteredKnowledge().map(kb => (
+          <div key={kb.id} className="kb-card">
+            <div className="kb-card-header">
+              <div className="kb-icon">
+                <i className="fas fa-file-alt"></i>
+              </div>
+              <div className="kb-header-info">
+                <h3 className="kb-name">{kb.name}</h3>
+                <span className={`kb-status-badge ${kb.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
+                  {kb.status === 'enabled' ? '已启用' : '已禁用'}
+                </span>
+              </div>
+            </div>
+            <div className="kb-card-body">
+              <div className="kb-stats">
+                <div className="kb-stat">
+                  <span className="stat-icon">
+                    <i className="fas fa-file"></i>
+                  </span>
+                  <div className="stat-info">
+                    <span className="stat-value">{kb.docCount}</span>
+                    <span className="stat-label">文档</span>
+                  </div>
+                </div>
+                <div className="kb-stat">
+                  <span className="stat-icon">
+                    <i className="fas fa-clock"></i>
+                  </span>
+                  <div className="stat-info">
+                    <span className="stat-value">{kb.updateTime}</span>
+                    <span className="stat-label">更新时间</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="kb-card-actions">
+              <Link to={`/knowledge/doc/${kb.id}`} className="action-btn view-btn">
+                <i className="fas fa-folder-open"></i> 查看文档
+              </Link>
+              <div className="action-group">
+                <Link to={`/knowledge/edit/${kb.id}`} className="action-btn icon-btn">
+                  <i className="fas fa-edit"></i>
+                </Link>
+                <button
+                  onClick={() => handleDelete(kb.id)}
+                  className="action-btn icon-btn delete-btn"
+                >
+                  <i className="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 删除确认弹窗 */}
+      {showDeleteModal && (
+        <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <i className="fas fa-exclamation-triangle warning-icon"></i>
+              <h3 className="modal-title">确认删除</h3>
+            </div>
+            <p className="modal-text">确定要删除该知识库吗？此操作不可恢复。</p>
+            <div className="modal-buttons">
+              <button
+                className="btn-cancel"
+                onClick={() => setShowDeleteModal(false)}
+              >
+                取消
+              </button>
+              <button className="btn-danger" onClick={confirmDelete}>
+                确认删除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

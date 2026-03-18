@@ -1,0 +1,100 @@
+import { NavLink, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import './Sidebar.css';
+
+interface MenuItem {
+  path: string;
+  icon: string;
+  label: string;
+  title?: string;
+  adminOnly?: boolean;
+}
+
+export default function Sidebar() {
+  const location = useLocation();
+  const [userName] = useState('管理员');
+
+  const menuGroups: Array<{ title: string; items: MenuItem[] }> = [
+    {
+      title: '数据统计',
+      items: [
+        { path: '/dashboard', icon: 'fa-chart-pie', label: '数据概览' },
+      ]
+    },
+    {
+      title: '资源管理',
+      items: [
+        { path: '/avatar', icon: 'fa-robot', label: '数字人管理' },
+        { path: '/figure', icon: 'fa-image', label: '形象管理' },
+        { path: '/voice', icon: 'fa-microphone', label: '声音管理' },
+        { path: '/background', icon: 'fa-photo-video', label: '背景管理' },
+        { path: '/knowledge', icon: 'fa-book', label: '知识库管理' },
+      ]
+    },
+    {
+      title: '系统管理',
+      items: [
+        { path: '/content', icon: 'fa-cog', label: '内容管理' },
+        { path: '/user', icon: 'fa-users', label: '用户管理', adminOnly: true },
+      ]
+    }
+  ];
+
+  const isActive = (path: string) => {
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
+
+  return (
+    <aside className="sidebar">
+      {/* Logo区 */}
+      <div className="sidebar-logo">
+        <div className="logo-content">
+          <span className="logo-icon">💎</span>
+          <div className="logo-text">
+            <div className="logo-title">琥珀AI</div>
+            <div className="logo-subtitle">数字人系统</div>
+          </div>
+        </div>
+      </div>
+
+      {/* 导航菜单 */}
+      <nav className="sidebar-nav">
+        {menuGroups.map((group, groupIndex) => (
+          <div key={groupIndex} className="menu-group">
+            <div className="menu-group-title">
+              {group.title}
+            </div>
+            <div className="menu-items">
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={`menu-item ${isActive(item.path) ? 'active' : ''}`}
+                >
+                  <i className={`fas ${item.icon} menu-icon`}></i>
+                  <span className="menu-label">{item.label}</span>
+                  {isActive(item.path) && <div className="menu-indicator"></div>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* 用户信息 */}
+      <div className="sidebar-user">
+        <a href="/profile" className="user-info">
+          <div className="user-avatar">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="avatar" />
+            <div className="avatar-status"></div>
+          </div>
+          <div className="user-details">
+            <div className="user-name">{userName}</div>
+            <div className="user-action">查看个人中心</div>
+          </div>
+          <i className="fas fa-chevron-right user-arrow"></i>
+        </a>
+      </div>
+    </aside>
+  );
+}

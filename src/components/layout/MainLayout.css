@@ -1,0 +1,69 @@
+/* ==================== 主布局样式 ==================== */
+.main-layout {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  background-color: var(--color-bg-primary);
+}
+
+.layout-sidebar {
+  flex-shrink: 0;
+}
+
+.layout-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.layout-scroll-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-main {
+  padding: 24px 32px;
+  flex: 1;
+}
+
+.layout-footer {
+  padding: var(--spacing-md);
+  background-color: var(--color-bg-secondary);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.footer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.footer-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.footer-copyright {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 768px) {
+  .layout-scroll-container {
+    padding: 0;
+  }
+
+  .layout-main {
+    padding: 16px 20px;
+  }
+}
