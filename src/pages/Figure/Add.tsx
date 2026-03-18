@@ -2,6 +2,33 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import './Add.css';
 
+// 动作类型常量
+const ActionType = {
+  IDLE: 'idle',
+  GREETING: 'greeting',
+  EXPLAINING: 'explaining',
+  CUSTOM: 'custom'
+} as const;
+
+type ActionType = typeof ActionType[keyof typeof ActionType];
+
+// 视频文件接口
+interface VideoFile {
+  id: string;
+  file: File;
+  fileName: string;
+  fileSize: string;
+  triggers: string[];
+}
+
+// AI生成任务进度接口
+interface GenerationTask {
+  actionType: ActionType;
+  actionName: string;
+  progress: number;
+  status: 'pending' | 'generating' | 'completed';
+}
+
 interface FormData {
   name: string;
   gender: string;
@@ -12,23 +39,59 @@ interface FormData {
   autoGenerateVideo: boolean;
 }
 
+// 扩展表单数据，包含视频上传相关
+interface ExtendedFormData extends FormData {
+  createType: 'ai' | 'upload';
+  aiDescription: string;
+  isGenerating: boolean;
+  aiGenerated: boolean; // AI是否已完成生成
+  aiTasks: GenerationTask[];
+  aiVideoTriggers: {
+    [key in ActionType]: string; // 每个动作类型的触发词
+  };
+  uploadVideos: {
+    [key in ActionType]?: VideoFile[];
+  };
+}
+
 export default function FigureAdd() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
-  const [createType, setCreateType] = useState<'ai' | 'upload'>('ai');
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
-  const [formData, setFormData] = useState<FormData>({
+  // 触发词编辑弹窗状态
+  const [showTriggerModal, setShowTriggerModal] = useState(false);
+  const [editingVideo, setEditingVideo] = useState<{ actionType: ActionType; videoId: string } | null>(null);
+  const [triggerWords, setTriggerWords] = useState('');
+
+  const [formData, setFormData] = useState<ExtendedFormData>({
     name: '',
     gender: 'female',
     description: '',
     style: 'modern',
     aiPrompt: '',
     imageFile: null,
-    autoGenerateVideo: true
+    autoGenerateVideo: true,
+    createType: 'ai',
+    aiDescription: '',
+    isGenerating: false,
+    aiGenerated: false,
+    aiTasks: [
+      { actionType: ActionType.IDLE, actionName: '待机动作', progress: 0, status: 'pending' },
+      { actionType: ActionType.GREETING, actionName: '打招呼动作', progress: 0, status: 'pending' },
+      { actionType: ActionType.EXPLAINING, actionName: '讲解动作', progress: 0, status: 'pending' },
+      { actionType: ActionType.CUSTOM, actionName: '特定动作', progress: 0, status: 'pending' }
+    ],
+    aiVideoTriggers: {
+      [ActionType.IDLE]: '',
+      [ActionType.GREETING]: '你好,打个招呼,哈喽,您好',
+      [ActionType.EXPLAINING]: '讲解,介绍,说明,解释',
+      [ActionType.CUSTOM]: '跳个舞,来一段,表演一下'
+    },
+    uploadVideos: {}
   });
 
   const showToastMessage = (
@@ -41,7 +104,7 @@ export default function FigureAdd() {
     setTimeout(() => setShowToast(false), 3000);
   };
 
-  const updateField = (field: keyof FormData, value: any) => {
+  const updateField = (field: keyof ExtendedFormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -52,30 +115,51 @@ export default function FigureAdd() {
         return false;
       }
     } else if (step === 2) {
-      if (createType === 'ai' && !formData.aiPrompt.trim()) {
-        showToastMessage('请输入AI生成描述', 'error');
-        return false;
-      }
-      if (createType === 'upload' && !formData.imageFile) {
+      // 形象图片验证（两种方式都需要）
+      if (!formData.imageFile) {
         showToastMessage('请上传形象图片', 'error');
         return false;
+      }
+
+      // AI生成方式验证
+      if (formData.createType === 'ai' && !formData.aiDescription.trim()) {
+        showToastMessage('请输入AI描述', 'error');
+        return false;
+      }
+
+      // 上传文件方式验证
+      if (formData.createType === 'upload') {
+        const idleVideos = formData.uploadVideos[ActionType.IDLE] || [];
+        if (idleVideos.length === 0) {
+          showToastMessage('请至少上传1个待机动作视频', 'error');
+          return false;
+        }
       }
     }
     return true;
   };
 
-  const changeStep = (direction: number) => {
+  const changeStep = async (direction: number) => {
     const newStep = currentStep + direction;
+
+    // 前进时验证当前步骤
     if (direction > 0 && !validateStep(currentStep)) {
       return;
     }
+
+    // 步骤2 → 步骤3：如果是AI生成方式且还未生成，触发生成逻辑
+    if (currentStep === 2 && direction > 0 && formData.createType === 'ai' && !formData.aiGenerated) {
+      await startAIGeneration();
+      return;
+    }
+
     if (newStep >= 1 && newStep <= totalSteps) {
       setCurrentStep(newStep);
     }
   };
 
   const handleSubmit = () => {
-    console.log('提交数据:', { ...formData, createType });
+    console.log('提交数据:', formData);
 
     const dummyLink = `https://example.com/figure/${Date.now()}`;
     navigator.clipboard.writeText(dummyLink).then(() => {
@@ -102,6 +186,190 @@ export default function FigureAdd() {
       }
       updateField('imageFile', file);
     }
+  };
+
+  // AI生成进度模拟
+  const startAIGeneration = async () => {
+    setFormData(prev => ({ ...prev, isGenerating: true }));
+
+    // 重置所有任务状态
+    const tasks = formData.aiTasks.map(task => ({
+      ...task,
+      progress: 0,
+      status: 'pending' as 'pending' | 'generating' | 'completed'
+    }));
+    setFormData(prev => ({ ...prev, aiTasks: tasks }));
+
+    // 依次模拟4个任务的生成进度
+    for (let i = 0; i < tasks.length; i++) {
+      const task = tasks[i];
+
+      // 开始生成当前任务
+      setFormData(prev => ({
+        ...prev,
+        aiTasks: prev.aiTasks.map(t =>
+          t.actionType === task.actionType
+            ? { ...t, status: 'generating' }
+            : t
+        )
+      }));
+
+      // 模拟进度 0% → 100%，每10%间隔300ms
+      for (let progress = 0; progress <= 100; progress += 10) {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        setFormData(prev => ({
+          ...prev,
+          aiTasks: prev.aiTasks.map(t =>
+            t.actionType === task.actionType
+              ? { ...t, progress }
+              : t
+          )
+        }));
+      }
+
+      // 标记当前任务完成
+      setFormData(prev => ({
+        ...prev,
+        aiTasks: prev.aiTasks.map(t =>
+          t.actionType === task.actionType
+            ? { ...t, status: 'completed', progress: 100 }
+            : t
+        )
+      }));
+    }
+
+    // 所有任务完成
+    showToastMessage('AI生成完成！请为每个视频配置触发词', 'success');
+    setFormData(prev => ({ ...prev, isGenerating: false, aiGenerated: true }));
+  };
+
+  // 视频文件上传处理
+  const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>, actionType: ActionType) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 验证视频格式
+    if (!file.type.includes('webm')) {
+      showToastMessage('仅支持WebM格式', 'error');
+      return;
+    }
+
+    // 验证文件大小（30MB）
+    if (file.size > 30 * 1024 * 1024) {
+      showToastMessage('视频大小不能超过30MB', 'error');
+      return;
+    }
+
+    // 检查数量限制
+    const currentVideos = formData.uploadVideos[actionType] || [];
+    if (currentVideos.length >= 3) {
+      showToastMessage('每种动作最多上传3个视频', 'error');
+      return;
+    }
+
+    // 格式化文件大小
+    const formatFileSize = (bytes: number): string => {
+      if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)}KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+    };
+
+    // 设置默认触发词
+    const getDefaultTriggers = (actionType: ActionType): string[] => {
+      switch (actionType) {
+        case ActionType.GREETING:
+          return ['你好', '打个招呼', '哈喽', '您好'];
+        case ActionType.EXPLAINING:
+          return ['讲解', '介绍', '说明', '解释'];
+        case ActionType.CUSTOM:
+          return ['跳个舞', '来一段', '表演一下'];
+        default:
+          return [];
+      }
+    };
+
+    const newVideo: VideoFile = {
+      id: `${actionType}_${Date.now()}`,
+      file,
+      fileName: file.name,
+      fileSize: formatFileSize(file.size),
+      triggers: getDefaultTriggers(actionType)
+    };
+
+    setFormData(prev => ({
+      ...prev,
+      uploadVideos: {
+        ...prev.uploadVideos,
+        [actionType]: [...(prev.uploadVideos[actionType] || []), newVideo]
+      }
+    }));
+
+    showToastMessage('视频上传成功', 'success');
+  };
+
+  // 删除视频
+  const handleRemoveVideo = (actionType: ActionType, videoId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      uploadVideos: {
+        ...prev.uploadVideos,
+        [actionType]: (prev.uploadVideos[actionType] || []).filter(v => v.id !== videoId)
+      }
+    }));
+  };
+
+  // 打开触发词编辑弹窗
+  const openTriggerModal = (actionType: ActionType, videoId: string) => {
+    const videos = formData.uploadVideos[actionType] || [];
+    const video = videos.find(v => v.id === videoId);
+    if (video) {
+      setEditingVideo({ actionType, videoId });
+      setTriggerWords(video.triggers.join(','));
+      setShowTriggerModal(true);
+    }
+  };
+
+  // 保存触发词
+  const saveTrigger = () => {
+    if (editingVideo) {
+      const { actionType, videoId } = editingVideo;
+      const newTriggers = triggerWords.split(',').map(t => t.trim()).filter(t => t);
+
+      setFormData(prev => ({
+        ...prev,
+        uploadVideos: {
+          ...prev.uploadVideos,
+          [actionType]: (prev.uploadVideos[actionType] || []).map(v =>
+            v.id === videoId ? { ...v, triggers: newTriggers } : v
+          )
+        }
+      }));
+
+      showToastMessage('触发词保存成功', 'success');
+    }
+    setShowTriggerModal(false);
+    setEditingVideo(null);
+    setTriggerWords('');
+  };
+
+  // 获取动作类型的中文名称
+  const getActionTypeName = (actionType: ActionType): string => {
+    switch (actionType) {
+      case ActionType.IDLE:
+        return '待机动作';
+      case ActionType.GREETING:
+        return '打招呼动作';
+      case ActionType.EXPLAINING:
+        return '讲解动作';
+      case ActionType.CUSTOM:
+        return '特定动作';
+    }
+  };
+
+  // 判断动作类型是否必填
+  const isActionRequired = (actionType: ActionType): boolean => {
+    return actionType === ActionType.IDLE;
   };
 
   return (
@@ -198,25 +466,54 @@ export default function FigureAdd() {
           <div className="step-content">
             <h2 className="section-title">创建方式</h2>
 
+            {/* 方式标签切换 */}
             <div className="create-type-tabs">
               <button
-                className={`type-tab ${createType === 'ai' ? 'active' : ''}`}
-                onClick={() => setCreateType('ai')}
+                className={`type-tab ${formData.createType === 'ai' ? 'active' : ''}`}
+                onClick={() => setFormData(prev => ({ ...prev, createType: 'ai' }))}
               >
                 <i className="fas fa-robot"></i>
                 AI生成
               </button>
               <button
-                className={`type-tab ${createType === 'upload' ? 'active' : ''}`}
-                onClick={() => setCreateType('upload')}
+                className={`type-tab ${formData.createType === 'upload' ? 'active' : ''}`}
+                onClick={() => setFormData(prev => ({ ...prev, createType: 'upload' }))}
               >
                 <i className="fas fa-upload"></i>
-                上传图片
+                上传文件
               </button>
             </div>
 
-            {createType === 'ai' ? (
+            {/* AI生成方式 */}
+            {formData.createType === 'ai' && !formData.isGenerating && (
               <>
+                {/* 形象图片上传 */}
+                <div className="form-group">
+                  <label className="form-label">
+                    形象图片 <span className="required">*</span>
+                  </label>
+                  <div className="upload-area">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handleFileUpload}
+                      className="file-input"
+                    />
+                    <div className="upload-content">
+                      <i className="fas fa-cloud-upload-alt upload-icon"></i>
+                      <p className="upload-text">拖拽图片到此处或点击上传</p>
+                      <p className="upload-hint">支持 JPG、JPEG、PNG 格式，不超过10MB</p>
+                    </div>
+                    {formData.imageFile && (
+                      <div className="file-info">
+                        <i className="fas fa-check-circle"></i>
+                        <span>{formData.imageFile.name}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* AI描述输入 */}
                 <div className="form-group">
                   <label className="form-label">
                     AI描述 <span className="required">*</span>
@@ -224,75 +521,222 @@ export default function FigureAdd() {
                   <textarea
                     className="form-textarea"
                     placeholder="请描述您想要的数字人形象，如：一位穿着职业装的年轻女性，面带微笑，发型时尚..."
-                    value={formData.aiPrompt}
-                    onChange={(e) => updateField('aiPrompt', e.target.value)}
+                    value={formData.aiDescription}
+                    onChange={(e) => updateField('aiDescription', e.target.value)}
                     rows={5}
                   />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">风格选择</label>
-                  <div className="style-options">
-                    <label className={`style-option ${formData.style === 'modern' ? 'active' : ''}`}>
-                      <input
-                        type="radio"
-                        name="style"
-                        value="modern"
-                        checked={formData.style === 'modern'}
-                        onChange={(e) => updateField('style', e.target.value)}
-                      />
-                      <span className="style-icon">👔</span>
-                      <span className="style-name">现代风格</span>
-                    </label>
-                    <label className={`style-option ${formData.style === 'ancient' ? 'active' : ''}`}>
-                      <input
-                        type="radio"
-                        name="style"
-                        value="ancient"
-                        checked={formData.style === 'ancient'}
-                        onChange={(e) => updateField('style', e.target.value)}
-                      />
-                      <span className="style-icon">🎎</span>
-                      <span className="style-name">古风风格</span>
-                    </label>
-                    <label className={`style-option ${formData.style === 'cartoon' ? 'active' : ''}`}>
-                      <input
-                        type="radio"
-                        name="style"
-                        value="cartoon"
-                        checked={formData.style === 'cartoon'}
-                        onChange={(e) => updateField('style', e.target.value)}
-                      />
-                      <span className="style-icon">🎨</span>
-                      <span className="style-name">卡通风格</span>
-                    </label>
-                  </div>
+                  <span className="form-hint">点击下一步后，系统将自动生成4种动作视频</span>
                 </div>
               </>
-            ) : (
-              <div className="form-group">
-                <label className="form-label">
-                  上传图片 <span className="required">*</span>
-                </label>
-                <div className="upload-area">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/jpg,image/png"
-                    onChange={handleFileUpload}
-                    className="file-input"
-                  />
-                  <div className="upload-content">
-                    <i className="fas fa-cloud-upload-alt upload-icon"></i>
-                    <p className="upload-text">拖拽图片到此处或点击上传</p>
-                    <p className="upload-hint">支持 JPG、JPEG、PNG 格式，不超过10MB</p>
-                    <p className="upload-recommend">推荐比例 9:16 竖屏，绿幕背景更佳</p>
-                  </div>
-                  {formData.imageFile && (
-                    <div className="file-info">
-                      <i className="fas fa-check-circle"></i>
-                      <span>{formData.imageFile.name}</span>
+            )}
+
+            {/* 上传文件方式 */}
+            {formData.createType === 'upload' && (
+              <>
+                {/* 形象图片上传 */}
+                <div className="form-group">
+                  <label className="form-label">
+                    形象图片 <span className="required">*</span>
+                  </label>
+                  <div className="upload-area">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handleFileUpload}
+                      className="file-input"
+                    />
+                    <div className="upload-content">
+                      <i className="fas fa-cloud-upload-alt upload-icon"></i>
+                      <p className="upload-text">拖拽图片到此处或点击上传</p>
+                      <p className="upload-hint">支持 JPG、JPEG、PNG 格式，不超过10MB</p>
                     </div>
-                  )}
+                    {formData.imageFile && (
+                      <div className="file-info">
+                        <i className="fas fa-check-circle"></i>
+                        <span>{formData.imageFile.name}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 4种动作视频上传区域 */}
+                {[ActionType.IDLE, ActionType.GREETING, ActionType.EXPLAINING, ActionType.CUSTOM].map(actionType => {
+                  const videos = formData.uploadVideos[actionType] || [];
+                  const isRequired = isActionRequired(actionType);
+                  const actionName = getActionTypeName(actionType);
+
+                  return (
+                    <div key={actionType} className="action-video-section">
+                      <div className="action-section-header">
+                        <h3 className="action-section-title">
+                          {actionName}
+                          {isRequired && <span className="required"> *</span>}
+                        </h3>
+                        {videos.length < 3 && (
+                          <label className="btn-upload-video">
+                            <i className="fas fa-plus"></i>
+                            添加视频
+                            <input
+                              type="file"
+                              accept="video/webm"
+                              onChange={(e) => handleVideoUpload(e, actionType)}
+                              className="hidden-input"
+                            />
+                          </label>
+                        )}
+                      </div>
+
+                      {videos.length === 0 ? (
+                        <div className="empty-videos-hint">
+                          {isRequired ? '请至少上传1个待机动作视频' : '可选，最多3个'}
+                        </div>
+                      ) : (
+                        <div className="video-list">
+                          {videos.map(video => (
+                            <div key={video.id} className="video-item-expanded">
+                              <div className="video-header">
+                                <div className="video-thumbnail">
+                                  <i className="fas fa-play video-icon"></i>
+                                </div>
+                                <div className="video-info">
+                                  <div className="video-name">{video.fileName}</div>
+                                  <div className="video-meta">{video.fileSize}</div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveVideo(actionType, video.id)}
+                                  className="btn-delete-video"
+                                  title="删除视频"
+                                >
+                                  <i className="fas fa-trash"></i>
+                                </button>
+                              </div>
+                              <div className="video-trigger-section">
+                                <label className="form-label">
+                                  触发词
+                                  {actionType === ActionType.IDLE && <span className="required"> *</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                                  value={video.triggers.join(',')}
+                                  onChange={(e) => {
+                                    const newTriggers = e.target.value.split(',').map(t => t.trim()).filter(t => t);
+                                    setFormData(prev => ({
+                                      ...prev,
+                                      uploadVideos: {
+                                        ...prev.uploadVideos,
+                                        [actionType]: (prev.uploadVideos[actionType] || []).map(v =>
+                                          v.id === video.id ? { ...v, triggers: newTriggers } : v
+                                        )
+                                      }
+                                    }));
+                                  }}
+                                />
+                                <span className="form-hint">
+                                  {actionType === ActionType.IDLE
+                                    ? '待机动作通常不需要触发词，可以留空'
+                                    : '输入触发后播放此视频的关键词，多个用逗号分隔'
+                                  }
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <span className="form-hint">
+                        支持WebM格式，单个视频不超过30MB，每种动作最多3个
+                      </span>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+
+            {/* AI生成进度视图 */}
+            {formData.isGenerating && (
+              <div className="generation-progress-view">
+                <h3 className="progress-view-title">AI正在生成动作视频...</h3>
+                <div className="tasks-container">
+                  {formData.aiTasks.map(task => (
+                    <div key={task.actionType} className={`task-progress-card task-${task.status}`}>
+                      <div className="task-icon">
+                        {task.status === 'completed' && <i className="fas fa-check-circle"></i>}
+                        {task.status === 'generating' && <i className="fas fa-spinner fa-spin"></i>}
+                        {task.status === 'pending' && <i className="fas fa-clock"></i>}
+                      </div>
+                      <div className="task-info">
+                        <div className="task-name">{task.actionName}</div>
+                        <div className="task-status">
+                          {task.status === 'completed' && '已完成'}
+                          {task.status === 'generating' && `生成中... ${task.progress}%`}
+                          {task.status === 'pending' && '等待中'}
+                        </div>
+                      </div>
+                      {task.status === 'generating' && (
+                        <div className="task-progress-bar">
+                          <progress value={task.progress} max="100" className="progress-bar"></progress>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* AI生成完成后的触发词配置 */}
+            {formData.createType === 'ai' && formData.aiGenerated && !formData.isGenerating && (
+              <div className="ai-triggers-config-view">
+                <h3 className="config-view-title">AI生成完成！请为每个视频配置触发词</h3>
+                <div className="generated-videos-container">
+                  {formData.aiTasks.map(task => (
+                    <div key={task.actionType} className="generated-video-card">
+                      <div className="video-header">
+                        <div className="video-icon-wrapper">
+                          <i className="fas fa-video video-icon"></i>
+                        </div>
+                        <div className="video-info">
+                          <h4 className="video-title">{task.actionName}</h4>
+                          <span className="video-status-badge status-completed">已生成</span>
+                        </div>
+                      </div>
+                      <div className="trigger-config-section">
+                        <label className="form-label">
+                          触发词
+                          {task.actionType === ActionType.IDLE && <span className="required"> *</span>}
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                          value={formData.aiVideoTriggers[task.actionType]}
+                          onChange={(e) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              aiVideoTriggers: {
+                                ...prev.aiVideoTriggers,
+                                [task.actionType]: e.target.value
+                              }
+                            }));
+                          }}
+                        />
+                        <span className="form-hint">
+                          {task.actionType === ActionType.IDLE
+                            ? '待机动作通常不需要触发词，可以留空'
+                            : '输入触发后播放此视频的关键词，多个用逗号分隔'
+                          }
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="config-summary">
+                  <p className="summary-text">
+                    <i className="fas fa-info-circle"></i>
+                    已为 {formData.aiTasks.length} 个视频配置触发词，点击下一步继续
+                  </p>
                 </div>
               </div>
             )}
@@ -315,8 +759,8 @@ export default function FigureAdd() {
                     {formData.description && <span> · {formData.description}</span>}
                   </p>
                   <p className="preview-type">
-                    <span className="type-badge">{createType === 'ai' ? 'AI生成' : '上传图片'}</span>
-                    {createType === 'ai' && (
+                    <span className="type-badge">{formData.createType === 'ai' ? 'AI生成' : '上传文件'}</span>
+                    {formData.createType === 'ai' && (
                       <span className="style-badge">
                         {formData.style === 'modern' ? '现代风格' :
                          formData.style === 'ancient' ? '古风风格' : '卡通风格'}
@@ -326,6 +770,57 @@ export default function FigureAdd() {
                 </div>
               </div>
             </div>
+
+            {/* AI生成方式的视频预览 */}
+            {formData.createType === 'ai' && formData.aiGenerated && (
+              <div className="preview-videos-section">
+                <h3 className="preview-section-title">生成的视频及触发词</h3>
+                <div className="preview-videos-grid">
+                  {formData.aiTasks.map(task => {
+                    const triggers = formData.aiVideoTriggers[task.actionType];
+                    return (
+                      <div key={task.actionType} className="preview-video-item">
+                        <div className="preview-video-header">
+                          <i className="fas fa-video preview-video-icon"></i>
+                          <span className="preview-video-name">{task.actionName}</span>
+                        </div>
+                        <div className="preview-video-triggers">
+                          <span className="triggers-label">触发词：</span>
+                          <span className="triggers-value">
+                            {triggers || <span className="triggers-empty">未设置</span>}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 上传文件方式的视频预览 */}
+            {formData.createType === 'upload' && Object.keys(formData.uploadVideos).length > 0 && (
+              <div className="preview-videos-section">
+                <h3 className="preview-section-title">上传的视频及触发词</h3>
+                <div className="preview-videos-grid">
+                  {Object.entries(formData.uploadVideos).map(([actionType, videos]) =>
+                    videos?.map(video => (
+                      <div key={video.id} className="preview-video-item">
+                        <div className="preview-video-header">
+                          <i className="fas fa-video preview-video-icon"></i>
+                          <span className="preview-video-name">{video.fileName}</span>
+                        </div>
+                        <div className="preview-video-triggers">
+                          <span className="triggers-label">触发词：</span>
+                          <span className="triggers-value">
+                            {video.triggers.length > 0 ? video.triggers.join(', ') : <span className="triggers-empty">未设置</span>}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -357,13 +852,13 @@ export default function FigureAdd() {
               <div className="confirm-content">
                 <div className="confirm-item">
                   <span className="confirm-label">方式：</span>
-                  <span className="confirm-value">{createType === 'ai' ? 'AI生成' : '上传图片'}</span>
+                  <span className="confirm-value">{formData.createType === 'ai' ? 'AI生成' : '上传文件'}</span>
                 </div>
-                {createType === 'ai' && (
+                {formData.createType === 'ai' && (
                   <>
                     <div className="confirm-item">
                       <span className="confirm-label">描述：</span>
-                      <span className="confirm-value">{formData.aiPrompt || '-'}</span>
+                      <span className="confirm-value">{formData.aiDescription || '-'}</span>
                     </div>
                     <div className="confirm-item">
                       <span className="confirm-label">风格：</span>
@@ -372,12 +867,33 @@ export default function FigureAdd() {
                          formData.style === 'ancient' ? '古风风格' : '卡通风格'}
                       </span>
                     </div>
+                    <div className="confirm-item">
+                      <span className="confirm-label">生成视频：</span>
+                      <span className="confirm-value">{formData.aiTasks.length} 个视频</span>
+                    </div>
+                    {formData.aiTasks.map(task => {
+                      const triggers = formData.aiVideoTriggers[task.actionType];
+                      return (
+                        <div key={task.actionType} className="confirm-item">
+                          <span className="confirm-label">{task.actionName}触发词：</span>
+                          <span className="confirm-value">{triggers || '未设置'}</span>
+                        </div>
+                      );
+                    })}
                   </>
                 )}
-                {createType === 'upload' && formData.imageFile && (
+                {formData.createType === 'upload' && formData.imageFile && (
                   <div className="confirm-item">
-                    <span className="confirm-label">文件：</span>
+                    <span className="confirm-label">形象图片：</span>
                     <span className="confirm-value">{formData.imageFile.name}</span>
+                  </div>
+                )}
+                {formData.createType === 'upload' && (
+                  <div className="confirm-item">
+                    <span className="confirm-label">动作视频：</span>
+                    <span className="confirm-value">
+                      {Object.values(formData.uploadVideos).flat().length} 个视频
+                    </span>
                   </div>
                 )}
               </div>
@@ -423,6 +939,40 @@ export default function FigureAdd() {
           )}
         </div>
       </div>
+
+      {/* 触发词编辑弹窗 */}
+      {showTriggerModal && (
+        <div className="modal-overlay" onClick={() => setShowTriggerModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">编辑触发词</h3>
+            <div className="modal-body">
+              <div className="form-group">
+                <label className="form-label">触发词</label>
+                <textarea
+                  value={triggerWords}
+                  onChange={(e) => setTriggerWords(e.target.value)}
+                  className="form-textarea"
+                  rows={3}
+                  placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                />
+                <span className="form-hint">多个触发词用逗号或顿号分隔</span>
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowTriggerModal(false)}
+              >
+                取消
+              </button>
+              <button type="button" className="btn-primary" onClick={saveTrigger}>
+                保存
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

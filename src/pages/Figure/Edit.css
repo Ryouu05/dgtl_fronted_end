@@ -319,6 +319,54 @@
   background: rgba(96, 93, 255, 0.05);
 }
 
+/* 扩展的视频卡片（带触发词输入） */
+.video-item-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  transition: all 0.2s ease;
+}
+
+.video-item-expanded:last-child {
+  margin-bottom: 0;
+}
+
+.video-item-expanded:hover {
+  border-color: rgba(96, 93, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.video-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.video-trigger-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.video-trigger-section .form-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.video-trigger-section .form-input {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+
+.video-trigger-section .form-hint {
+  font-size: 11px;
+}
+
 /* 触发词项目 */
 .trigger-item {
   display: flex;

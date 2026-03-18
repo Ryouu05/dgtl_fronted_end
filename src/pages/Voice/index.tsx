@@ -21,6 +21,14 @@ export default function VoiceList() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteVoiceId, setDeleteVoiceId] = useState<number | null>(null);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
+  // 根据角色确定标签名称
+  const tabLabels = userRole === 'admin'
+    ? { system: '系统声音', mine: '用户声音' }
+    : { system: '公共声音', mine: '我的声音' };
+
   // 模拟数据
   const systemVoices: Voice[] = [
     { id: 1, name: '温柔女声', gender: 'female', description: '温柔亲切的女声，适合客服场景', status: 'enabled', isSystem: true },
@@ -119,13 +127,13 @@ export default function VoiceList() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          系统声音
+          {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          我的声音
+          {tabLabels.mine}
         </button>
       </div>
 

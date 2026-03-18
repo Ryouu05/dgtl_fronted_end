@@ -9,6 +9,7 @@ interface Figure {
   description: string;
   status: 'enabled' | 'disabled';
   isSystem: boolean;
+  createType: 'ai' | 'upload'; // 创建方式
 }
 
 export default function FigureList() {
@@ -28,16 +29,16 @@ export default function FigureList() {
 
   // 模拟数据
   const systemFigures: Figure[] = [
-    { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true },
-    { id: 2, name: '商务男士', gender: '男', description: '商务场合专用', status: 'enabled', isSystem: true },
-    { id: 3, name: '讲师王老师', gender: '男', description: '培训讲师形象', status: 'enabled', isSystem: true },
-    { id: 4, name: '导购小李', gender: '女', description: '购物导购形象', status: 'disabled', isSystem: true },
-    { id: 5, name: '古风孔子', gender: '男', description: '古代人物形象', status: 'enabled', isSystem: true },
+    { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true, createType: 'ai' },
+    { id: 2, name: '商务男士', gender: '男', description: '商务场合专用', status: 'enabled', isSystem: true, createType: 'ai' },
+    { id: 3, name: '讲师王老师', gender: '男', description: '培训讲师形象', status: 'enabled', isSystem: true, createType: 'upload' },
+    { id: 4, name: '导购小李', gender: '女', description: '购物导购形象', status: 'disabled', isSystem: true, createType: 'ai' },
+    { id: 5, name: '古风孔子', gender: '男', description: '古代人物形象', status: 'enabled', isSystem: true, createType: 'upload' },
   ];
 
   const myFigures: Figure[] = [
-    { id: 6, name: '自定义形象1', gender: '女', description: '用户自定义', status: 'enabled', isSystem: false },
-    { id: 7, name: '自定义形象2', gender: '男', description: '用户自定义', status: 'enabled', isSystem: false },
+    { id: 6, name: '自定义形象1', gender: '女', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'ai' },
+    { id: 7, name: '自定义形象2', gender: '男', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'upload' },
   ];
 
   const getFilteredFigures = (): Figure[] => {
@@ -76,6 +77,12 @@ export default function FigureList() {
           </span>
         </div>
         <p className="figure-desc">{figure.gender}性 · {figure.description}</p>
+        <div className="figure-meta-info">
+          <span className={`create-type-badge ${figure.createType === 'ai' ? 'create-ai' : 'create-upload'}`}>
+            <i className={`fas ${figure.createType === 'ai' ? 'fa-robot' : 'fa-upload'}`}></i>
+            {figure.createType === 'ai' ? 'AI生成' : '上传文件'}
+          </span>
+        </div>
         <div className="figure-card-actions">
           <Link to={`/figure/edit/${figure.id}`} className="action-btn">
             <i className="fas fa-edit"></i> 编辑

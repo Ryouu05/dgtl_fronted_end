@@ -9,6 +9,7 @@ interface ActionVideo {
   fileSize: string;
   status: 'completed' | 'generating';
   progress?: number;
+  triggers: string[]; // 每个视频的触发词
 }
 
 interface TriggerConfig {
@@ -29,10 +30,10 @@ export default function FigureEdit() {
   });
 
   const [actionVideos, setActionVideos] = useState<ActionVideo[]>([
-    { id: '1', name: '待机动作', fileName: 'idle.webm', fileSize: '8.5MB', status: 'completed' },
-    { id: '2', name: '打招呼动作', fileName: 'hello.webm', fileSize: '6.2MB', status: 'completed' },
-    { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed' },
-    { id: '4', name: '特定动作（跳舞）', fileName: 'dance.webm', fileSize: '-', status: 'generating', progress: 65 },
+    { id: '1', name: '待机动作', fileName: 'idle.webm', fileSize: '8.5MB', status: 'completed', triggers: [] },
+    { id: '2', name: '打招呼动作', fileName: 'hello.webm', fileSize: '6.2MB', status: 'completed', triggers: ['你好', '打个招呼', '哈喽'] },
+    { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed', triggers: ['讲解', '介绍'] },
+    { id: '4', name: '特定动作（跳舞）', fileName: 'dance.webm', fileSize: '-', status: 'generating', progress: 65, triggers: ['跳个舞', '来一段'] },
   ]);
 
   const [triggerConfigs, setTriggerConfigs] = useState<TriggerConfig[]>([
@@ -75,6 +76,14 @@ export default function FigureEdit() {
     setShowTriggerModal(false);
     setEditingTrigger(null);
     setTriggerWords('');
+  };
+
+  // 更新视频触发词
+  const updateVideoTriggers = (videoId: string, triggersStr: string) => {
+    const newTriggers = triggersStr.split(',').map(t => t.trim()).filter(t => t);
+    setActionVideos(actionVideos.map(v =>
+      v.id === videoId ? { ...v, triggers: newTriggers } : v
+    ));
   };
 
   return (
@@ -154,31 +163,51 @@ export default function FigureEdit() {
               <h2 className="edit-card-title">动作视频管理</h2>
               <div className="edit-card-body">
                 {actionVideos.map(video => (
-                  <div key={video.id} className="video-item">
-                    <div className="video-thumbnail">
-                      <i className={`fas ${video.status === 'generating' ? 'fa-spinner fa-spin' : 'fa-play'} video-icon`}></i>
-                    </div>
-                    <div className="video-info">
-                      <div className="video-name">{video.name}</div>
-                      <div className={`video-meta ${video.status === 'generating' ? 'generating' : ''}`}>
-                        {video.status === 'generating'
-                          ? `生成中... ${video.progress}%`
-                          : `${video.fileName} · ${video.fileSize}`
-                        }
+                  <div key={video.id} className="video-item-expanded">
+                    <div className="video-header">
+                      <div className="video-thumbnail">
+                        <i className={`fas ${video.status === 'generating' ? 'fa-spinner fa-spin' : 'fa-play'} video-icon`}></i>
                       </div>
-                    </div>
-                    {video.status === 'generating' ? (
-                      <div className="video-progress">
-                        <progress value={video.progress} max="100" className="progress-bar"></progress>
+                      <div className="video-info">
+                        <div className="video-name">{video.name}</div>
+                        <div className={`video-meta ${video.status === 'generating' ? 'generating' : ''}`}>
+                          {video.status === 'generating'
+                            ? `生成中... ${video.progress}%`
+                            : `${video.fileName} · ${video.fileSize}`
+                          }
+                        </div>
                       </div>
-                    ) : (
-                      <span className="video-status-badge status-completed">已生成</span>
+                      {video.status === 'generating' ? (
+                        <div className="video-progress">
+                          <progress value={video.progress} max="100" className="progress-bar"></progress>
+                        </div>
+                      ) : (
+                        <span className="video-status-badge status-completed">已生成</span>
+                      )}
+                    </div>
+                    {video.status === 'completed' && (
+                      <div className="video-trigger-section">
+                        <label className="form-label">
+                          触发词
+                          {video.name.includes('待机') && <span className="required"> *</span>}
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                          value={video.triggers.join(',')}
+                          onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
+                        />
+                        <span className="form-hint">
+                          {video.name.includes('待机')
+                            ? '待机动作通常不需要触发词，可以留空'
+                            : '输入触发后播放此视频的关键词，多个用逗号分隔'
+                          }
+                        </span>
+                      </div>
                     )}
                   </div>
                 ))}
-                <button type="button" className="btn-add-action">
-                  <i className="fas fa-plus"></i> 添加新动作
-                </button>
               </div>
             </div>
 

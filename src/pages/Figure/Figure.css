@@ -271,6 +271,39 @@
   text-overflow: ellipsis;
 }
 
+.figure-meta-info {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.create-type-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.create-type-badge i {
+  font-size: 11px;
+}
+
+.create-ai {
+  background: rgba(96, 93, 255, 0.15);
+  color: #605DFF;
+  border: 1px solid rgba(96, 93, 255, 0.25);
+}
+
+.create-upload {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
 .figure-card-actions {
   display: flex;
   gap: 8px;

@@ -1,5 +1,5 @@
-import { useState, Link } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import './Add.css';
 
 type GetType = 'upload' | 'record';

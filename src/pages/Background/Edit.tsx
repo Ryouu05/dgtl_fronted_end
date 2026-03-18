@@ -1,5 +1,5 @@
-import { useState, useEffect, Link } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import './Add.css';
 
 export default function BackgroundEdit() {
