@@ -378,11 +378,11 @@
 
   &.recording {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    animation: pulse 1.5s infinite;
+    animation: recording-pulse 1.5s infinite;
   }
 }
 
-@keyframes pulse {
+@keyframes recording-pulse {
   0%, 100% {
     transform: scale(1);
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);

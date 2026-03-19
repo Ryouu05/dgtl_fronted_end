@@ -7,6 +7,13 @@
   &-header {
     margin-bottom: var(--spacing-xl);
   }
+
+  .stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--spacing-md);
+  }
 }
 
 .dashboard-title {
@@ -30,11 +37,11 @@
   margin-top: var(--spacing-sm);
 
   i {
-    animation: pulse 2s infinite;
+    animation: icon-pulse 2s infinite;
   }
 }
 
-@keyframes pulse {
+@keyframes icon-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
@@ -329,7 +336,6 @@
 }
 
 .legend-note {
-  margin-left: auto;
   font-size: 11px;
   color: var(--color-text-quaternary);
 }

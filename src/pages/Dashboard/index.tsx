@@ -470,7 +470,7 @@ export default function Dashboard() {
                 <span>3D模型 20%</span>
               </div>
             </div>
-            <div className="chart-note">不统计禁用状态</div>
+            {/*<div className="chart-note">不统计禁用状态</div>*/}
           </div>
         </div>
       </section>
