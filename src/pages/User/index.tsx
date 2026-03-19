@@ -20,6 +20,8 @@ export default function UserManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteUserId, setDeleteUserId] = useState<number | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
+  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
 
   // 模拟数据
   const userData: User[] = [
@@ -68,6 +70,42 @@ export default function UserManagement() {
 
   const resetPassword = (id: number) => {
     console.log('重置用户密码:', id);
+  };
+
+  // 全选/取消全选
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedUserIds(pageData.map(user => user.id));
+    } else {
+      setSelectedUserIds([]);
+    }
+  };
+
+  // 单个选择
+  const handleSelectOne = (id: number, checked: boolean) => {
+    if (checked) {
+      setSelectedUserIds(prev => [...prev, id]);
+    } else {
+      setSelectedUserIds(prev => prev.filter(userId => userId !== id));
+    }
+  };
+
+  // 判断是否全选
+  const isAllSelected = pageData.length > 0 && selectedUserIds.length === pageData.length;
+
+  // 判断是否部分选中
+  const isPartiallySelected = selectedUserIds.length > 0 && selectedUserIds.length < pageData.length;
+
+  // 批量删除
+  const handleBatchDelete = () => {
+    if (selectedUserIds.length === 0) return;
+    setShowBatchDeleteModal(true);
+  };
+
+  const confirmBatchDelete = () => {
+    console.log('批量删除用户:', selectedUserIds);
+    setSelectedUserIds([]);
+    setShowBatchDeleteModal(false);
   };
 
   return (
@@ -124,6 +162,15 @@ export default function UserManagement() {
           <option value="admin">管理员</option>
           <option value="user">普通用户</option>
         </select>
+        {selectedUserIds.length > 0 && (
+          <button
+            className="btn-batch-delete"
+            onClick={handleBatchDelete}
+          >
+            <i className="fas fa-trash"></i>
+            批量删除 ({selectedUserIds.length})
+          </button>
+        )}
       </div>
 
       {/* 用户列表 */}
@@ -132,10 +179,20 @@ export default function UserManagement() {
           <thead>
             <tr>
               <th>
-                <input type="checkbox" className="checkbox" />
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={isAllSelected}
+                  ref={input => {
+                    if (input) {
+                      input.indeterminate = isPartiallySelected;
+                    }
+                  }}
+                  onChange={(e) => handleSelectAll(e.target.checked)}
+                />
               </th>
               <th>用户信息</th>
-              <th>角色</th>
+              {/*<th>角色</th>*/}
               <th>状态</th>
               <th>数字人数量</th>
               <th>创建时间</th>
@@ -146,7 +203,12 @@ export default function UserManagement() {
             {pageData.map(user => (
               <tr key={user.id}>
                 <td>
-                  <input type="checkbox" className="checkbox" />
+                  <input
+                    type="checkbox"
+                    className="checkbox"
+                    checked={selectedUserIds.includes(user.id)}
+                    onChange={(e) => handleSelectOne(user.id, e.target.checked)}
+                  />
                 </td>
                 <td>
                   <div className="user-cell">
@@ -162,11 +224,11 @@ export default function UserManagement() {
                     </div>
                   </div>
                 </td>
-                <td>
-                  <span className={`role-badge ${user.role === 'admin' ? 'role-admin' : 'role-user'}`}>
-                    {user.role === 'admin' ? '管理员' : '普通用户'}
-                  </span>
-                </td>
+                {/*<td>*/}
+                {/*  <span className={`role-badge ${user.role === 'admin' ? 'role-admin' : 'role-user'}`}>*/}
+                {/*    {user.role === 'admin' ? '管理员' : '普通用户'}*/}
+                {/*  </span>*/}
+                {/*</td>*/}
                 <td>
                   <span className={`status-badge ${user.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
                     {user.status === 'enabled' ? '已启用' : '已禁用'}
@@ -249,6 +311,32 @@ export default function UserManagement() {
                 取消
               </button>
               <button className="btn-danger" onClick={confirmDelete}>
+                确认删除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 批量删除确认弹窗 */}
+      {showBatchDeleteModal && (
+        <div className="modal-backdrop" onClick={() => setShowBatchDeleteModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <i className="fas fa-exclamation-triangle warning-icon"></i>
+              <h3 className="modal-title">批量删除确认</h3>
+            </div>
+            <p className="modal-text">
+              确定要删除选中的 <span className="count-number">{selectedUserIds.length}</span> 个用户吗？此操作不可恢复。
+            </p>
+            <div className="modal-buttons">
+              <button
+                className="btn-cancel"
+                onClick={() => setShowBatchDeleteModal(false)}
+              >
+                取消
+              </button>
+              <button className="btn-danger" onClick={confirmBatchDelete}>
                 确认删除
               </button>
             </div>

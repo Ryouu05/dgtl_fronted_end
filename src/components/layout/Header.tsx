@@ -94,10 +94,10 @@ export default function Header() {
               <i className="fas fa-user"></i>
               <span>个人中心</span>
             </a>
-            <a className="dropdown-item">
-              <i className="fas fa-cog"></i>
-              <span>设置</span>
-            </a>
+            {/*<a className="dropdown-item">*/}
+            {/*  <i className="fas fa-cog"></i>*/}
+            {/*  <span>设置</span>*/}
+            {/*</a>*/}
             <div className="dropdown-divider"></div>
             <a className="dropdown-item danger" onClick={handleLogout}>
               <i className="fas fa-sign-out-alt"></i>

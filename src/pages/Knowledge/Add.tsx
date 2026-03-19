@@ -3,12 +3,15 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
+type QaInputType = 'upload' | 'manual';
 
 export default function KnowledgeAdd() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get('type') as KbType | null;
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
+  const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
+  const [qaFiles, setQaFiles] = useState<File[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -18,9 +21,12 @@ export default function KnowledgeAdd() {
     { question: '', answer: '' }
   ]);
 
+  // 判断是否有 type 参数，有则不显示类型选择
+  const hasTypeParam = typeParam !== null;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('提交知识库数据:', { kbType, formData, qaPairs });
+    console.log('提交知识库数据:', { kbType, formData, qaPairs, qaInputType, qaFiles });
     navigate(kbType === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
   };
 
@@ -48,6 +54,33 @@ export default function KnowledgeAdd() {
     ));
   };
 
+  // 下载模板处理函数
+  const handleDownloadTemplate = () => {
+    const templateContent = '问题,答案\n什么是琥珀AI数字人？,琥珀AI数字人是一个智能交互系统\n如何使用？,请参考用户手册\n';
+    const blob = new Blob(['\ufeff' + templateContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', '问答知识库模板.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // 问答文件上传处理
+  const handleQaFileUpload = (files: FileList | null) => {
+    if (files) {
+      setQaFiles(prev => [...prev, ...Array.from(files)]);
+    }
+  };
+
+  // 删除已上传的问答文件
+  const removeQaFile = (index: number) => {
+    setQaFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
   return (
     <div className="kb-add-page">
       <div className="add-header">
@@ -58,28 +91,30 @@ export default function KnowledgeAdd() {
       </div>
 
       <form onSubmit={handleSubmit} className="kb-form">
-        {/* 知识库类型选择 */}
-        <div className="form-section">
-          <div className="section-title">知识库类型</div>
-          <div className="kb-type-wrapper">
-            <button
-              type="button"
-              className={`type-option ${kbType === 'doc' ? 'active' : ''}`}
-              onClick={() => setKbType('doc')}
-            >
-              <i className="fas fa-file-alt"></i>
-              <span>文档知识库</span>
-            </button>
-            <button
-              type="button"
-              className={`type-option ${kbType === 'qa' ? 'active' : ''}`}
-              onClick={() => setKbType('qa')}
-            >
-              <i className="fas fa-comments"></i>
-              <span>问答知识库</span>
-            </button>
+        {/* 知识库类型选择 - 仅在无 type 参数时显示 */}
+        {!hasTypeParam && (
+          <div className="form-section">
+            <div className="section-title">知识库类型</div>
+            <div className="kb-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${kbType === 'doc' ? 'active' : ''}`}
+                onClick={() => setKbType('doc')}
+              >
+                <i className="fas fa-file-alt"></i>
+                <span>文档知识库</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${kbType === 'qa' ? 'active' : ''}`}
+                onClick={() => setKbType('qa')}
+              >
+                <i className="fas fa-comments"></i>
+                <span>问答知识库</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 基本信息 */}
         <div className="form-section">
@@ -155,61 +190,125 @@ export default function KnowledgeAdd() {
         {/* 问答上传区域 */}
         {kbType === 'qa' && (
           <div className="form-section">
-            <div className="section-title">问答对</div>
-            <div className="upload-area">
-              <div className="upload-icon">
-                <i className="fas fa-file-import"></i>
-              </div>
-              <p className="upload-text">批量导入问答对</p>
-              <p className="upload-hint">支持 Excel、CSV 格式导入</p>
-              <input
-                type="file"
-                accept=".xlsx,.csv"
-                className="file-input"
-              />
-            </div>
-            <div className="qa-manual-title">或手动添加问答</div>
-            <div className="qa-pairs">
-              {qaPairs.map((pair, index) => (
-                <div key={index} className="qa-pair-item">
-                  <div className="qa-pair-header">
-                    <span className="qa-pair-number">问答 {index + 1}</span>
-                    {qaPairs.length > 1 && (
-                      <button
-                        type="button"
-                        className="qa-remove-btn"
-                        onClick={() => removeQaPair(index)}
-                      >
-                        <i className="fas fa-trash"></i>
-                      </button>
-                    )}
-                  </div>
-                  <div className="qa-input-group">
-                    <input
-                      type="text"
-                      className="qa-input"
-                      placeholder="问题"
-                      value={pair.question}
-                      onChange={(e) => updateQaPair(index, 'question', e.target.value)}
-                    />
-                    <textarea
-                      className="qa-textarea"
-                      placeholder="答案"
-                      rows={3}
-                      value={pair.answer}
-                      onChange={(e) => updateQaPair(index, 'answer', e.target.value)}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="section-title">
+              <span>问答对</span>
               <button
                 type="button"
-                className="btn-add-qa"
-                onClick={addQaPair}
+                className="download-template-btn"
+                onClick={handleDownloadTemplate}
               >
-                <i className="fas fa-plus"></i> 添加问答
+                <i className="fas fa-download"></i>
+                下载模板
               </button>
             </div>
+
+            {/* Tab切换按钮 */}
+            <div className="qa-input-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${qaInputType === 'upload' ? 'active' : ''}`}
+                onClick={() => setQaInputType('upload')}
+              >
+                <i className="fas fa-file-import"></i>
+                <span>批量导入</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${qaInputType === 'manual' ? 'active' : ''}`}
+                onClick={() => setQaInputType('manual')}
+              >
+                <i className="fas fa-edit"></i>
+                <span>手动添加</span>
+              </button>
+            </div>
+
+            {/* 批量导入区域 */}
+            {qaInputType === 'upload' && (
+              <div className="qa-upload-section">
+                <div className="upload-area">
+                  <div className="upload-icon">
+                    <i className="fas fa-file-excel"></i>
+                  </div>
+                  <p className="upload-text">拖拽Excel文件到此处或点击上传</p>
+                  <p className="upload-hint">支持 .xlsx、.csv 格式，单个文件不超过10MB</p>
+                  <p className="upload-tips">
+                    <i className="fas fa-lightbulb"></i>
+                    请先下载模板，按模板格式填写后上传
+                  </p>
+                  <input
+                    type="file"
+                    accept=".xlsx,.csv"
+                    className="file-input"
+                    multiple
+                    onChange={(e) => handleQaFileUpload(e.target.files)}
+                  />
+                </div>
+                {qaFiles.length > 0 && (
+                  <div className="file-list">
+                    {qaFiles.map((file, index) => (
+                      <div key={index} className="file-item">
+                        <i className="fas fa-file-excel file-icon"></i>
+                        <span className="file-name">{file.name}</span>
+                        <button
+                          type="button"
+                          className="file-remove"
+                          onClick={() => removeQaFile(index)}
+                        >
+                          <i className="fas fa-times"></i>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 手动添加区域 */}
+            {qaInputType === 'manual' && (
+              <div className="qa-manual-section">
+                <div className="qa-pairs">
+                  {qaPairs.map((pair, index) => (
+                    <div key={index} className="qa-pair-item">
+                      <div className="qa-pair-header">
+                        <span className="qa-pair-number">问答 {index + 1}</span>
+                        {qaPairs.length > 1 && (
+                          <button
+                            type="button"
+                            className="qa-remove-btn"
+                            onClick={() => removeQaPair(index)}
+                          >
+                            <i className="fas fa-trash"></i>
+                          </button>
+                        )}
+                      </div>
+                      <div className="qa-input-group">
+                        <input
+                          type="text"
+                          className="qa-input"
+                          placeholder="问题"
+                          value={pair.question}
+                          onChange={(e) => updateQaPair(index, 'question', e.target.value)}
+                        />
+                        <textarea
+                          className="qa-textarea"
+                          placeholder="答案"
+                          rows={3}
+                          value={pair.answer}
+                          onChange={(e) => updateQaPair(index, 'answer', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn-add-qa"
+                    onClick={addQaPair}
+                  >
+                    <i className="fas fa-plus"></i> 添加问答
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

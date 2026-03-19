@@ -52,6 +52,9 @@
 }
 
 .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 16px;
   font-weight: 600;
   color: #ffffff;
@@ -150,6 +153,82 @@
 .form-textarea {
   resize: vertical;
   min-height: 80px;
+}
+
+// 问答输入类型选择器（复用Voice/Add.scss的type-option样式）
+.qa-input-type-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+// 下载模板按钮
+.download-template-btn {
+  padding: 6px 16px;
+  border: 1px solid rgba(96, 93, 255, 0.3);
+  background: rgba(96, 93, 255, 0.1);
+  border-radius: 8px;
+  color: #605DFF;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+
+  i {
+    font-size: 12px;
+  }
+
+  &:hover {
+    background: rgba(96, 93, 255, 0.2);
+    border-color: rgba(96, 93, 255, 0.5);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+// 批量导入区域
+.qa-upload-section {
+  width: 100%;
+}
+
+.upload-tips {
+  font-size: 12px;
+  color: rgba(96, 93, 255, 0.7);
+  margin: 8px 0 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  i {
+    font-size: 14px;
+  }
+}
+
+// 手动添加区域
+.qa-manual-section {
+  width: 100%;
+}
+
+// 响应式调整
+@media (max-width: 768px) {
+  .qa-input-type-wrapper {
+    grid-template-columns: 1fr;
+  }
+
+  .section-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
 }
 
 // 上传区域
@@ -260,6 +339,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
 .qa-pair-item {

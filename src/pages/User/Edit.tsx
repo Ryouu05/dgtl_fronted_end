@@ -24,9 +24,9 @@ export default function UserEdit() {
     { id: 'background', label: '背景管理', checked: true },
     { id: 'voice', label: '声音管理', checked: false },
     { id: 'knowledge', label: '知识库管理', checked: false },
-    { id: 'resource', label: '资源管理', checked: false },
-    { id: 'content', label: '内容管理', checked: false },
-    { id: 'user', label: '用户管理', checked: false }
+    { id: 'resource', label: '资源管理', checked: false }
+    // { id: 'content', label: '内容管理', checked: false },
+    // { id: 'user', label: '用户管理', checked: false }
   ]);
 
   useEffect(() => {
@@ -128,17 +128,17 @@ export default function UserEdit() {
         {/* 角色权限 */}
         <div className="form-section">
           <div className="section-title">角色权限</div>
-          <div className="form-group">
-            <label className="form-label">用户角色</label>
-            <select
-              className="form-select"
-              value={formData.role}
-              onChange={(e) => handleInputChange('role', e.target.value)}
-            >
-              <option value="user">普通用户</option>
-              <option value="admin">管理员</option>
-            </select>
-          </div>
+          {/*<div className="form-group">*/}
+          {/*  <label className="form-label">用户角色</label>*/}
+          {/*  <select*/}
+          {/*    className="form-select"*/}
+          {/*    value={formData.role}*/}
+          {/*    onChange={(e) => handleInputChange('role', e.target.value)}*/}
+          {/*  >*/}
+          {/*    <option value="user">普通用户</option>*/}
+          {/*    <option value="admin">管理员</option>*/}
+          {/*  </select>*/}
+          {/*</div>*/}
           <div className="form-group">
             <label className="form-label">权限配置</label>
             <div className="permissions-grid">
