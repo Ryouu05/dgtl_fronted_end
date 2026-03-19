@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import './Header.scss';
 
 export default function Header() {
@@ -90,10 +90,10 @@ export default function Header() {
             <i className="fas fa-chevron-down dropdown-arrow"></i>
           </button>
           <div className="dropdown-menu">
-            <a className="dropdown-item">
+            <Link to="/profile" className="dropdown-item">
               <i className="fas fa-user"></i>
               <span>个人中心</span>
-            </a>
+            </Link>
             {/*<a className="dropdown-item">*/}
             {/*  <i className="fas fa-cog"></i>*/}
             {/*  <span>设置</span>*/}

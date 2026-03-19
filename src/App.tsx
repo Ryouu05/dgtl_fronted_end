@@ -29,6 +29,7 @@ import ScriptManagement from './pages/Content/Script';
 import UserManagement from './pages/User';
 import UserAdd from './pages/User/Add';
 import UserEdit from './pages/User/Edit';
+import Profile from './pages/Profile';
 import './App.scss';
 
 function App() {
@@ -162,6 +163,11 @@ function App() {
       <Route path="/user/edit/:id" element={
         <MainLayout>
           <UserEdit />
+        </MainLayout>
+      } />
+      <Route path="/profile" element={
+        <MainLayout>
+          <Profile />
         </MainLayout>
       } />
     </Routes>

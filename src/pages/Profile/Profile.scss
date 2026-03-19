@@ -1,0 +1,432 @@
+// 个人中心页面样式
+.profile-page {
+  width: 100%;
+
+  // Toast 提示
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    border-radius: 6px;
+    color: white;
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: nowrap;
+    z-index: 1000;
+    animation: slideDown 0.3s ease-out;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    width: fit-content;
+    height: fit-content;
+    max-width: 90vw;
+
+    &-success {
+      background: #10B981;
+    }
+
+    &-error {
+      background: #EF4444;
+    }
+
+    &-info {
+      background: #3B82F6;
+    }
+  }
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+
+  // 页面标题
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    .header-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+
+      .back-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        font-size: 14px;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+        }
+      }
+
+      .header-title-group {
+        h1.page-title {
+          font-size: 28px;
+          font-weight: 700;
+          color: #ffffff;
+          margin: 0 0 8px 0;
+        }
+
+        .page-subtitle {
+          color: rgba(255, 255, 255, 0.6);
+          margin: 0;
+          font-size: 14px;
+        }
+      }
+    }
+  }
+
+  // 标签切换
+  .tab-container {
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+
+    .tab-button {
+      flex: 1;
+      padding: 12px 24px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+
+      &:hover {
+        color: rgba(255, 255, 255, 0.9);
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      &.active {
+        background: #605DFF;
+        color: #ffffff;
+        font-weight: 600;
+      }
+    }
+  }
+
+  // 内容容器
+  .profile-container {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 800px;
+    margin: 0 auto;
+
+    .profile-form {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    // 头像区域
+    .avatar-section {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 32px;
+
+      .avatar-wrapper {
+        position: relative;
+        display: inline-block;
+
+        .user-avatar-large {
+          width: 100px;
+          height: 100px;
+          border-radius: 50%;
+          border: 3px solid #605DFF;
+          object-fit: cover;
+        }
+
+        .avatar-change-btn {
+          position: absolute;
+          bottom: 0;
+          right: 0;
+          padding: 6px 12px;
+          background: #605DFF;
+          border: none;
+          border-radius: 20px;
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+
+          &:hover {
+            background: #5048e8;
+            transform: scale(1.05);
+          }
+
+          i {
+            font-size: 10px;
+          }
+        }
+      }
+    }
+  }
+
+  // 表单组
+  .form-group {
+    margin-bottom: 24px;
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 10px;
+
+      i {
+        color: #605DFF;
+        font-size: 14px;
+      }
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s ease;
+
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      &:hover {
+        border-color: rgba(96, 93, 255, 0.5);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      &:focus {
+        border-color: #605DFF;
+        box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      &.readonly {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.4);
+        cursor: not-allowed;
+      }
+    }
+
+    .input-hint {
+      display: block;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.4);
+      margin-top: 6px;
+    }
+  }
+
+  // 微信绑定区域
+  .wechat-bind-section {
+    .wechat-bound {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+
+      .wechat-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .wechat-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+
+        .wechat-nickname {
+          font-size: 14px;
+          font-weight: 500;
+          color: #ffffff;
+        }
+
+        .wechat-status {
+          font-size: 12px;
+          color: #10B981;
+        }
+      }
+
+      .btn-unbind {
+        padding: 8px 16px;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #ef4444;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: rgba(239, 68, 68, 0.2);
+          border-color: rgba(239, 68, 68, 0.5);
+        }
+      }
+    }
+
+    .btn-bind-wechat {
+      width: 100%;
+      padding: 14px 20px;
+      background: rgba(7, 193, 95, 0.1);
+      border: 1px dashed rgba(7, 193, 95, 0.3);
+      color: #07C160;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+
+      &:hover {
+        background: rgba(7, 193, 95, 0.2);
+        border-color: rgba(7, 193, 95, 0.5);
+      }
+
+      i {
+        font-size: 16px;
+      }
+    }
+  }
+
+  // 密码提示
+  .password-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: rgba(96, 93, 255, 0.1);
+    border: 1px solid rgba(96, 93, 255, 0.2);
+    border-radius: 10px;
+    margin-bottom: 24px;
+    color: #605DFF;
+    font-size: 13px;
+
+    i {
+      font-size: 14px;
+    }
+  }
+
+  // 操作按钮
+  .form-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+    .btn-primary {
+      flex: 1;
+      padding: 14px 32px;
+      border: none;
+      background: #605DFF;
+      color: #ffffff;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+
+      &:hover:not(:disabled) {
+        background: #5048e8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      i {
+        font-size: 14px;
+      }
+    }
+  }
+
+  // 响应式
+  @media (max-width: 768px) {
+    .page-header {
+      flex-direction: column;
+      align-items: stretch;
+
+      .header-left {
+        flex-direction: column;
+        width: 100%;
+      }
+    }
+
+    .profile-container {
+      padding: 24px;
+
+      .avatar-section {
+        .avatar-wrapper {
+          .user-avatar-large {
+            width: 80px;
+            height: 80px;
+          }
+        }
+      }
+    }
+
+    .form-actions {
+      flex-direction: column;
+
+      .btn-primary {
+        width: 100%;
+      }
+    }
+  }
+}
