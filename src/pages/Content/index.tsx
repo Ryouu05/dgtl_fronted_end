@@ -14,6 +14,17 @@ export default function ContentManagement() {
 
       {/* 配置项卡片 */}
       <div className="config-grid">
+          <Link to="/content/script" className="config-card">
+              <div className="config-icon script">
+                  <i className="fas fa-file-alt"></i>
+              </div>
+              <div className="config-content">
+                  <h3 className="config-title">文案管理</h3>
+                  <p className="config-desc">管理声音录制文案、试听文案、形象生成提示词等</p>
+              </div>
+              <i className="fas fa-chevron-right config-arrow"></i>
+          </Link>
+
         <Link to="/content/ai-config" className="config-card">
           <div className="config-icon ai-config">
             <i className="fas fa-robot"></i>

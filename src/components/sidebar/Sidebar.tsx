@@ -49,10 +49,15 @@ export default function Sidebar() {
       {/* Logo区 */}
       <div className="sidebar-logo">
         <div className="logo-content">
-          <span className="logo-icon">💎</span>
+          <span className="logo-icon">
+            <img
+                src="./public/logo.svg"
+                alt="avatar"
+                className="user-avatar"
+            />
+          </span>
           <div className="logo-text">
-            <div className="logo-title">琥珀AI</div>
-            <div className="logo-subtitle">数字人系统</div>
+            <div className="logo-title">琥珀AI数字人服务平台</div>
           </div>
         </div>
       </div>

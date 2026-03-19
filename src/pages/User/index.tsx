@@ -116,9 +116,19 @@ export default function UserManagement() {
           <h1 className="page-title">用户管理</h1>
           <p className="page-subtitle">管理系统用户和权限</p>
         </div>
-        <Link to="/user/add" className="btn-primary">
-          <i className="fas fa-plus"></i> 新增用户
-        </Link>
+        <div className="header-actions">
+          <button
+            className="btn-batch-delete"
+            onClick={handleBatchDelete}
+            disabled={selectedUserIds.length === 0}
+          >
+            <i className="fas fa-trash"></i>
+            批量删除 {selectedUserIds.length > 0 && `(${selectedUserIds.length})`}
+          </button>
+          <Link to="/user/add" className="btn-primary">
+            <i className="fas fa-plus"></i> 新增用户
+          </Link>
+        </div>
       </div>
 
       {/* 操作栏 */}
@@ -162,15 +172,6 @@ export default function UserManagement() {
           <option value="admin">管理员</option>
           <option value="user">普通用户</option>
         </select>
-        {selectedUserIds.length > 0 && (
-          <button
-            className="btn-batch-delete"
-            onClick={handleBatchDelete}
-          >
-            <i className="fas fa-trash"></i>
-            批量删除 ({selectedUserIds.length})
-          </button>
-        )}
       </div>
 
       {/* 用户列表 */}

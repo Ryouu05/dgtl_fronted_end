@@ -25,6 +25,7 @@ import ContentManagement from './pages/Content';
 import AiConfig from './pages/Content/AiConfig';
 import AgreementManagement from './pages/Content/Agreement';
 import AppInfo from './pages/Content/AppInfo';
+import ScriptManagement from './pages/Content/Script';
 import UserManagement from './pages/User';
 import UserAdd from './pages/User/Add';
 import UserEdit from './pages/User/Edit';
@@ -141,6 +142,11 @@ function App() {
       <Route path="/content/app-info" element={
         <MainLayout>
           <AppInfo />
+        </MainLayout>
+      } />
+      <Route path="/content/script" element={
+        <MainLayout>
+          <ScriptManagement />
         </MainLayout>
       } />
       <Route path="/user" element={

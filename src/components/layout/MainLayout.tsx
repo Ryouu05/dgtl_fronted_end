@@ -21,7 +21,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </main>
           <footer className="layout-footer">
             <div className="footer-content">
-              <p className="footer-title">💎 琥珀AI数字人系统</p>
+                <div className="logo">
+                    <img
+                        src="./public/logo.svg"
+                        alt="avatar"
+                        className="user-avatar"
+                    />
+                    <p className="footer-title"> 琥珀AI数字人服务平台</p>
+                </div>
               <p className="footer-copyright">Copyright © 2026 - All rights reserved</p>
             </div>
           </footer>
