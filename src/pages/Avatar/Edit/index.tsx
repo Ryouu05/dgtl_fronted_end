@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import '../Add/Add.scss';
+import { copyToClipboard } from '../../../utils/clipboard';
 
 interface FormData {
   id: string;
@@ -105,11 +106,12 @@ export default function AvatarEdit() {
 
     // 模拟复制链接到剪贴板
     const dummyLink = `https://example.com/avatar/${formData.id}`;
-    navigator.clipboard.writeText(dummyLink).then(() => {
-      showToastMessage('保存成功，链接已复制！', 'success');
-    }).catch(() => {
-      // 如果剪贴板API不可用，仍然显示成功提示
-      showToastMessage('保存成功，链接已复制！', 'success');
+    copyToClipboard(dummyLink).then((success) => {
+      if (success) {
+        showToastMessage('保存成功，链接已复制！', 'success');
+      } else {
+        showToastMessage('保存成功，但链接复制失败', 'warning');
+      }
     });
 
     // 延迟跳转

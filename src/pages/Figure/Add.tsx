@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import './Add.scss';
+import { copyToClipboard } from '../../utils/clipboard';
 
 // 动作类型常量
 const ActionType = {
@@ -162,10 +163,12 @@ export default function FigureAdd() {
     console.log('提交数据:', formData);
 
     const dummyLink = `https://example.com/figure/${Date.now()}`;
-    navigator.clipboard.writeText(dummyLink).then(() => {
-      showToastMessage('创建成功，链接已复制！', 'success');
-    }).catch(() => {
-      showToastMessage('创建成功，链接已复制！', 'success');
+    copyToClipboard(dummyLink).then((success) => {
+      if (success) {
+        showToastMessage('创建成功，链接已复制！', 'success');
+      } else {
+        showToastMessage('创建成功，但链接复制失败', 'warning');
+      }
     });
 
     setTimeout(() => {
