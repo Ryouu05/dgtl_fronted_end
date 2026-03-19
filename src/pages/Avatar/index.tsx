@@ -207,13 +207,13 @@ export default function AvatarList() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          系统数字人
+          {userRole === 'admin' ? '系统数字人' : '公共数字人'}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          用户数字人
+          {userRole === 'admin' ? '用户数字人' : '我的数字人'}
         </button>
       </div>
 

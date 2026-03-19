@@ -1,8 +1,6 @@
 // 文案管理页面样式
 .script-page {
   width: 100%;
-  max-width: 1000px;
-  margin: 0 auto;
 }
 
 .page-header {
@@ -58,6 +56,8 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   padding: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
 }
 
 .tab-container {
