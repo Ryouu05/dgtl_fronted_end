@@ -112,7 +112,9 @@ function Login() {
       {/* 左侧视觉区 */}
       <div className="visual-section">
         <div className="visual-content">
-          <div className="logo-circle"></div>
+          <div className="logo-circle">
+            <img src="/logo.svg" alt="琥珀AI数字人" className="logo-image" />
+          </div>
           <div className="loading-bar"></div>
           <h1 className="main-title">琥珀AI数字人</h1>
           <p className="sub-title">智能交互 · 无限可能</p>
