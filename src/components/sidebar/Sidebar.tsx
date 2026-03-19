@@ -57,7 +57,7 @@ export default function Sidebar() {
             />
           </span>
           <div className="logo-text">
-            <div className="logo-title">琥珀AI数字人服务平台</div>
+            <div className="logo-title">琥珀AI数字人</div>
           </div>
         </div>
       </div>
