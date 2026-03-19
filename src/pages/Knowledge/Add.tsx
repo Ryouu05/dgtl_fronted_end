@@ -20,6 +20,8 @@ export default function KnowledgeAdd() {
   const [qaPairs, setQaPairs] = useState<Array<{ question: string; answer: string }>>([
     { question: '', answer: '' }
   ]);
+  const [isDocDragging, setIsDocDragging] = useState(false);
+  const [isQaDragging, setIsQaDragging] = useState(false);
 
   // 判断是否有 type 参数，有则不显示类型选择
   const hasTypeParam = typeParam !== null;
@@ -79,6 +81,61 @@ export default function KnowledgeAdd() {
   // 删除已上传的问答文件
   const removeQaFile = (index: number) => {
     setQaFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // 格式化文件大小
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  // 文档知识库拖拽事件处理
+  const handleDocDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDocDragging(true);
+  };
+
+  const handleDocDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDocDragging(false);
+  };
+
+  const handleDocDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDocDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleFileUpload(files);
+    }
+  };
+
+  // 问答知识库拖拽事件处理
+  const handleQaDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsQaDragging(true);
+  };
+
+  const handleQaDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsQaDragging(false);
+  };
+
+  const handleQaDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsQaDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleQaFileUpload(files);
+    }
   };
 
   return (
@@ -148,11 +205,16 @@ export default function KnowledgeAdd() {
         {kbType === 'doc' && (
           <div className="form-section">
             <div className="section-title">上传文档</div>
-            <div className="upload-area">
+            <div
+              className={`upload-area ${isDocDragging ? 'dragging' : ''}`}
+              onDragOver={handleDocDragOver}
+              onDragLeave={handleDocDragLeave}
+              onDrop={handleDocDrop}
+            >
               <div className="upload-icon">
                 <i className="fas fa-cloud-upload-alt"></i>
               </div>
-              <p className="upload-text">点击或拖拽文件到此处上传</p>
+              <p className="upload-text">拖拽文件到此处或点击上传</p>
               <p className="upload-hint">支持 PDF、DOC、DOCX、TXT、MD 格式，单个文件不超过10MB</p>
               <input
                 type="file"
@@ -163,14 +225,22 @@ export default function KnowledgeAdd() {
               />
             </div>
             {formData.files.length > 0 && (
-              <div className="file-list">
+              <div className="uploaded-files-list">
+                <div className="files-list-header">
+                  <span className="files-count">已上传 {formData.files.length} 个文件</span>
+                </div>
                 {formData.files.map((file, index) => (
                   <div key={index} className="file-item">
-                    <i className="fas fa-file file-icon"></i>
-                    <span className="file-name">{file.name}</span>
+                    <div className="file-info">
+                      <i className="fas fa-file-alt file-icon"></i>
+                      <div className="file-details">
+                        <div className="file-name">{file.name}</div>
+                        <div className="file-size">{formatFileSize(file.size)}</div>
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      className="file-remove"
+                      className="file-delete-btn"
                       onClick={() => {
                         setFormData(prev => ({
                           ...prev,
@@ -225,7 +295,12 @@ export default function KnowledgeAdd() {
             {/* 批量导入区域 */}
             {qaInputType === 'upload' && (
               <div className="qa-upload-section">
-                <div className="upload-area">
+                <div
+                  className={`upload-area ${isQaDragging ? 'dragging' : ''}`}
+                  onDragOver={handleQaDragOver}
+                  onDragLeave={handleQaDragLeave}
+                  onDrop={handleQaDrop}
+                >
                   <div className="upload-icon">
                     <i className="fas fa-file-excel"></i>
                   </div>
@@ -244,14 +319,22 @@ export default function KnowledgeAdd() {
                   />
                 </div>
                 {qaFiles.length > 0 && (
-                  <div className="file-list">
+                  <div className="uploaded-files-list">
+                    <div className="files-list-header">
+                      <span className="files-count">已上传 {qaFiles.length} 个文件</span>
+                    </div>
                     {qaFiles.map((file, index) => (
                       <div key={index} className="file-item">
-                        <i className="fas fa-file-excel file-icon"></i>
-                        <span className="file-name">{file.name}</span>
+                        <div className="file-info">
+                          <i className="fas fa-file-excel file-icon"></i>
+                          <div className="file-details">
+                            <div className="file-name">{file.name}</div>
+                            <div className="file-size">{formatFileSize(file.size)}</div>
+                          </div>
+                        </div>
                         <button
                           type="button"
-                          className="file-remove"
+                          className="file-delete-btn"
                           onClick={() => removeQaFile(index)}
                         >
                           <i className="fas fa-times"></i>

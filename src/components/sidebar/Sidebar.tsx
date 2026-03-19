@@ -51,7 +51,7 @@ export default function Sidebar() {
         <div className="logo-content">
           <span className="logo-icon">
             <img
-                src="./public/logo.svg"
+                src="./logo.svg"
                 alt="avatar"
                 className="user-avatar"
             />

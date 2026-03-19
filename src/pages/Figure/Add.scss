@@ -1002,4 +1002,259 @@ $success-color: #22c55e;
       left: 10px;
     }
   }
+
+  /* AI生成进度视图 */
+  .generation-progress-view {
+    animation: fadeIn 0.3s ease;
+  }
+
+  .progress-view-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 0 0 24px 0;
+    text-align: center;
+  }
+
+  .tasks-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* AI生成完成后的触发词配置视图 */
+  .ai-triggers-config-view {
+    animation: fadeIn 0.5s ease;
+  }
+
+  .config-view-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 0 0 24px 0;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .config-view-title::before {
+    content: '✓';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .generated-videos-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .generated-video-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s ease;
+  }
+
+  .generated-video-card:hover {
+    border-color: rgba(96, 93, 255, 0.3);
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(96, 93, 255, 0.15);
+  }
+
+  .video-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .video-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(96, 93, 255, 0.2), rgba(96, 93, 255, 0.1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .video-icon {
+    font-size: 20px;
+    color: #605DFF;
+  }
+
+  .video-info {
+    flex: 1;
+  }
+
+  .video-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 0 0 6px 0;
+  }
+
+  .video-status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .status-completed {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+  }
+
+  .trigger-config-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .trigger-config-section .form-label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .trigger-config-section .form-input {
+    font-size: 13px;
+    padding: 10px 14px;
+  }
+
+  .trigger-config-section .form-hint {
+    font-size: 11px;
+  }
+
+  .config-summary {
+    background: rgba(96, 93, 255, 0.1);
+    border: 1px solid rgba(96, 93, 255, 0.2);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+
+  .summary-text {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.8);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-text i {
+    color: #605DFF;
+  }
+
+  .task-progress-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .task-progress-card.task-pending {
+    opacity: 0.6;
+  }
+
+  .task-progress-card.task-generating {
+    border-color: rgba(96, 93, 255, 0.3);
+    background: rgba(96, 93, 255, 0.05);
+  }
+
+  .task-progress-card.task-completed {
+    border-color: rgba(34, 197, 94, 0.3);
+    background: rgba(34, 197, 94, 0.05);
+  }
+
+  .task-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .task-pending .task-icon {
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .task-generating .task-icon {
+    color: #605DFF;
+  }
+
+  .task-completed .task-icon {
+    color: #22c55e;
+  }
+
+  .task-info {
+    flex: 1;
+  }
+
+  .task-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+
+  .task-status {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .task-generating .task-status {
+    color: #605DFF;
+  }
+
+  .task-completed .task-status {
+    color: #22c55e;
+  }
+
+  .task-progress-bar {
+    width: 120px;
+    flex-shrink: 0;
+  }
+
+  .task-progress-bar .progress-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .task-progress-bar .progress-bar::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .task-progress-bar .progress-bar::-webkit-progress-value {
+    background: linear-gradient(90deg, #605DFF 0%, #7B78FF 100%);
+    transition: width 0.3s ease;
+  }
+
 }

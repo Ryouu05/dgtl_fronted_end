@@ -9,6 +9,8 @@ export default function BackgroundAdd() {
     description: '',
     image: null as File | null
   });
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<Array<{ name: string; size: number; file: File }>>([]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +24,59 @@ export default function BackgroundAdd() {
 
   const handleFileUpload = (file: File | null) => {
     setFormData(prev => ({ ...prev, image: file }));
+
+    // 添加到文件列表
+    if (file) {
+      setUploadedFiles(prev => [...prev, {
+        name: file.name,
+        size: file.size,
+        file: file
+      }]);
+    }
+  };
+
+  const handleDeleteFile = (index: number) => {
+    setUploadedFiles(prev => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      // 如果删除后没有文件了，清空formData中的image
+      if (newFiles.length === 0) {
+        setFormData(prev => ({ ...prev, image: null }));
+      }
+      return newFiles;
+    });
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  // 拖拽事件处理
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        handleFileUpload(file);
+      }
+    }
   };
 
   return (
@@ -64,11 +119,16 @@ export default function BackgroundAdd() {
             <label className="form-label">
               背景图片 <span className="required">*</span>
             </label>
-            <div className="upload-area">
+            <div
+              className={`upload-area ${isDragging ? 'dragging' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
               <div className="upload-icon">
                 <i className="fas fa-image"></i>
               </div>
-              <p className="upload-text">点击上传背景图片</p>
+              <p className="upload-text">拖拽背景图片到此处或点击上传</p>
               <p className="upload-hint">支持 JPG、JPEG、PNG 格式，不超过5MB</p>
               <input
                 type="file"
@@ -78,6 +138,33 @@ export default function BackgroundAdd() {
                 required
               />
             </div>
+
+            {/* 已上传文件列表 */}
+            {uploadedFiles.length > 0 && (
+              <div className="uploaded-files-list">
+                <div className="files-list-header">
+                  <span className="files-count">已上传 {uploadedFiles.length} 个文件</span>
+                </div>
+                {uploadedFiles.map((file, index) => (
+                  <div key={index} className="file-item">
+                    <div className="file-info">
+                      <i className="fas fa-image file-icon"></i>
+                      <div className="file-details">
+                        <div className="file-name">{file.name}</div>
+                        <div className="file-size">{formatFileSize(file.size)}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="file-delete-btn"
+                      onClick={() => handleDeleteFile(index)}
+                    >
+                      <i className="fas fa-times"></i>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="form-actions">

@@ -23,7 +23,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             <div className="footer-content">
                 <div className="logo">
                     <img
-                        src="./public/logo.svg"
+                        src="./logo.svg"
                         alt="avatar"
                         className="user-avatar"
                     />
