@@ -5,7 +5,7 @@ function UserAgreement() {
   const navigate = useNavigate();
 
   return (
-    <div className="agreement-container">
+    <div className="user-agreement-container">
       <div className="agreement-content">
         <button className="back-button" onClick={() => navigate(-1)}>
           ← 返回

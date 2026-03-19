@@ -205,11 +205,11 @@
       border-color: rgba(255, 255, 255, 0.3);
     }
   }
-}
 
-
-@media (max-width: 768px) {
-  .form-actions {
-    flex-direction: column;
+  // 响应式布局
+  @media (max-width: 768px) {
+    .form-actions {
+      flex-direction: column;
+    }
   }
 }

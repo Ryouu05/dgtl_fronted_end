@@ -1,5 +1,5 @@
 // 用户协议页面样式
-.agreement-container {
+.user-agreement-container {
   min-height: 100vh;
   background: #1C2739;
   display: flex;
@@ -111,9 +111,7 @@
 
   // 响应式设计
   @media (max-width: 768px) {
-    .agreement-container {
-      padding: 20px 16px;
-    }
+    padding: 20px 16px;
 
     .agreement-content {
       padding: 32px 24px;
