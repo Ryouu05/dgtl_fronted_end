@@ -1,0 +1,277 @@
+import { useState } from 'react';
+import './index.scss';
+
+/**
+ * 文件信息接口
+ */
+export interface FileInfo {
+  name: string;
+  size: number;
+  file: File;
+}
+
+/**
+ * FileUpload 组件 Props
+ */
+export interface FileUploadProps {
+  /** 文件类型限制（如 'image/*', '.pdf,.doc' 等） */
+  accept?: string;
+  /** 是否支持多文件上传 */
+  multiple?: boolean;
+  /** 最大文件数量 */
+  maxFiles?: number;
+  /** 单个文件最大大小（字节） */
+  maxSize?: number;
+  /** 当前文件列表（受控） */
+  files?: FileInfo[];
+  /** 文件变化回调 */
+  onFilesChange?: (files: FileInfo[]) => void;
+  /** 文件删除回调 */
+  onFileDelete?: (index: number) => void;
+  /** 文件上传成功回调 */
+  onFileUploaded?: (file: File) => void;
+  /** 上传区域图标 */
+  icon?: React.ReactNode;
+  /** 上传提示文字 */
+  uploadText?: string;
+  /** 上传提示详情 */
+  uploadHint?: string;
+  /** 额外提示内容（如提示下载模板等） */
+  extraTip?: React.ReactNode;
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 自定义类名 */
+  className?: string;
+}
+
+/**
+ * 通用文件上传组件
+ *
+ * @example
+ * ```tsx
+ * <FileUpload
+ *   accept="image/*"
+ *   uploadText="拖拽图片到此处或点击上传"
+ *   uploadHint="支持 JPG、PNG 格式，建议尺寸 200x200px"
+ *   files={uploadedFiles}
+ *   onFilesChange={setUploadedFiles}
+ * />
+ * ```
+ */
+export default function FileUpload({
+  accept = '*',
+  multiple = false,
+  maxFiles = 10,
+  maxSize = 10 * 1024 * 1024, // 默认10MB
+  files = [],
+  onFilesChange,
+  onFileDelete,
+  onFileUploaded,
+  icon,
+  uploadText = '拖拽文件到此处或点击上传',
+  uploadHint,
+  extraTip,
+  disabled = false,
+  className = '',
+}: FileUploadProps) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  /**
+   * 格式化文件大小
+   */
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  /**
+   * 验证文件类型
+   */
+  const validateFileType = (file: File): boolean => {
+    if (accept === '*') return true;
+
+    // 处理 MIME 类型（如 'image/*'）
+    if (accept.includes('/*')) {
+      const mimeType = accept.split('/*')[0];
+      return file.type.startsWith(mimeType);
+    }
+
+    // 处理扩展名（如 '.pdf,.doc'）
+    const extensions = accept.split(',').map(ext => ext.trim().toLowerCase());
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    return extensions.includes(fileExtension);
+  };
+
+  /**
+   * 验证文件大小
+   */
+  const validateFileSize = (file: File): boolean => {
+    return file.size <= maxSize;
+  };
+
+  /**
+   * 处理文件上传
+   */
+  const handleFileUpload = (newFiles: FileList | null) => {
+    if (!newFiles || newFiles.length === 0) return;
+
+    const filesArray = Array.from(newFiles);
+    const validFiles: File[] = [];
+    const errorMessages: string[] = [];
+
+    // 检查文件数量限制
+    if (!multiple && filesArray.length > 1) {
+      alert('只能上传一个文件');
+      return;
+    }
+
+    if (files.length + filesArray.length > maxFiles) {
+      alert(`最多只能上传 ${maxFiles} 个文件`);
+      return;
+    }
+
+    // 验证每个文件
+    filesArray.forEach(file => {
+      if (!validateFileType(file)) {
+        errorMessages.push(`"${file.name}" 文件类型不支持`);
+        return;
+      }
+
+      if (!validateFileSize(file)) {
+        errorMessages.push(`"${file.name}" 文件大小超过限制 (${formatFileSize(maxSize)})`);
+        return;
+      }
+
+      validFiles.push(file);
+    });
+
+    // 显示错误信息
+    if (errorMessages.length > 0) {
+      alert(errorMessages.join('\n'));
+    }
+
+    // 如果没有有效文件，直接返回
+    if (validFiles.length === 0) return;
+
+    // 转换为 FileInfo 格式
+    const newFileInfos: FileInfo[] = validFiles.map(file => ({
+      name: file.name,
+      size: file.size,
+      file,
+    }));
+
+    // 合并文件列表
+    let updatedFiles: FileInfo[];
+    if (multiple) {
+      updatedFiles = [...files, ...newFileInfos];
+    } else {
+      updatedFiles = newFileInfos;
+    }
+
+    // 触发回调
+    onFilesChange?.(updatedFiles);
+    newFileInfos.forEach(fileInfo => {
+      onFileUploaded?.(fileInfo.file);
+    });
+  };
+
+  /**
+   * 处理文件删除
+   */
+  const handleDeleteFile = (index: number) => {
+    const updatedFiles = files.filter((_, i) => i !== index);
+    onFilesChange?.(updatedFiles);
+    onFileDelete?.(index);
+  };
+
+  /**
+   * 拖拽事件处理
+   */
+  const handleDragOver = (e: React.DragEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const droppedFiles = e.dataTransfer.files;
+    handleFileUpload(droppedFiles);
+  };
+
+  /**
+   * 渲染上传区域图标
+   */
+  const renderIcon = () => {
+    if (icon) return icon;
+    return <i className="fas fa-cloud-upload-alt"></i>;
+  };
+
+  return (
+    <div className={`file-upload-wrapper ${className}`}>
+      {/* 上传区域 */}
+      <div
+        className={`upload-area ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className="upload-icon">
+          {renderIcon()}
+        </div>
+        <p className="upload-text">{uploadText}</p>
+        {uploadHint && <p className="upload-hint">{uploadHint}</p>}
+        {extraTip && <div className="upload-extra-tip">{extraTip}</div>}
+        <input
+          type="file"
+          accept={accept}
+          className="file-input"
+          multiple={multiple}
+          disabled={disabled}
+          onChange={(e) => handleFileUpload(e.target.files)}
+        />
+      </div>
+
+      {/* 文件列表 */}
+      {files.length > 0 && (
+        <div className="uploaded-files-list">
+          <div className="files-list-header">
+            <span className="files-count">已上传 {files.length} 个文件</span>
+          </div>
+          {files.map((fileInfo, index) => (
+            <div key={index} className="file-item">
+              <div className="file-info">
+                <i className="fas fa-file file-icon"></i>
+                <div className="file-details">
+                  <div className="file-name">{fileInfo.name}</div>
+                  <div className="file-size">{formatFileSize(fileInfo.size)}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="file-delete-btn"
+                onClick={() => handleDeleteFile(index)}
+                disabled={disabled}
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

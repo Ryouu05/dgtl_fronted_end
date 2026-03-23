@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
+
+import { GetAIAssistantList } from '@/api/aiAssistant.js'
 import './Dashboard.scss';
 
 // 注册 Chart.js 组件
@@ -63,6 +65,9 @@ export default function Dashboard() {
 
   // 初始化图表
   useEffect(() => {
+      GetAIAssistantList().then(e => {
+          console.warn(e)
+      })
     if (!trendChartCanvasRef.current || !pieChartCanvasRef.current) return;
 
     // 销毁已存在的图表

@@ -13,6 +13,7 @@
     "@tailwindcss/cli": "^4.2.1",
     "@tailwindcss/vite": "^4.2.1",
     "@types/react-datepicker": "^7.0.0",
+    "axios": "^1.12.2",
     "chart.js": "^4.5.1",
     "date-fns": "^4.1.0",
     "react": "^19.2.0",
