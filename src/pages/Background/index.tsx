@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Confirm from '../../components/Confirm';
+import FormSelect from '@/components/FormSelect';
+import Confirm from '@/components/Confirm';
 import './Background.scss';
 
 interface Background {
@@ -205,24 +206,24 @@ export default function BackgroundList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <select
+        <FormSelect
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部类型</option>
           <option value="image">图片</option>
           <option value="video">视频</option>
-        </select>
-        <select
+        </FormSelect>
+        <FormSelect
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已禁用</option>
-        </select>
+        </FormSelect>
       </div>
 
       {/* 背景卡片网格 */}

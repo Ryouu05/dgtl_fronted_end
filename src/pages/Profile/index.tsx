@@ -155,7 +155,7 @@ export default function Profile() {
             <span>返回</span>
           </Link>
           <div className="header-title-group">
-            <h1 className="page-title">个人中心</h1>
+            <h1 className="page-title">个人设置</h1>
             <p className="page-subtitle">管理您的个人信息和账户设置</p>
           </div>
         </div>

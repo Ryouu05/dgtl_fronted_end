@@ -61,6 +61,7 @@
     background: transparent;
     color: rgba(255, 255, 255, 0.8);
     box-shadow: none;
+    flex: unset;
 
     &:hover {
       border-color: rgba(255, 255, 255, 0.28);

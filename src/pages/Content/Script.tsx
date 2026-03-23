@@ -236,7 +236,7 @@ export default function ScriptManagement() {
                 </div>
                 <div className="prompt-item">
                   <div className="prompt-label">
-                    <i className="fas fa-hand-wave"></i>
+                    <i className="fas fa-hand-paper"></i>
                     打招呼动作
                   </div>
                   <textarea

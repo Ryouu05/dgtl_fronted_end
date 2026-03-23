@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Confirm from '../../components/Confirm';
+import FormSelect from '@/components/FormSelect';
+import Confirm from '@/components/Confirm';
 import './Voice.scss';
 
 interface Voice {
@@ -150,15 +151,15 @@ export default function VoiceList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <select
+        <FormSelect
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已禁用</option>
-        </select>
+        </FormSelect>
       </div>
 
       {/* 声音卡片网格 */}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Confirm from '../../components/Confirm';
+import FormSelect from '@/components/FormSelect';
+import Confirm from '@/components/Confirm';
 import './Avatar.scss';
 
 interface Avatar {
@@ -219,15 +220,15 @@ export default function AvatarList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <select
+        <FormSelect
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已禁用</option>
-        </select>
+        </FormSelect>
       </div>
 
       {/* 数字人卡片网格 */}

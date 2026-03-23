@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Confirm from '../../components/Confirm';
+import FormSelect from '@/components/FormSelect';
+import Confirm from '@/components/Confirm';
 import './User.scss';
 
 interface User {
@@ -149,30 +150,30 @@ export default function UserManagement() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <select
+        <FormSelect
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已禁用</option>
-        </select>
-        <select
+        </FormSelect>
+        <FormSelect
           value={roleFilter}
           onChange={(e) => {
             setRoleFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className="filter-dropdown"
+          className="toolbar-filter-select"
         >
           <option value="">全部角色</option>
           <option value="admin">管理员</option>
           <option value="user">普通用户</option>
-        </select>
+        </FormSelect>
       </div>
 
       {/* 用户列表 */}
