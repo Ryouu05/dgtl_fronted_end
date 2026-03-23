@@ -15,7 +15,6 @@ interface Voice {
 export default function VoiceList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [genderFilter, setGenderFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
@@ -50,9 +49,8 @@ export default function VoiceList() {
       const matchKeyword = !searchKeyword ||
         voice.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
         voice.description.toLowerCase().includes(searchKeyword.toLowerCase());
-      const matchGender = !genderFilter || voice.gender === genderFilter;
       const matchStatus = !statusFilter || voice.status === statusFilter;
-      return matchKeyword && matchGender && matchStatus;
+      return matchKeyword && matchStatus;
     });
   };
 
@@ -152,15 +150,6 @@ export default function VoiceList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <select
-          value={genderFilter}
-          onChange={(e) => setGenderFilter(e.target.value)}
-          className="filter-dropdown"
-        >
-          <option value="">全部性别</option>
-          <option value="male">男声</option>
-          <option value="female">女声</option>
-        </select>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

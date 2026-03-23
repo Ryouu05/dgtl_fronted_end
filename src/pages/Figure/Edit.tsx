@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import './Edit.scss';
 
@@ -100,14 +100,16 @@ export default function FigureEdit() {
                 </div>
                 <div className="form-group">
                   <label className="form-label">性别</label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    className="form-select"
-                  >
-                    <option value="female">女性</option>
-                    <option value="male">男性</option>
-                  </select>
+                  <div className="form-select-wrap">
+                    <select
+                      value={formData.gender}
+                      onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                      className="form-select"
+                    >
+                      <option value="female">女性</option>
+                      <option value="male">男性</option>
+                    </select>
+                  </div>
                 </div>
                 <div className="form-group">
                   <label className="form-label">描述</label>
