@@ -42,8 +42,8 @@ export default function AvatarAdd() {
     voiceSpeed: 1.0,
     voicePitch: 1.0,
     knowledgeBases: [],
-    openingWords: [],
-    waitingWords: [],
+    openingWords: [''],
+    waitingWords: [''],
     enabled: true
   });
 

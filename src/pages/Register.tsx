@@ -6,7 +6,7 @@ function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
-    email: "",
+    // email: "",
     phone: "",
     password: "",
     confirmPassword: "",
@@ -63,15 +63,15 @@ function Register() {
       showToastMessage("请输入用户名", "error");
       return;
     }
-    if (!formData.email) {
-      showToastMessage("请输入邮箱", "error");
-      return;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      showToastMessage("请输入正确的邮箱格式", "error");
-      return;
-    }
+    // if (!formData.email) {
+    //   showToastMessage("请输入邮箱", "error");
+    //   return;
+    // }
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // if (!emailRegex.test(formData.email)) {
+    //   showToastMessage("请输入正确的邮箱格式", "error");
+    //   return;
+    // }
     if (!formData.phone) {
       showToastMessage("请输入手机号", "error");
       return;
@@ -153,19 +153,19 @@ function Register() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">邮箱</label>
-              <input
-                type="email"
-                className="form-input"
-                placeholder="请输入邮箱"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-                required
-              />
-            </div>
+            {/*<div className="form-group">*/}
+            {/*  <label className="form-label">邮箱</label>*/}
+            {/*  <input*/}
+            {/*    type="email"*/}
+            {/*    className="form-input"*/}
+            {/*    placeholder="请输入邮箱"*/}
+            {/*    value={formData.email}*/}
+            {/*    onChange={(e) =>*/}
+            {/*      setFormData({ ...formData, email: e.target.value })*/}
+            {/*    }*/}
+            {/*    required*/}
+            {/*  />*/}
+            {/*</div>*/}
 
             <div className="form-group">
               <label className="form-label">手机号</label>

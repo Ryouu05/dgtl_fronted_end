@@ -43,7 +43,7 @@ interface FormData {
 // 扩展表单数据，包含视频上传相关
 interface ExtendedFormData extends FormData {
   createType: 'ai' | 'upload';
-  aiDescription: string;
+  // aiDescription: string;
   isGenerating: boolean;
   aiGenerated: boolean; // AI是否已完成生成
   aiTasks: GenerationTask[];
@@ -58,7 +58,7 @@ interface ExtendedFormData extends FormData {
 export default function FigureAdd() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 4;
+  const totalSteps = 3;
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
@@ -77,7 +77,7 @@ export default function FigureAdd() {
     imageFile: null,
     autoGenerateVideo: true,
     createType: 'ai',
-    aiDescription: '',
+    // aiDescription: '',
     isGenerating: false,
     aiGenerated: false,
     aiTasks: [
@@ -123,10 +123,10 @@ export default function FigureAdd() {
       }
 
       // AI生成方式验证
-      if (formData.createType === 'ai' && !formData.aiDescription.trim()) {
-        showToastMessage('请输入AI描述', 'error');
-        return false;
-      }
+      // if (formData.createType === 'ai' && !formData.aiDescription.trim()) {
+      //   showToastMessage('请输入AI描述', 'error');
+      //   return false;
+      // }
 
       // 上传文件方式验证
       if (formData.createType === 'upload') {
@@ -167,7 +167,7 @@ export default function FigureAdd() {
       if (success) {
         showToastMessage('创建成功，链接已复制！', 'success');
       } else {
-        showToastMessage('创建成功，但链接复制失败', 'warning');
+        showToastMessage('创建成功，但链接复制失败', 'error');
       }
     });
 
@@ -406,12 +406,7 @@ export default function FigureAdd() {
         <div className={`step-line ${currentStep >= 3 ? 'active' : ''}`}></div>
         <div className={`step-item ${currentStep >= 3 ? 'active' : ''}`}>
           <div className="step-number">3</div>
-          <div className="step-label">预览</div>
-        </div>
-        <div className={`step-line ${currentStep >= 4 ? 'active' : ''}`}></div>
-        <div className={`step-item ${currentStep >= 4 ? 'active' : ''}`}>
-          <div className="step-number">4</div>
-          <div className="step-label">确认</div>
+          <div className="step-label">预览确认</div>
         </div>
       </div>
 
@@ -517,19 +512,19 @@ export default function FigureAdd() {
                 </div>
 
                 {/* AI描述输入 */}
-                <div className="form-group">
-                  <label className="form-label">
-                    AI描述 <span className="required">*</span>
-                  </label>
-                  <textarea
-                    className="form-textarea"
-                    placeholder="请描述您想要的数字人形象，如：一位穿着职业装的年轻女性，面带微笑，发型时尚..."
-                    value={formData.aiDescription}
-                    onChange={(e) => updateField('aiDescription', e.target.value)}
-                    rows={5}
-                  />
-                  <span className="form-hint">点击下一步后，系统将自动生成4种动作视频</span>
-                </div>
+                {/*<div className="form-group">*/}
+                {/*  <label className="form-label">*/}
+                {/*    AI描述 <span className="required">*</span>*/}
+                {/*  </label>*/}
+                {/*  <textarea*/}
+                {/*    className="form-textarea"*/}
+                {/*    placeholder="请描述您想要的数字人形象，如：一位穿着职业装的年轻女性，面带微笑，发型时尚..."*/}
+                {/*    value={formData.aiDescription}*/}
+                {/*    onChange={(e) => updateField('aiDescription', e.target.value)}*/}
+                {/*    rows={5}*/}
+                {/*  />*/}
+                {/*  <span className="form-hint">点击下一步后，系统将自动生成4种动作视频</span>*/}
+                {/*</div>*/}
               </>
             )}
 
@@ -746,10 +741,10 @@ export default function FigureAdd() {
           </div>
         )}
 
-        {/* 步骤3: 预览 */}
+        {/* 步骤3: 预览确认 */}
         {currentStep === 3 && (
           <div className="step-content">
-            <h2 className="section-title">预览</h2>
+            <h2 className="section-title">预览确认</h2>
             <div className="preview-section">
               <div className="preview-card">
                 <div className="preview-image">
@@ -824,14 +819,7 @@ export default function FigureAdd() {
                 </div>
               </div>
             )}
-          </div>
-        )}
-
-        {/* 步骤4: 确认 */}
-        {currentStep === 4 && (
-          <div className="step-content">
-            <h2 className="section-title">确认信息</h2>
-
+            {/* 确认信息 */}
             <div className="confirm-section">
               <div className="confirm-title">基本信息</div>
               <div className="confirm-content">
@@ -859,10 +847,6 @@ export default function FigureAdd() {
                 </div>
                 {formData.createType === 'ai' && (
                   <>
-                    <div className="confirm-item">
-                      <span className="confirm-label">描述：</span>
-                      <span className="confirm-value">{formData.aiDescription || '-'}</span>
-                    </div>
                     <div className="confirm-item">
                       <span className="confirm-label">风格：</span>
                       <span className="confirm-value">

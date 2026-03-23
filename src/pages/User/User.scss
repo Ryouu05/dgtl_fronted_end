@@ -329,41 +329,6 @@
       .action-group {
         display: flex;
         gap: 8px;
-
-        .action-btn {
-          width: 32px;
-          height: 32px;
-          border: none;
-          background: rgba(255, 255, 255, 0.05);
-          border-radius: 6px;
-          color: rgba(255, 255, 255, 0.6);
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          text-decoration: none;
-
-          &:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-          }
-
-          &.btn-warning:hover {
-            background: rgba(245, 158, 11, 0.15);
-            color: #f59e0b;
-          }
-
-          &.btn-success:hover {
-            background: rgba(34, 197, 94, 0.15);
-            color: #22c55e;
-          }
-
-          &.delete-btn:hover {
-            background: rgba(239, 68, 68, 0.15);
-            color: #ef4444;
-          }
-        }
       }
     }
   }

@@ -278,52 +278,9 @@
     color: rgba(255, 255, 255, 0.5);
   }
 
-  .action-btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.8);
+  .kb-card-actions {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    text-decoration: none;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-
-    &.view-btn {
-      color: #605DFF;
-
-      &:hover {
-        background: rgba(96, 93, 255, 0.15);
-        color: #605DFF;
-      }
-    }
-
-    &.icon-btn {
-      padding: 8px;
-      width: 36px;
-      height: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    &.delete-btn {
-      color: #ef4444;
-
-      &:hover {
-        background: rgba(239, 68, 68, 0.15);
-        color: #ef4444;
-      }
-    }
+    gap: 8px;
   }
 
   .action-group {

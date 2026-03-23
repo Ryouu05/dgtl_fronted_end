@@ -494,6 +494,118 @@
     font-weight: 500;
   }
 
+  // 确认信息
+  .confirm-section {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .confirm-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+
+  .confirm-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .confirm-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .confirm-label {
+    color: rgba(255, 255, 255, 0.6);
+    min-width: 80px;
+    flex-shrink: 0;
+  }
+
+  .confirm-value {
+    color: #605DFF;
+    font-weight: 500;
+    word-break: break-word;
+  }
+
+  .client-link-card {
+    //padding: 16px;
+    //background: rgba(255, 255, 255, 0.04);
+    //border: 1px solid rgba(255, 255, 255, 0.08);
+    //border-radius: 10px;
+  }
+
+  .client-link-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .client-link-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .client-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+
+    &.primary {
+      background: #605DFF;
+      color: #ffffff;
+
+      &:hover {
+        background: #4F4CD9;
+      }
+    }
+
+    &.secondary {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.75);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+      }
+    }
+  }
+
+  .client-link-tip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
   // 操作按钮
   .form-actions {
     display: flex;

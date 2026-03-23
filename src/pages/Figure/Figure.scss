@@ -310,34 +310,6 @@
     margin-top: 4px;
   }
 
-  .action-btn {
-    flex: 1;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: none;
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(96, 93, 255, 0.2);
-      color: #605DFF;
-    }
-
-    &.delete-btn:hover {
-      background: rgba(239, 68, 68, 0.2);
-      color: #ef4444;
-    }
-  }
-
   // 响应式
   @media (max-width: 768px) {
     .page-title {

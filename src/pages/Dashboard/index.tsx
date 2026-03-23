@@ -279,7 +279,7 @@ export default function Dashboard() {
                 <div className="stat-value primary">
                   {dashboardData.users.total.toLocaleString()}
                 </div>
-                <div className="stat-description">添加{dashboardData.users.todayNew}人/注册{dashboardData.users.todayNew}人</div>
+                <div className="stat-description">添加{dashboardData.users.todayNew}人 / 注册{dashboardData.users.todayNew}人</div>
               </div>
               <div className="stat-icon primary">
                 <i className="fas fa-users"></i>
@@ -301,7 +301,7 @@ export default function Dashboard() {
                 <div className="stat-value secondary">
                   {dashboardData.avatars.total}
                 </div>
-                <div className="stat-description">系统{Math.floor(dashboardData.avatars.total / 3)}/用户{dashboardData.avatars.total - Math.floor(dashboardData.avatars.total / 3)}</div>
+                <div className="stat-description">系统{Math.floor(dashboardData.avatars.total / 3)} / 用户{dashboardData.avatars.total - Math.floor(dashboardData.avatars.total / 3)}</div>
               </div>
               <div className="stat-icon secondary">
                 <i className="fas fa-robot"></i>
@@ -331,9 +331,12 @@ export default function Dashboard() {
                 <i className="fas fa-book"></i>
               </div>
             </div>
-            <div className="stat-footer">
-              <div className="stat-note">今日新增</div>
-            </div>
+              <div className="stat-footer">
+                  <div className="stat-trend">
+                      <i className="fas fa-arrow-up"></i>
+                      <span>今日新增 +{dashboardData.avatars.todayNew}</span>
+                  </div>
+              </div>
           </div>
 
           {/* 资源总数 */}
@@ -352,9 +355,12 @@ export default function Dashboard() {
                 <i className="fas fa-folder"></i>
               </div>
             </div>
-            <div className="stat-footer">
-              <div className="stat-note">今日新增</div>
-            </div>
+              <div className="stat-footer">
+                  <div className="stat-trend">
+                      <i className="fas fa-arrow-up"></i>
+                      <span>今日新增 +{dashboardData.avatars.todayNew}</span>
+                  </div>
+              </div>
           </div>
 
           {/* 交互总次数 */}

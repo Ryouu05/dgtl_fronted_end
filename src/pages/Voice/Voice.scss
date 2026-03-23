@@ -236,36 +236,6 @@
         padding-top: 12px;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
 
-        .action-btn {
-          padding: 8px 16px;
-          border: none;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          background: rgba(255, 255, 255, 0.05);
-          color: rgba(255, 255, 255, 0.8);
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          text-decoration: none;
-
-          &:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-          }
-
-          &.play-btn {
-            color: #605DFF;
-
-            &:hover {
-              background: rgba(96, 93, 255, 0.15);
-              color: #605DFF;
-            }
-          }
-        }
-
         .action-group {
           display: flex;
           gap: 8px;

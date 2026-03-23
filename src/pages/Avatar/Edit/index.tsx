@@ -29,6 +29,7 @@ export default function AvatarEdit() {
   const { id } = useParams<{ id: string }>();
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
+  const clientLink = `https://example.com/client/avatar/${id || '1'}`;
   const [loading, setLoading] = useState(true);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -105,12 +106,11 @@ export default function AvatarEdit() {
     console.log('更新数据:', formData);
 
     // 模拟复制链接到剪贴板
-    const dummyLink = `https://example.com/avatar/${formData.id}`;
-    copyToClipboard(dummyLink).then((success) => {
+    copyToClipboard(clientLink).then((success) => {
       if (success) {
         showToastMessage('保存成功，链接已复制！', 'success');
       } else {
-        showToastMessage('保存成功，但链接复制失败', 'warning');
+        showToastMessage('保存成功，但链接复制失败', 'error');
       }
     });
 
@@ -554,6 +554,40 @@ export default function AvatarEdit() {
                 <div className="confirm-item">
                   <span className="confirm-label">声音：</span>
                   <span className="confirm-value">{getVoiceName(formData.voice)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="confirm-section">
+              <div className="confirm-title">客户端链接</div>
+              <div className="client-link-card">
+                <div className="client-link-row">
+                  <input
+                    type="text"
+                    value={clientLink}
+                    className="client-link-input"
+                    readOnly
+                  />
+                  <button
+                    type="button"
+                    className="client-link-btn primary"
+                    onClick={() => {
+                      copyToClipboard(clientLink).then((success) => {
+                        showToastMessage(success ? '链接已复制' : '链接复制失败', success ? 'success' : 'error');
+                      });
+                    }}
+                  >
+                    <i className="fas fa-copy"></i>
+                    复制
+                  </button>
+                  <button type="button" className="client-link-btn secondary">
+                    <i className="fas fa-qrcode"></i>
+                    二维码
+                  </button>
+                </div>
+                <div className="client-link-tip">
+                  <i className="fas fa-info-circle"></i>
+                  <span>此链接可用于客户端访问该数字人</span>
                 </div>
               </div>
             </div>

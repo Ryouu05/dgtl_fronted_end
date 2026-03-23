@@ -167,6 +167,31 @@
         }
       }
 
+      .form-title {
+        margin: 0 0 20px;
+        color: #ffffff;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0.5px;
+      }
+
+      .back-to-login-button {
+        align-self: flex-end;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: #605DFF;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color 0.3s ease;
+
+        &:hover {
+          color: #7C78FF;
+        }
+      }
+
       // 登录方式切换标签
       .login-tabs {
         display: flex;
@@ -215,6 +240,8 @@
           &.checkbox-group {
             flex-direction: row;
             align-items: center;
+            justify-content: space-between;
+            gap: 16px;
           }
 
           .form-label {
@@ -263,6 +290,21 @@
               height: 18px;
               accent-color: #605DFF;
               cursor: pointer;
+            }
+          }
+
+          .forgot-password-button {
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: #605DFF;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.3s ease;
+
+            &:hover {
+              color: #7C78FF;
             }
           }
 
@@ -377,6 +419,7 @@
           color: #605DFF;
           text-decoration: none;
           transition: all 0.3s ease;
+          cursor: pointer;
 
           &:hover {
             color: #7C78FF;
