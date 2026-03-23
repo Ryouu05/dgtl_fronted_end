@@ -168,7 +168,7 @@ export default function AiConfig() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-save">
+          <button onClick={handleSave} className="btn-submit">
             <i className="fas fa-save"></i>
             保存配置
           </button>

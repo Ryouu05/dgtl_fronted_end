@@ -136,7 +136,7 @@ export default function AppInfo() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-save">
+          <button onClick={handleSave} className="btn-submit">
             <i className="fas fa-save"></i>
             保存更改
           </button>
