@@ -131,10 +131,10 @@ export default function BackgroundList() {
   const renderBgCard = (bg: Background) => (
     <div key={bg.id} className="bg-card">
       <div className="bg-preview" style={{ background: bg.preview }}>
-        <span className={`bg-type-badge ${bg.type === 'video' ? 'type-video' : 'type-image'}`}>
-          <i className={`fas fa-${bg.type === 'video' ? 'video' : 'image'}`}></i>
-          {bg.type === 'video' ? '视频' : '图片'}
-        </span>
+        {/*<span className={`bg-type-badge ${bg.type === 'video' ? 'type-video' : 'type-image'}`}>*/}
+        {/*  <i className={`fas fa-${bg.type === 'video' ? 'video' : 'image'}`}></i>*/}
+        {/*  {bg.type === 'video' ? '视频' : '图片'}*/}
+        {/*</span>*/}
       </div>
       <div className="bg-details">
         <div className="bg-title-row">
