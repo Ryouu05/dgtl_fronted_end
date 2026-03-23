@@ -186,7 +186,6 @@
   }
 
   .form-input,
-  .form-select,
   .form-textarea {
     width: 100%;
     padding: 12px 16px;
@@ -207,13 +206,6 @@
     &:focus {
       border-color: #605DFF;
       background: rgba(255, 255, 255, 0.08);
-    }
-  }
-
-  .form-select {
-    option {
-      background: #1C2739;
-      color: #ffffff;
     }
   }
 

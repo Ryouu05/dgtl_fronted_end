@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
+import FormSelect from '@/components/FormSelect';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -113,14 +114,13 @@ export default function VoiceEdit() {
             </div>
             <div className="form-group">
               <label className="form-label">性别</label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={formData.gender}
                 onChange={(e) => handleInputChange('gender', e.target.value)}
               >
                 <option value="female">女性</option>
                 <option value="male">男性</option>
-              </select>
+              </FormSelect>
             </div>
           </div>
           <div className="form-group">
@@ -135,8 +135,7 @@ export default function VoiceEdit() {
           </div>
           <div className="form-group">
             <label className="form-label">控制指令</label>
-            <select
-              className="form-select"
+            <FormSelect
               value={formData.control}
               onChange={(e) => handleInputChange('control', e.target.value)}
             >
@@ -144,7 +143,7 @@ export default function VoiceEdit() {
               <option value="mandarin">请用普通话表达</option>
               <option value="calm">请用平静的语调</option>
               <option value="cheerful">请用欢快的语调</option>
-            </select>
+            </FormSelect>
           </div>
         </div>
 

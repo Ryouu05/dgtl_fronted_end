@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import FormSelect from '@/components/FormSelect';
 import './AiConfig.scss';
 
 interface PresetQuestion {
@@ -73,15 +74,14 @@ export default function AiConfig() {
             </div>
             <div className="form-group">
               <label className="form-label">关联知识库</label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={config.knowledgeBaseId}
                 onChange={(e) => setConfig(prev => ({ ...prev, knowledgeBaseId: e.target.value }))}
               >
                 <option value="">请选择知识库</option>
                 <option value="1">产品介绍知识库</option>
                 <option value="2">常见问题知识库</option>
-              </select>
+              </FormSelect>
             </div>
           </div>
           <div className="form-group">

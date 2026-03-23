@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import FormSelect from '@/components/FormSelect';
 import './Add.scss';
 import { copyToClipboard } from '../../../utils/clipboard';
 
@@ -277,8 +278,7 @@ export default function AvatarAdd() {
               <label className="form-label">
                 选择形象 <span className="required">*</span>
               </label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={formData.figure}
                 onChange={(e) => updateField('figure', e.target.value)}
               >
@@ -288,15 +288,14 @@ export default function AvatarAdd() {
                 <option value="3">讲师王老师</option>
                 <option value="4">导购小李</option>
                 <option value="5">古风孔子</option>
-              </select>
+              </FormSelect>
             </div>
 
             <div className="form-group">
               <label className="form-label">
                 选择背景 <span className="required">*</span>
               </label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={formData.background}
                 onChange={(e) => updateField('background', e.target.value)}
               >
@@ -304,15 +303,14 @@ export default function AvatarAdd() {
                 <option value="1">纯白背景</option>
                 <option value="2">科技蓝背景</option>
                 <option value="3">现代办公室</option>
-              </select>
+              </FormSelect>
             </div>
 
             <div className="form-group">
               <label className="form-label">
                 选择声音 <span className="required">*</span>
               </label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={formData.voice}
                 onChange={(e) => updateField('voice', e.target.value)}
               >
@@ -320,7 +318,7 @@ export default function AvatarAdd() {
                 <option value="1">温柔女声</option>
                 <option value="2">磁性男声</option>
                 <option value="3">沉稳男声</option>
-              </select>
+              </FormSelect>
             </div>
 
             <div className="form-row">

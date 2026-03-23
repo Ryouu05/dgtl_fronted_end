@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import FormSelect from '@/components/FormSelect';
 import './Add.scss';
 import { copyToClipboard } from '../../utils/clipboard';
 
@@ -434,14 +435,13 @@ export default function FigureAdd() {
 
             <div className="form-group">
               <label className="form-label">性别</label>
-              <select
-                className="form-select"
+              <FormSelect
                 value={formData.gender}
                 onChange={(e) => updateField('gender', e.target.value)}
               >
                 <option value="female">女性</option>
                 <option value="male">男性</option>
-              </select>
+              </FormSelect>
             </div>
 
             <div className="form-group">

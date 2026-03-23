@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import FormSelect from '../../components/FormSelect';
+import FormSelect from '@/components/FormSelect';
 import './Edit.scss';
 
 interface ActionVideo {
