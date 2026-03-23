@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Confirm from '../../components/Confirm';
 import './Avatar.scss';
 
 interface Avatar {
@@ -18,6 +19,7 @@ export default function AvatarList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [deleteAvatarId, setDeleteAvatarId] = useState<number | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -112,29 +114,15 @@ export default function AvatarList() {
 
   const handleDelete = (id: number) => {
     setDeleteAvatarId(id);
-    const modal = document.getElementById('delete_modal') as HTMLDialogElement;
-    if (modal) {
-      modal.showModal();
-    }
+    setShowDeleteModal(true);
   };
 
   const confirmDelete = () => {
     // 模拟删除操作
     console.log('删除数字人 ID:', deleteAvatarId);
-    const modal = document.getElementById('delete_modal') as HTMLDialogElement;
-    if (modal) {
-      modal.close();
-    }
+    setShowDeleteModal(false);
     setDeleteAvatarId(null);
     // 这里可以添加实际的删除逻辑和toast提示
-  };
-
-  const closeDeleteModal = () => {
-    const modal = document.getElementById('delete_modal') as HTMLDialogElement;
-    if (modal) {
-      modal.close();
-    }
-    setDeleteAvatarId(null);
   };
 
   const formatNumber = (num: number): string => {
@@ -248,34 +236,19 @@ export default function AvatarList() {
       </div>
 
       {/* 删除确认弹窗 */}
-      <dialog id="delete_modal" className="custom-modal">
-        <div className="custom-modal-backdrop" onClick={() => {
-          const modal = document.getElementById('delete_modal') as HTMLDialogElement;
-          if (modal) modal.close();
-        }}></div>
-        <div className="custom-modal-box">
-          <div className="modal-icon-wrapper">
-            <i className="fas fa-exclamation-triangle modal-icon"></i>
-          </div>
-          <h3 className="modal-title">确认删除</h3>
-          <p className="modal-message">确定要删除该数字人吗？此操作不可恢复。</p>
-          <div className="modal-actions">
-            <button
-              className="modal-btn modal-btn-cancel"
-              onClick={() => {
-                const modal = document.getElementById('delete_modal') as HTMLDialogElement;
-                if (modal) modal.close();
-                setDeleteAvatarId(null);
-              }}
-            >
-              取消
-            </button>
-            <button className="modal-btn modal-btn-danger" onClick={confirmDelete}>
-              确认删除
-            </button>
-          </div>
-        </div>
-      </dialog>
+      <Confirm
+        open={showDeleteModal}
+        title="确认删除"
+        description="确定要删除该数字人吗？此操作不可恢复。"
+        cancelText="取消"
+        confirmText="确认删除"
+        variant="danger"
+        onCancel={() => {
+          setShowDeleteModal(false);
+          setDeleteAvatarId(null);
+        }}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

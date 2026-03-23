@@ -24,6 +24,24 @@ body {
   height: 100%;
 }
 
+// 全局修复原生 select 箭头样式
+select.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='rgba(255,255,255,0.65)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-origin: content-box;
+  background-size: 14px;
+  cursor: pointer;
+}
+
+select.form-select::-ms-expand {
+  display: none;
+}
+
 // 弹窗样式
 .modal-backdrop {
   position: fixed;
@@ -218,129 +236,3 @@ body {
 }
 
 
-/* ==================== 自定义模态框 ==================== */
-.custom-modal {
-  border: none;
-  background: transparent;
-  padding: 0;
-  max-width: none;
-  width: 100vw;
-  height: 100vh;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
-
-  .custom-modal::backdrop {
-    background: transparent;
-  }
-
-  .custom-modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
-    animation: fadeIn 0.2s ease-out;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  .custom-modal-box {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(30, 41, 59, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    padding: 40px;
-    min-width: 400px;
-    max-width: 90vw;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    text-align: center;
-  }
-
-  .modal-icon-wrapper {
-    width: 64px;
-    height: 64px;
-    background: rgba(245, 158, 11, 0.15);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 24px;
-  }
-
-  .modal-icon {
-    font-size: 28px;
-    color: #f59e0b;
-  }
-
-  .modal-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0 0 12px 0;
-  }
-
-  .modal-message {
-    font-size: 15px;
-    color: rgba(255, 255, 255, 0.7);
-    margin: 0 0 32px 0;
-    line-height: 1.6;
-  }
-
-  .modal-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    width: 100%;
-  }
-
-  .modal-btn {
-    padding: 14px 28px;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    flex: 1;
-    min-width: 0;
-    max-width: 200px;
-  }
-
-  .modal-btn-cancel {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.8);
-  }
-
-  .modal-btn-cancel:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
-  }
-
-  .modal-btn-danger {
-    background: #ef4444;
-    color: #ffffff;
-  }
-
-  .modal-btn-danger:hover {
-    background: #dc2626;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-  }
-
-}

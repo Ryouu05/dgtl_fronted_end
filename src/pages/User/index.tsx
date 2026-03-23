@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Confirm from '../../components/Confirm';
 import './User.scss';
 
 interface User {
@@ -296,54 +297,31 @@ export default function UserManagement() {
       </div>
 
       {/* 删除确认弹窗 */}
-      {showDeleteModal && (
-        <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title-row">
-              <i className="fas fa-exclamation-triangle warning-icon"></i>
-              <h3 className="modal-title">确认删除</h3>
-            </div>
-            <p className="modal-text">确定要删除该用户吗？此操作不可恢复。</p>
-            <div className="modal-buttons">
-              <button
-                className="btn-cancel"
-                onClick={() => setShowDeleteModal(false)}
-              >
-                取消
-              </button>
-              <button className="btn-danger" onClick={confirmDelete}>
-                确认删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Confirm
+        open={showDeleteModal}
+        title="确认删除"
+        description="确定要删除该用户吗？此操作不可恢复。"
+        cancelText="取消"
+        confirmText="确认删除"
+        variant="danger"
+        onCancel={() => {
+          setShowDeleteModal(false);
+          setDeleteUserId(null);
+        }}
+        onConfirm={confirmDelete}
+      />
 
       {/* 批量删除确认弹窗 */}
-      {showBatchDeleteModal && (
-        <div className="modal-backdrop" onClick={() => setShowBatchDeleteModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title-row">
-              <i className="fas fa-exclamation-triangle warning-icon"></i>
-              <h3 className="modal-title">批量删除确认</h3>
-            </div>
-            <p className="modal-text">
-              确定要删除选中的 <span className="count-number">{selectedUserIds.length}</span> 个用户吗？此操作不可恢复。
-            </p>
-            <div className="modal-buttons">
-              <button
-                className="btn-cancel"
-                onClick={() => setShowBatchDeleteModal(false)}
-              >
-                取消
-              </button>
-              <button className="btn-danger" onClick={confirmBatchDelete}>
-                确认删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Confirm
+        open={showBatchDeleteModal}
+        title="批量删除确认"
+        description={`确定要删除选中的 ${selectedUserIds.length} 个用户吗？此操作不可恢复。`}
+        cancelText="取消"
+        confirmText="确认删除"
+        variant="danger"
+        onCancel={() => setShowBatchDeleteModal(false)}
+        onConfirm={confirmBatchDelete}
+      />
     </div>
   );
 }
