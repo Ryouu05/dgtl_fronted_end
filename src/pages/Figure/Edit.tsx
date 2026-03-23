@@ -12,12 +12,6 @@ interface ActionVideo {
   triggers: string[]; // 每个视频的触发词
 }
 
-interface TriggerConfig {
-  actionId: string;
-  actionName: string;
-  triggers: string;
-}
-
 export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -36,15 +30,6 @@ export default function FigureEdit() {
     { id: '4', name: '特定动作（跳舞）', fileName: 'dance.webm', fileSize: '-', status: 'generating', progress: 65, triggers: ['跳个舞', '来一段'] },
   ]);
 
-  const [triggerConfigs, setTriggerConfigs] = useState<TriggerConfig[]>([
-    { actionId: '2', actionName: '打招呼动作', triggers: '你好,打个招呼,哈喽' },
-    { actionId: '4', actionName: '特定动作（跳舞）', triggers: '跳个舞,来一段,表演一下' },
-  ]);
-
-  const [showTriggerModal, setShowTriggerModal] = useState(false);
-  const [editingTrigger, setEditingTrigger] = useState<TriggerConfig | null>(null);
-  const [triggerWords, setTriggerWords] = useState('');
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
 
@@ -54,28 +39,6 @@ export default function FigureEdit() {
     setTimeout(() => {
       navigate('/figure');
     }, 1500);
-  };
-
-  const openTriggerModal = (actionId: string) => {
-    const config = triggerConfigs.find(t => t.actionId === actionId);
-    if (config) {
-      setEditingTrigger(config);
-      setTriggerWords(config.triggers);
-      setShowTriggerModal(true);
-    }
-  };
-
-  const saveTrigger = () => {
-    if (editingTrigger) {
-      setTriggerConfigs(triggerConfigs.map(t =>
-        t.actionId === editingTrigger.actionId
-          ? { ...t, triggers: triggerWords }
-          : t
-      ));
-    }
-    setShowTriggerModal(false);
-    setEditingTrigger(null);
-    setTriggerWords('');
   };
 
   // 更新视频触发词
@@ -211,28 +174,6 @@ export default function FigureEdit() {
               </div>
             </div>
 
-            {/* 触发词配置 */}
-            <div className="edit-card">
-              <h2 className="edit-card-title">触发词配置</h2>
-              <div className="edit-card-body">
-                {triggerConfigs.map(config => (
-                  <div key={config.actionId} className="trigger-item">
-                    <div className="trigger-info">
-                      <div className="trigger-name">{config.actionName}</div>
-                      <div className="trigger-words">触发词：{config.triggers}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openTriggerModal(config.actionId)}
-                      className="btn-edit-trigger"
-                    >
-                      <i className="fas fa-edit"></i>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* 状态设置 */}
             <div className="edit-card">
               <h2 className="edit-card-title">状态设置</h2>
@@ -262,41 +203,6 @@ export default function FigureEdit() {
         </div>
       </div>
 
-      {/* 触发词编辑弹窗 */}
-      {showTriggerModal && (
-        <div className="modal-overlay" onClick={() => setShowTriggerModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title">
-              编辑{editingTrigger?.actionName}触发词
-            </h3>
-            <div className="modal-body">
-              <div className="form-group">
-                <label className="form-label">触发词</label>
-                <textarea
-                  value={triggerWords}
-                  onChange={(e) => setTriggerWords(e.target.value)}
-                  className="form-textarea"
-                  rows={3}
-                  placeholder="多个触发词用逗号分隔"
-                />
-                <span className="form-hint">多个触发词用逗号或顿号分隔</span>
-              </div>
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowTriggerModal(false)}
-              >
-                取消
-              </button>
-              <button type="button" className="btn-primary" onClick={saveTrigger}>
-                保存
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
