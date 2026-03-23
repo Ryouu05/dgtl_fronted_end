@@ -3,7 +3,7 @@ import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
-import { GetAIAssistantList } from '@/api/aiAssistant.js'
+import { GetAIAssistantList } from '@/api/aiAssistant'
 import './Dashboard.scss';
 
 // 注册 Chart.js 组件
