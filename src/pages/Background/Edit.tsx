@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import './Add.scss';
 
 export default function BackgroundEdit() {
@@ -10,6 +11,7 @@ export default function BackgroundEdit() {
     description: '简洁现代的办公室背景',
     image: null as File | null
   });
+  const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
 
   useEffect(() => {
     console.log('加载背景 ID:', id);
@@ -25,8 +27,12 @@ export default function BackgroundEdit() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (file: File | null) => {
-    setFormData(prev => ({ ...prev, image: file }));
+  const handleFilesChange = (files: FileInfo[]) => {
+    setUploadedFiles(files);
+    setFormData(prev => ({
+      ...prev,
+      image: files[0]?.file ?? null
+    }));
   };
 
   return (
@@ -67,19 +73,16 @@ export default function BackgroundEdit() {
 
           <div className="form-group">
             <label className="form-label">背景图片</label>
-            <div className="upload-area">
-              <div className="upload-icon">
-                <i className="fas fa-image"></i>
-              </div>
-              <p className="upload-text">点击更换背景图片</p>
-              <p className="upload-hint">支持 JPG、JPEG、PNG 格式，不超过5MB</p>
-              <input
-                type="file"
-                accept="image/*"
-                className="file-input"
-                onChange={(e) => handleFileUpload(e.target.files?.[0] || null)}
-              />
-            </div>
+            <FileUpload
+              accept="image/*"
+              maxFiles={1}
+              maxSize={5 * 1024 * 1024}
+              files={uploadedFiles}
+              onFilesChange={handleFilesChange}
+              uploadText="点击更换背景图片"
+              uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
+              icon={<i className="fas fa-image"></i>}
+            />
           </div>
 
           <div className="form-actions">

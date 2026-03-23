@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -16,7 +17,7 @@ const SAMPLE_TEXTS = [
 export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [getType, setGetType] = useState<GetType>('upload');
+  const [getType] = useState<GetType>('upload');
   const [formData, setFormData] = useState({
     name: '温柔女声',
     gender: 'female',
@@ -28,6 +29,7 @@ export default function VoiceEdit() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
+  const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
 
   useEffect(() => {
     // 模拟加载声音数据
@@ -46,8 +48,12 @@ export default function VoiceEdit() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (field: string, file: File | null) => {
-    setFormData(prev => ({ ...prev, [field]: file }));
+  const handlePreviewFilesChange = (files: FileInfo[]) => {
+    setUploadedFiles(files);
+    setFormData(prev => ({
+      ...prev,
+      previewImage: files[0]?.file ?? null
+    }));
   };
 
   const toggleRecord = () => {
@@ -75,19 +81,16 @@ export default function VoiceEdit() {
         <div className="form-section">
           <div className="section-title">预览图</div>
           <div className="form-group">
-            <div className="image-upload-area">
-              <div className="upload-icon">
-                <i className="fas fa-image"></i>
-              </div>
-              <p className="upload-text">点击上传预览图</p>
-              <p className="upload-hint">支持 JPG、PNG 格式，建议尺寸 200x200px</p>
-              <input
-                type="file"
-                accept="image/*"
-                className="file-input"
-                onChange={(e) => handleFileUpload('previewImage', e.target.files?.[0] || null)}
-              />
-            </div>
+            <FileUpload
+              accept="image/*"
+              maxFiles={1}
+              maxSize={5 * 1024 * 1024}
+              files={uploadedFiles}
+              onFilesChange={handlePreviewFilesChange}
+              uploadText="点击上传预览图"
+              uploadHint="支持 JPG、PNG 格式，建议尺寸 200x200px"
+              icon={<i className="fas fa-image"></i>}
+            />
           </div>
         </div>
 
