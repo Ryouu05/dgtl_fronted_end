@@ -1,5 +1,7 @@
+import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import FormSelect from '../../components/FormSelect';
 import './Edit.scss';
 
 interface ActionVideo {
@@ -100,16 +102,13 @@ export default function FigureEdit() {
                 </div>
                 <div className="form-group">
                   <label className="form-label">性别</label>
-                  <div className="form-select-wrap">
-                    <select
-                      value={formData.gender}
-                      onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                      className="form-select"
-                    >
-                      <option value="female">女性</option>
-                      <option value="male">男性</option>
-                    </select>
-                  </div>
+                  <FormSelect
+                    value={formData.gender}
+                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                  >
+                    <option value="female">女性</option>
+                    <option value="male">男性</option>
+                  </FormSelect>
                 </div>
                 <div className="form-group">
                   <label className="form-label">描述</label>
