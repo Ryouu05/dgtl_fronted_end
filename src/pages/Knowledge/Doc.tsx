@@ -18,10 +18,10 @@ export default function DocKnowledge() {
   const [deleteKbId, setDeleteKbId] = useState<number | null>(null);
 
   const docKnowledgeList: DocKnowledge[] = [
-    { id: 1, name: '产品介绍知识库', docCount: 8, status: 'enabled', updateTime: '2026-03-15' },
-    { id: 2, name: '公司政策知识库', docCount: 12, status: 'disabled', updateTime: '2026-03-10' },
-    { id: 3, name: '技术文档知识库', docCount: 24, status: 'enabled', updateTime: '2026-03-08' },
-    { id: 4, name: '培训资料知识库', docCount: 16, status: 'enabled', updateTime: '2026-03-05' },
+    { id: 5, name: '产品介绍知识库', docCount: 8, status: 'enabled', updateTime: '2026-03-15' },
+    { id: 6, name: '公司政策知识库', docCount: 12, status: 'disabled', updateTime: '2026-03-10' },
+    { id: 7, name: '技术文档知识库', docCount: 24, status: 'enabled', updateTime: '2026-03-08' },
+    { id: 8, name: '培训资料知识库', docCount: 16, status: 'enabled', updateTime: '2026-03-05' },
   ];
 
   const getFilteredKnowledge = (): DocKnowledge[] => {

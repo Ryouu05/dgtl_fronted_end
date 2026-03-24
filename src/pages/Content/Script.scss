@@ -283,6 +283,10 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
+
+  &.single-column {
+    grid-template-columns: 1fr;
+  }
 }
 
 .prompt-item {
@@ -313,6 +317,11 @@
     color: #605DFF;
     font-size: 14px;
   }
+}
+
+.input-hint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .form-actions {

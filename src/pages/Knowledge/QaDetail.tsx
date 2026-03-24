@@ -1,0 +1,270 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import './QaDetail.scss';
+
+interface QaPair {
+  id: number;
+  question: string;
+  answer: string;
+}
+
+interface QaKnowledge {
+  id: number;
+  name: string;
+  qaCount: number;
+  status: 'enabled' | 'disabled';
+  updateTime: string;
+}
+
+// 模拟知识库数据（暂时复制，后续改用接口获取）
+const qaKnowledgeList: QaKnowledge[] = [
+  { id: 1, name: '常见问题知识库', qaCount: 86, status: 'enabled', updateTime: '2026-03-14' },
+  { id: 2, name: '产品问答知识库', qaCount: 156, status: 'enabled', updateTime: '2026-03-12' },
+  { id: 3, name: '服务咨询知识库', qaCount: 42, status: 'disabled', updateTime: '2026-03-09' },
+  { id: 4, name: '技术支持知识库', qaCount: 68, status: 'enabled', updateTime: '2026-03-07' },
+];
+
+export default function QaDetail() {
+  const { id } = useParams<{ id: string }>();
+  const kb = qaKnowledgeList.find(k => k.id === Number(id));
+
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+
+  // 模拟问答对数据
+  const [qaPairs, setQaPairs] = useState<QaPair[]>([
+    { id: 1, question: '你们的工作时间是什么？', answer: '我们的工作时间为周一至周五 9:00-18:00。' },
+    { id: 2, question: '如何联系客服？', answer: '您可以通过在线聊天、电话 400-xxx-xxxx 或邮件 support@example.com 联系我们。' },
+    { id: 3, question: '产品支持哪些平台？', answer: '目前支持 Web、iOS 和 Android 平台。' },
+    { id: 4, question: '如何修改密码？', answer: '请进入"个人设置"页面，点击"修改密码"按钮即可。' },
+    { id: 5, question: '忘记密码怎么办？', answer: '请在登录页面点击"忘记密码"，通过绑定的手机号重置密码。' },
+  ]);
+
+  // 编辑弹窗状态
+  const [showModal, setShowModal] = useState(false);
+  const [editingPair, setEditingPair] = useState<QaPair | null>(null);
+  const [modalQuestion, setModalQuestion] = useState('');
+  const [modalAnswer, setModalAnswer] = useState('');
+
+  // 删除确认弹窗
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePairId, setDeletePairId] = useState<number | null>(null);
+
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const filteredPairs = qaPairs.filter(pair => {
+    if (!searchKeyword) return true;
+    const keyword = searchKeyword.toLowerCase();
+    return pair.question.toLowerCase().includes(keyword) || pair.answer.toLowerCase().includes(keyword);
+  });
+
+  // 新增问答
+  const handleAdd = () => {
+    setEditingPair(null);
+    setModalQuestion('');
+    setModalAnswer('');
+    setShowModal(true);
+  };
+
+  // 编辑问答
+  const handleEdit = (pair: QaPair) => {
+    setEditingPair(pair);
+    setModalQuestion(pair.question);
+    setModalAnswer(pair.answer);
+    setShowModal(true);
+  };
+
+  // 保存问答
+  const handleSave = () => {
+    if (!modalQuestion.trim() || !modalAnswer.trim()) {
+      showToastMessage('请填写完整的问题和答案', 'error');
+      return;
+    }
+
+    if (editingPair) {
+      setQaPairs(prev => prev.map(p =>
+        p.id === editingPair.id ? { ...p, question: modalQuestion, answer: modalAnswer } : p
+      ));
+      showToastMessage('问答修改成功', 'success');
+    } else {
+      const newPair: QaPair = {
+        id: Date.now(),
+        question: modalQuestion,
+        answer: modalAnswer,
+      };
+      setQaPairs(prev => [...prev, newPair]);
+      showToastMessage('问答添加成功', 'success');
+    }
+
+    setShowModal(false);
+  };
+
+  // 删除问答
+  const handleDelete = (id: number) => {
+    setDeletePairId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (deletePairId !== null) {
+      setQaPairs(prev => prev.filter(p => p.id !== deletePairId));
+      showToastMessage('问答删除成功', 'success');
+    }
+    setShowDeleteModal(false);
+    setDeletePairId(null);
+  };
+
+  if (!kb) {
+    return (
+      <div className="qa-detail-page">
+        <div className="page-header">
+          <Link to="/knowledge/qa" className="back-link">
+            <i className="fas fa-arrow-left"></i>
+            <span>返回</span>
+          </Link>
+          <div className="header-title-group">
+            <h1 className="page-title">知识库不存在</h1>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="qa-detail-page">
+      {/* Toast */}
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
+
+      {/* 页面标题 */}
+      <div className="page-header">
+        <div className="header-left">
+          <Link to="/knowledge/qa" className="back-link">
+            <i className="fas fa-arrow-left"></i>
+            <span>返回</span>
+          </Link>
+          <div className="header-title-group">
+            <h1 className="page-title">{kb.name}</h1>
+            <p className="page-subtitle">共 {qaPairs.length} 条问答 · 更新于 {kb.updateTime}</p>
+          </div>
+        </div>
+        <button className="btn-primary" onClick={handleAdd}>
+          <i className="fas fa-plus"></i> 新增问答
+        </button>
+      </div>
+
+      {/* 搜索栏 */}
+      <div className="toolbar">
+        <div className="search-wrapper">
+          <input
+            type="text"
+            placeholder="搜索问题或答案..."
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            className="search-input"
+          />
+          <button className="search-btn">
+            <i className="fas fa-search"></i>
+          </button>
+        </div>
+        <span className="result-count">
+          {searchKeyword ? `找到 ${filteredPairs.length} 条结果` : `共 ${qaPairs.length} 条`}
+        </span>
+      </div>
+
+      {/* 问答列表 */}
+      <div className="qa-list">
+        {filteredPairs.length === 0 ? (
+          <div className="empty-state">
+            <i className="fas fa-inbox empty-icon"></i>
+            <p className="empty-text">{searchKeyword ? '未找到匹配的问答' : '暂无问答数据'}</p>
+          </div>
+        ) : (
+          filteredPairs.map((pair, index) => (
+            <div key={pair.id} className="qa-item">
+              <div className="qa-item-number">{index + 1}</div>
+              <div className="qa-item-content">
+                <div className="qa-question">
+                  <span className="qa-tag">Q</span>
+                  <span className="qa-text">{pair.question}</span>
+                </div>
+                <div className="qa-answer">
+                  <span className="qa-tag qa-tag-a">A</span>
+                  <span className="qa-text">{pair.answer}</span>
+                </div>
+              </div>
+              <div className="qa-item-actions">
+                <button className="action-btn edit-btn" onClick={() => handleEdit(pair)} title="编辑">
+                  <i className="fas fa-edit"></i>
+                </button>
+                <button className="action-btn delete-btn" onClick={() => handleDelete(pair.id)} title="删除">
+                  <i className="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* 新增/编辑弹窗 */}
+      {showModal && (
+        <div className="modal-backdrop" onClick={() => setShowModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">{editingPair ? '编辑问答' : '新增问答'}</h3>
+            <div className="modal-body">
+              <div className="form-group">
+                <label className="form-label">问题 <span className="required">*</span></label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="请输入问题"
+                  value={modalQuestion}
+                  onChange={(e) => setModalQuestion(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">答案 <span className="required">*</span></label>
+                <textarea
+                  className="form-textarea"
+                  placeholder="请输入答案"
+                  rows={4}
+                  value={modalAnswer}
+                  onChange={(e) => setModalAnswer(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="modal-buttons">
+              <button className="btn-cancel" onClick={() => setShowModal(false)}>取消</button>
+              <button className="btn-save" onClick={handleSave}>保存</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 删除确认弹窗 */}
+      {showDeleteModal && (
+        <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <i className="fas fa-exclamation-triangle warning-icon"></i>
+              <h3 className="modal-title">确认删除</h3>
+            </div>
+            <p className="modal-text">确定要删除该问答吗？此操作不可恢复。</p>
+            <div className="modal-buttons">
+              <button className="btn-cancel" onClick={() => setShowDeleteModal(false)}>取消</button>
+              <button className="btn-danger" onClick={confirmDelete}>确认删除</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

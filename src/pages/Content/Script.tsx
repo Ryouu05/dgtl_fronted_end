@@ -9,13 +9,18 @@ interface ScriptData {
   auditionScript: string;
   // 形象生成提示词（四个动作视频）
   avatarPrompts: {
-    idle: string;      // 待机动作
-    greeting: string;  // 打招呼动作
-    thinking: string;  // 思考动作
-    talking: string;   // 说话动作
+    idle: string;       // 待机动作
+    greeting: string;   // 打招呼动作
+    explaining: string; // 讲解动作
+    custom: string;     // 特定动作
   };
-  // 动作视频触发词
-  videoTriggers: string[];
+  // 动作视频触发词（按动作类型固定4个）
+  videoTriggers: {
+    idle: string;       // 待机动作
+    greeting: string;   // 打招呼动作
+    explaining: string; // 讲解动作
+    custom: string;     // 特定动作
+  };
 }
 
 export default function ScriptManagement() {
@@ -36,19 +41,16 @@ export default function ScriptManagement() {
     avatarPrompts: {
       idle: '一个友好的数字人形象，穿着专业商务服装，面带中性表情，以优雅的姿势站立，带有轻微的呼吸动作，高质量3D渲染',
       greeting: '一个友好的数字人形象，挥手打招呼，面带温暖的微笑，穿着专业商务服装，欢迎的手势，流畅的动画，高质量3D渲染',
-      thinking: '一个思考的数字人形象，手托下巴，略微向上看的沉思表情，穿着专业商务服装，思考姿势，高质量3D渲染',
-      talking: '一个富有表现力的数字人形象，说话时带有手势，友好且引人入胜的风度，穿着专业商务服装，对话动画，高质量3D渲染'
+      explaining: '一个专业的数字人形象，手势配合讲解内容，表情认真专注，穿着专业商务服装，讲解演示动作，高质量3D渲染',
+      custom: '一个富有表现力的数字人形象，展示特定动作，动作自然流畅，穿着专业商务服装，自定义动画，高质量3D渲染'
     },
-    // 动作视频触发词
-    videoTriggers: [
-      '你好',
-      '你好呀',
-      '在吗',
-      '您好',
-      '打招呼',
-      '问候',
-      '哈喽'
-    ]
+    // 动作视频触发词（逗号分隔）
+    videoTriggers: {
+      idle: '',
+      greeting: '你好,你好呀,在吗,您好,打招呼,问候,哈喽',
+      explaining: '讲解,介绍,说明,解释',
+      custom: '跳个舞,来一段,表演一下'
+    }
   });
 
   // 处理录制文案更新
@@ -72,30 +74,6 @@ export default function ScriptManagement() {
     setScriptData(prev => ({
       ...prev,
       recordScripts: prev.recordScripts.filter((_, i) => i !== index)
-    }));
-  };
-
-  // 处理触发词更新
-  const handleTriggerChange = (index: number, value: string) => {
-    setScriptData(prev => ({
-      ...prev,
-      videoTriggers: prev.videoTriggers.map((item, i) => i === index ? value : item)
-    }));
-  };
-
-  // 添加触发词
-  const addTrigger = () => {
-    setScriptData(prev => ({
-      ...prev,
-      videoTriggers: [...prev.videoTriggers, '']
-    }));
-  };
-
-  // 删除触发词
-  const removeTrigger = (index: number) => {
-    setScriptData(prev => ({
-      ...prev,
-      videoTriggers: prev.videoTriggers.filter((_, i) => i !== index)
     }));
   };
 
@@ -252,33 +230,33 @@ export default function ScriptManagement() {
                 </div>
                 <div className="prompt-item">
                   <div className="prompt-label">
-                    <i className="fas fa-brain"></i>
-                    思考动作
+                    <i className="fas fa-chalkboard-teacher"></i>
+                    讲解动作
                   </div>
                   <textarea
                     className="script-textarea"
-                    value={scriptData.avatarPrompts.thinking}
+                    value={scriptData.avatarPrompts.explaining}
                     onChange={(e) => setScriptData(prev => ({
                       ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, thinking: e.target.value }
+                      avatarPrompts: { ...prev.avatarPrompts, explaining: e.target.value }
                     }))}
-                    placeholder="请输入思考动作的生成提示词..."
+                    placeholder="请输入讲解动作的生成提示词..."
                     rows={4}
                   />
                 </div>
                 <div className="prompt-item">
                   <div className="prompt-label">
-                    <i className="fas fa-comment"></i>
-                    说话动作
+                    <i className="fas fa-star"></i>
+                    特定动作
                   </div>
                                    <textarea
                     className="script-textarea"
-                    value={scriptData.avatarPrompts.talking}
+                    value={scriptData.avatarPrompts.custom}
                     onChange={(e) => setScriptData(prev => ({
                       ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, talking: e.target.value }
+                      avatarPrompts: { ...prev.avatarPrompts, custom: e.target.value }
                     }))}
-                    placeholder="请输入说话动作的生成提示词..."
+                    placeholder="请输入特定动作的生成提示词..."
                     rows={4}
                   />
                 </div>
@@ -292,36 +270,74 @@ export default function ScriptManagement() {
                   <i className="fas fa-bolt"></i>
                   动作视频触发词
                 </h3>
-                <p className="section-desc">形象管理模块中，填写视频触发词时系统提供的默认触发词</p>
+                <p className="section-desc">形象管理模块中，每个动作视频对应的默认触发词（多个用逗号分隔）</p>
               </div>
-              <div className="script-items">
-                {scriptData.videoTriggers.map((trigger, index) => (
-                  <div key={index} className="script-item">
-                    <div className="item-header">
-                      <span className="item-label">触发词 {index + 1}</span>
-                      {scriptData.videoTriggers.length > 1 && (
-                        <button
-                          className="btn-remove"
-                          onClick={() => removeTrigger(index)}
-                          title="删除"
-                        >
-                          <i className="fas fa-trash"></i>
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      className="script-input"
-                      value={trigger}
-                      onChange={(e) => handleTriggerChange(index, e.target.value)}
-                      placeholder="请输入触发词..."
-                    />
+              <div className="prompt-grid single-column">
+                <div className="prompt-item">
+                  <div className="prompt-label">
+                    <i className="fas fa-pause-circle"></i>
+                    待机动作
                   </div>
-                ))}
-                <button className="btn-add" onClick={addTrigger}>
-                  <i className="fas fa-plus"></i>
-                  添加触发词
-                </button>
+                  <input
+                    type="text"
+                    className="script-input"
+                    value={scriptData.videoTriggers.idle}
+                    onChange={(e) => setScriptData(prev => ({
+                      ...prev,
+                      videoTriggers: { ...prev.videoTriggers, idle: e.target.value }
+                    }))}
+                    placeholder="待机动作通常不需要触发词，可以留空"
+                  />
+                  <span className="input-hint">待机动作通常不需要触发词</span>
+                </div>
+                <div className="prompt-item">
+                  <div className="prompt-label">
+                    <i className="fas fa-hand-paper"></i>
+                    打招呼动作
+                  </div>
+                  <input
+                    type="text"
+                    className="script-input"
+                    value={scriptData.videoTriggers.greeting}
+                    onChange={(e) => setScriptData(prev => ({
+                      ...prev,
+                      videoTriggers: { ...prev.videoTriggers, greeting: e.target.value }
+                    }))}
+                    placeholder="多个触发词用逗号分隔，如：你好,打招呼,哈喽"
+                  />
+                </div>
+                <div className="prompt-item">
+                  <div className="prompt-label">
+                    <i className="fas fa-chalkboard-teacher"></i>
+                    讲解动作
+                  </div>
+                  <input
+                    type="text"
+                    className="script-input"
+                    value={scriptData.videoTriggers.explaining}
+                    onChange={(e) => setScriptData(prev => ({
+                      ...prev,
+                      videoTriggers: { ...prev.videoTriggers, explaining: e.target.value }
+                    }))}
+                    placeholder="多个触发词用逗号分隔，如：讲解,介绍,说明"
+                  />
+                </div>
+                <div className="prompt-item">
+                  <div className="prompt-label">
+                    <i className="fas fa-star"></i>
+                    特定动作
+                  </div>
+                  <input
+                    type="text"
+                    className="script-input"
+                    value={scriptData.videoTriggers.custom}
+                    onChange={(e) => setScriptData(prev => ({
+                      ...prev,
+                      videoTriggers: { ...prev.videoTriggers, custom: e.target.value }
+                    }))}
+                    placeholder="多个触发词用逗号分隔，如：跳个舞,来一段"
+                  />
+                </div>
               </div>
             </div>
           </div>

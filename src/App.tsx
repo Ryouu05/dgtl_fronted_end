@@ -21,6 +21,9 @@ import KnowledgeList from './pages/Knowledge';
 import DocKnowledge from './pages/Knowledge/Doc';
 import QaKnowledge from './pages/Knowledge/Qa';
 import KnowledgeAdd from './pages/Knowledge/Add';
+import QaDetail from './pages/Knowledge/QaDetail';
+import DocDetail from './pages/Knowledge/DocDetail';
+import KnowledgeEdit from './pages/Knowledge/Edit';
 import ContentManagement from './pages/Content';
 import AiConfig from './pages/Content/AiConfig';
 import AgreementManagement from './pages/Content/Agreement';
@@ -123,6 +126,21 @@ function App() {
       <Route path="/knowledge/add" element={
         <MainLayout>
           <KnowledgeAdd />
+        </MainLayout>
+      } />
+      <Route path="/knowledge/qa/:id" element={
+        <MainLayout>
+          <QaDetail />
+        </MainLayout>
+      } />
+      <Route path="/knowledge/doc/:id" element={
+        <MainLayout>
+          <DocDetail />
+        </MainLayout>
+      } />
+      <Route path="/knowledge/edit/:id" element={
+        <MainLayout>
+          <KnowledgeEdit />
         </MainLayout>
       } />
       <Route path="/content" element={
