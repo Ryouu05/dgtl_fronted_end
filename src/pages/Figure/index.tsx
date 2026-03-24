@@ -142,6 +142,17 @@ export default function FigureList() {
             onChange={(e) => setSearchKeyword(e.target.value)}
             className="search-input"
           />
+          {searchKeyword && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={() => setSearchKeyword('')}
+              aria-label="清空搜索"
+              title="清空"
+            >
+              <i className="fas fa-times"></i>
+            </button>
+          )}
           <button className="search-btn">
             <i className="fas fa-search"></i>
           </button>

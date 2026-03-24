@@ -146,6 +146,20 @@ export default function UserManagement() {
             }}
             className="search-input"
           />
+          {searchKeyword && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={() => {
+                setSearchKeyword('');
+                setCurrentPage(1);
+              }}
+              aria-label="清空搜索"
+              title="清空"
+            >
+              <i className="fas fa-times"></i>
+            </button>
+          )}
           <button className="search-btn">
             <i className="fas fa-search"></i>
           </button>
