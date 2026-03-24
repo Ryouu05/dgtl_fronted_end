@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
 import Sidebar from '../sidebar/Sidebar';
 import Header from './Header';
 import './MainLayout.scss';
@@ -8,6 +9,17 @@ interface MainLayoutProps {
 }
 
 export default function MainLayout({ children }: MainLayoutProps) {
+  const { pathname } = useLocation();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: 'auto'
+    });
+  }, [pathname]);
+
   return (
     <div className="main-layout">
       <div className="layout-sidebar">
@@ -15,7 +27,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       </div>
       <div className="layout-content">
         <Header />
-        <div className="layout-scroll-container">
+        <div className="layout-scroll-container" ref={scrollContainerRef}>
           <main className="layout-main">
             {children || <Outlet />}
           </main>
