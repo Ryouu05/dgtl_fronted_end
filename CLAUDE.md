@@ -188,6 +188,8 @@
 
 优先使用DaisyUI，DaisyUI不能满足时，再使用tailwind
 
+每次编写界面时，优先查看src/index.scss和src/styles/unified.scss文件，是否有通用的样式可以复用
+
 ---
 
 ## 二、核心代码修改要求
