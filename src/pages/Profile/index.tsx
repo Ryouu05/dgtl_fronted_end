@@ -161,27 +161,27 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* 标签切换 */}
-      <div className="tab-container">
-        <button
-          className={`tab-button ${activeTab === 'basic' ? 'active' : ''}`}
-          onClick={() => setActiveTab('basic')}
-        >
-          <i className="fas fa-user"></i>
-          <span>基本信息</span>
-        </button>
-        <button
-          className={`tab-button ${activeTab === 'password' ? 'active' : ''}`}
-          onClick={() => setActiveTab('password')}
-        >
-          <i className="fas fa-lock"></i>
-          <span>修改密码</span>
-        </button>
-      </div>
+      <div className="profile-container">
+        {/* 标签切换 */}
+        <div className="tab-container">
+          <button
+            className={`tab-button ${activeTab === 'basic' ? 'active' : ''}`}
+            onClick={() => setActiveTab('basic')}
+          >
+            <i className="fas fa-user"></i>
+            <span>基本信息</span>
+          </button>
+          <button
+            className={`tab-button ${activeTab === 'password' ? 'active' : ''}`}
+            onClick={() => setActiveTab('password')}
+          >
+            <i className="fas fa-lock"></i>
+            <span>修改密码</span>
+          </button>
+        </div>
 
-      {/* 基本信息 */}
+        {/* 基本信息 */}
       {activeTab === 'basic' && (
-        <div className="profile-container">
           <form className="profile-form" onSubmit={handleUpdateBasic}>
             {/* 头像区域 */}
             <div className="avatar-section">
@@ -291,12 +291,10 @@ export default function Profile() {
               </button>
             </div>
           </form>
-        </div>
       )}
 
       {/* 修改密码 */}
       {activeTab === 'password' && (
-        <div className="profile-container">
           <form className="profile-form" onSubmit={handleChangePassword}>
             <div className="password-notice">
               <i className="fas fa-info-circle"></i>
@@ -360,8 +358,8 @@ export default function Profile() {
               </button>
             </div>
           </form>
-        </div>
       )}
+      </div>
     </div>
   );
 }
