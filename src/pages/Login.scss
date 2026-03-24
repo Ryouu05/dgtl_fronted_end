@@ -2,11 +2,12 @@
 .login-container {
   min-height: 100vh;
   display: flex;
+  gap: 0; // 左右区域紧密贴合
   background: #1C2739;
   position: relative;
   overflow: hidden;
 
-  // 背景渐变效果
+  // 背景渐变光晕
   &::before {
     content: '';
     position: absolute;
@@ -14,9 +15,26 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: radial-gradient(ellipse at 20% 20%, rgba(96, 93, 255, 0.15) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 80%, rgba(96, 93, 255, 0.1) 0%, transparent 50%),
-                radial-gradient(ellipse at 50% 50%, rgba(96, 93, 255, 0.05) 0%, transparent 70%);
+    background: radial-gradient(ellipse 600px 600px at 15% 15%, rgba(96, 93, 255, 0.2) 0%, transparent 70%),
+                radial-gradient(ellipse 500px 500px at 75% 75%, rgba(96, 93, 255, 0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 400px 400px at 50% 40%, rgba(59, 130, 246, 0.1) 0%, transparent 60%),
+                radial-gradient(ellipse 350px 350px at 85% 20%, rgba(139, 92, 246, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 450px 450px at 10% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  // 额外光晕层 - 增强弥散感
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle 300px at 30% 60%, rgba(96, 93, 255, 0.08) 0%, transparent 100%),
+                radial-gradient(circle 250px at 70% 30%, rgba(139, 92, 246, 0.06) 0%, transparent 100%),
+                radial-gradient(circle 400px at 50% 90%, rgba(59, 130, 246, 0.05) 0%, transparent 100%);
     pointer-events: none;
     z-index: 0;
   }
@@ -59,7 +77,8 @@
     flex: 0 0 60%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    padding-right: 160px;
     position: relative;
     z-index: 1;
 
@@ -129,8 +148,9 @@
     flex: 0 0 40%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     padding: 40px;
+    padding-left: 20px;
     position: relative;
     z-index: 1;
     height: 100vh;
@@ -491,7 +511,9 @@
 
     .visual-section {
       flex: 0 0 auto;
+      justify-content: center;
       padding: 40px 20px;
+      padding-right: 20px;
       min-height: 40vh;
 
       .visual-content {
@@ -507,6 +529,7 @@
 
     .form-section {
       flex: 1;
+      justify-content: center;
       padding: 20px;
     }
   }
