@@ -14,15 +14,45 @@ interface ActionVideo {
   triggers: string[]; // 每个视频的触发词
 }
 
+interface Figure {
+  id: number;
+  name: string;
+  gender: string;
+  description: string;
+  status: 'enabled' | 'disabled';
+  isSystem: boolean;
+  createType: 'ai' | 'upload';
+}
+
+// 模拟数据（暂时复制自 index.tsx，后续改用接口获取）
+const systemFigures: Figure[] = [
+  { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true, createType: 'ai' },
+  { id: 2, name: '商务男士', gender: '男', description: '商务场合专用', status: 'enabled', isSystem: true, createType: 'ai' },
+  { id: 3, name: '讲师王老师', gender: '男', description: '培训讲师形象', status: 'enabled', isSystem: true, createType: 'upload' },
+  { id: 4, name: '导购小李', gender: '女', description: '购物导购形象', status: 'disabled', isSystem: true, createType: 'ai' },
+  { id: 5, name: '古风孔子', gender: '男', description: '古代人物形象', status: 'enabled', isSystem: true, createType: 'upload' },
+];
+
+const myFigures: Figure[] = [
+  { id: 6, name: '自定义形象1', gender: '女', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'ai' },
+  { id: 7, name: '自定义形象2', gender: '男', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'upload' },
+];
+
+const allFigures = [...systemFigures, ...myFigures];
+
 export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
+  // 根据id查询形象数据（暂时使用模拟数据，后续改用接口）
+  const figure = allFigures.find(f => f.id === Number(id));
+  const createType = figure?.createType ?? 'ai';
+
   const [formData, setFormData] = useState({
-    name: '客服小艾',
-    gender: 'female',
-    description: '专业客服形象，适合客服场景使用',
-    status: true,
+    name: figure?.name ?? '',
+    gender: figure?.gender === '男' ? 'male' : 'female',
+    description: figure?.description ?? '',
+    status: figure?.status === 'enabled',
   });
 
   const [actionVideos, setActionVideos] = useState<ActionVideo[]>([
@@ -31,6 +61,10 @@ export default function FigureEdit() {
     { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed', triggers: ['讲解', '介绍'] },
     { id: '4', name: '特定动作（跳舞）', fileName: 'dance.webm', fileSize: '-', status: 'generating', progress: 65, triggers: ['跳个舞', '来一段'] },
   ]);
+
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -51,8 +85,49 @@ export default function FigureEdit() {
     ));
   };
 
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  // 重新上传视频
+  const handleReUploadVideo = (videoId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.includes('webm')) {
+      showToastMessage('仅支持WebM格式', 'error');
+      return;
+    }
+
+    if (file.size > 30 * 1024 * 1024) {
+      showToastMessage('视频大小不能超过30MB', 'error');
+      return;
+    }
+
+    const formatFileSize = (bytes: number): string => {
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+    };
+
+    setActionVideos(prev => prev.map(v =>
+      v.id === videoId
+        ? { ...v, fileName: file.name, fileSize: formatFileSize(file.size), status: 'completed' as const }
+        : v
+    ));
+
+    showToastMessage('视频重新上传成功', 'success');
+    e.target.value = '';
+  };
+
   return (
     <div className="figure-edit-page">
+      {/* Toast 提示 */}
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
       {/* 页面标题 */}
       <div className="figure-edit-header">
         <Link to="/figure" className="back-button">
@@ -146,7 +221,21 @@ export default function FigureEdit() {
                           <progress value={video.progress} max="100" className="progress-bar"></progress>
                         </div>
                       ) : (
-                        <span className="video-status-badge status-completed">已生成</span>
+                        <>
+                          <span className="video-status-badge status-completed">已生成</span>
+                          {createType === 'upload' && (
+                            <label className="btn-reupload-video" title="重新上传">
+                              <i className="fas fa-sync-alt"></i>
+                              重新上传
+                              <input
+                                type="file"
+                                accept="video/webm"
+                                onChange={(e) => handleReUploadVideo(video.id, e)}
+                                className="hidden-input"
+                              />
+                            </label>
+                          )}
+                        </>
                       )}
                     </div>
                     {video.status === 'completed' && (
