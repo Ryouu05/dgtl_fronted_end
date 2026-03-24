@@ -559,59 +559,6 @@
     }
   }
 
-  // 表单操作按钮
-  .form-actions {
-    display: flex;
-    gap: 16px;
-  }
-
-  .btn-submit {
-    flex: 1;
-    padding: 14px 32px;
-    border: none;
-    background: #605DFF;
-    color: #ffffff;
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: #5048e8;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-
-  .btn-cancel {
-    flex: 1;
-    padding: 14px 32px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: transparent;
-    color: rgba(255, 255, 255, 0.8);
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: center;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.3);
-    }
-  }
-
   // 响应式调整
   @media (max-width: 768px) {
     .qa-input-type-wrapper {

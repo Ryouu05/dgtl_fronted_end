@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @plugin "daisyui";
+@import "./styles/unified";
 
 * {
   margin: 0;
@@ -30,48 +31,12 @@ select.form-select::-ms-expand {
   display: none;
 }
 
-// 弹窗样式
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.2s ease;
-}
-
-.modal-box {
-  background: #243447;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 24px;
-  max-width: 500px;
-  width: 90%;
-  animation: slideUp 0.3s ease;
-
-  &.preview-modal {
-    max-width: 800px;
-  }
-}
-
+// 弹窗通用补充样式
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-}
-
-.modal-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #ffffff;
-  margin: 0;
 }
 
 .modal-close {
@@ -130,7 +95,7 @@ select.form-select::-ms-expand {
   }
 }
 
-// 删除确认弹窗
+// 删除确认弹窗补充样式
 .modal-title-row {
   display: flex;
   align-items: center;
@@ -141,36 +106,6 @@ select.form-select::-ms-expand {
 .warning-icon {
   font-size: 24px;
   color: #f59e0b;
-}
-
-.modal-text {
-  color: rgba(255, 255, 255, 0.8);
-  margin: 0 0 24px 0;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.modal-buttons {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-}
-
-.btn-cancel {
-  padding: 10px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #ffffff;
-  }
 }
 
 .action-btn {
@@ -226,11 +161,6 @@ select.form-select::-ms-expand {
 
 // 操作栏
 .toolbar {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-
   .search-wrapper {
     display: flex;
     flex: 1;
@@ -288,208 +218,8 @@ select.form-select::-ms-expand {
   }
 }
 
-.btn-submit {
-  flex: 1;
-  padding: 10px 20px;
-  border: none;
-  background: linear-gradient(135deg, #605DFF 0%, #7B78FF 100%);
-  color: #ffffff;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(96, 93, 255, 0.4);
-  }
-}
-
-.btn-cancel {
-  flex: 1;
-  padding: 14px 32px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.tab-container {
-  max-width: 50%;
-}
-
-// 右侧顶部导航栏
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 16px;
-
-  .page-subtitle {
-    color: rgba(255, 255, 255, 0.6);
-    margin: 0;
-    font-size: 14px;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .header-left {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .back-link {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-    color: rgba(255, 255, 255, 0.8);
-    text-decoration: none;
-    font-size: 14px;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-  }
-
-  .page-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0;
-  }
-
-  .back-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: rgba(255, 255, 255, 0.9);
-    }
-  }
-
-  .header-title-group {
-    h1.page-title {
-      font-size: 28px;
-      font-weight: 700;
-      color: #ffffff;
-      margin: 0 0 8px 0;
-    }
-
-    .page-subtitle {
-      color: rgba(255, 255, 255, 0.6);
-      margin: 0;
-      font-size: 14px;
-    }
-  }
-
-
-  .btn-primary {
-    padding: 12px 24px;
-    background: #605DFF;
-    color: #ffffff;
-    border: none;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: #5048e8;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-  .btn-batch-delete {
-    padding: 12px 20px;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #ef4444;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s ease;
-
-    &:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.5);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none;
-
-      &:hover {
-        transform: none;
-        box-shadow: none;
-      }
-    }
-  }
-}
-
 // 响应式
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .voice-grid {
     grid-template-columns: 1fr;
   }
