@@ -128,37 +128,6 @@
     flex-wrap: wrap;
   }
 
-  .qa-search-wrapper {
-    position: relative;
-    flex: 1;
-    min-width: 200px;
-
-    .qa-search-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: rgba(255, 255, 255, 0.4);
-      font-size: 13px;
-    }
-
-    .qa-search-input {
-      width: 100%;
-      padding: 10px 14px 10px 38px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: #ffffff;
-      font-size: 13px;
-      outline: none;
-      transition: all 0.2s ease;
-
-      &:hover { border-color: rgba(255, 255, 255, 0.2); }
-      &:focus { border-color: #605DFF; box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1); }
-      &::placeholder { color: rgba(255, 255, 255, 0.4); }
-    }
-  }
-
   .qa-toolbar-actions {
     display: flex;
     gap: 8px;

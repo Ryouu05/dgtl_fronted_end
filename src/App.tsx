@@ -33,11 +33,13 @@ import UserManagement from './pages/User';
 import UserAdd from './pages/User/Add';
 import UserEdit from './pages/User/Edit';
 import Profile from './pages/Profile';
+import { ThemeProvider } from './contexts/ThemeContext';
 import './App.scss';
 
 function App() {
   return (
-    <Routes className="w-full h-full">
+    <ThemeProvider>
+      <Routes className="w-full h-full">
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/user-agreement" element={<UserAgreement />} />
@@ -189,6 +191,7 @@ function App() {
         </MainLayout>
       } />
     </Routes>
+    </ThemeProvider>
   );
 }
 

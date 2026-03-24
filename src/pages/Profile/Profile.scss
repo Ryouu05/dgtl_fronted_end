@@ -46,55 +46,6 @@
     }
   }
 
-  // 页面标题
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 32px;
-    flex-wrap: wrap;
-    gap: 16px;
-
-    .header-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 16px;
-
-      .back-link {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 10px;
-        color: rgba(255, 255, 255, 0.8);
-        text-decoration: none;
-        font-size: 14px;
-        transition: all 0.2s ease;
-
-        &:hover {
-          background: rgba(255, 255, 255, 0.1);
-          color: #ffffff;
-        }
-      }
-
-      .header-title-group {
-        h1.page-title {
-          font-size: 28px;
-          font-weight: 700;
-          color: #ffffff;
-          margin: 0 0 8px 0;
-        }
-
-        .page-subtitle {
-          color: rgba(255, 255, 255, 0.6);
-          margin: 0;
-          font-size: 14px;
-        }
-      }
-    }
-  }
-
   // 标签切换
   .tab-container {
     display: flex;
@@ -398,15 +349,6 @@
 
   // 响应式
   @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      align-items: stretch;
-
-      .header-left {
-        flex-direction: column;
-        width: 100%;
-      }
-    }
 
     .profile-container {
       padding: 24px;

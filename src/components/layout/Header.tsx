@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import './Header.scss';
 
 export default function Header() {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -47,8 +49,13 @@ export default function Header() {
       </div>
 
       <div className="header-right">
-        <button className="header-button" aria-label="主题切换">
-          <i className="fas fa-moon"></i>
+        <button
+          className="header-button"
+          onClick={toggleTheme}
+          aria-label="主题切换"
+          title={theme === 'dark' ? '切换到明亮模式' : '切换到暗黑模式'}
+        >
+          <i className={`fas ${theme === 'dark' ? 'fa-moon' : 'fa-sun'}`}></i>
         </button>
 
         <div className={`dropdown ${notificationsOpen ? 'open' : ''}`} ref={notificationsRef}>

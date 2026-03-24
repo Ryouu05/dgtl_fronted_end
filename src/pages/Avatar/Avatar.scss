@@ -3,58 +3,6 @@
   background-color: #1C2739;
   min-height: 100vh;
 
-  // ==================== 页面标题 ====================
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 24px;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .header-title-group {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .page-title {
-    font-size: 28px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0 0 8px 0;
-  }
-
-  .page-subtitle {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.6);
-    margin: 0;
-  }
-
-  // ==================== 按钮样式 ====================
-  .btn-primary {
-    padding: 12px 20px;
-    background: #605DFF;
-    border: none;
-    border-radius: 10px;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-
-    &:hover {
-      background: #4F4CD9;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-
   // ==================== 标签页 ====================
   .tab-container {
     display: flex;

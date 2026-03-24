@@ -74,7 +74,6 @@ export default function KnowledgeEdit() {
   // 问答管理状态
   const [qaPairs, setQaPairs] = useState<QaPair[]>(mockQaPairs);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchKeyword, setSearchKeyword] = useState('');
 
   // 编辑弹窗状态
   const [showEditModal, setShowEditModal] = useState(false);
@@ -99,19 +98,12 @@ export default function KnowledgeEdit() {
     setTimeout(() => setShowToast(false), 3000);
   };
 
-  // 过滤问答
-  const filteredPairs = qaPairs.filter(pair => {
-    if (!searchKeyword) return true;
-    const kw = searchKeyword.toLowerCase();
-    return pair.question.toLowerCase().includes(kw) || pair.answer.toLowerCase().includes(kw);
-  });
-
   // 全选/取消全选
   const handleSelectAll = () => {
-    if (selectedIds.size === filteredPairs.length) {
+    if (selectedIds.size === qaPairs.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredPairs.map(p => p.id)));
+      setSelectedIds(new Set(qaPairs.map(p => p.id)));
     }
   };
 
@@ -337,7 +329,7 @@ export default function KnowledgeEdit() {
     );
   }
 
-  const isAllSelected = filteredPairs.length > 0 && selectedIds.size === filteredPairs.length;
+  const isAllSelected = qaPairs.length > 0 && selectedIds.size === qaPairs.length;
 
   return (
     <div className="kb-add-page">
@@ -405,16 +397,6 @@ export default function KnowledgeEdit() {
 
             {/* 工具栏 */}
             <div className="qa-toolbar">
-              <div className="qa-search-wrapper">
-                <i className="fas fa-search qa-search-icon"></i>
-                <input
-                  type="text"
-                  className="qa-search-input"
-                  placeholder="搜索问题或答案..."
-                  value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)}
-                />
-              </div>
               <div className="qa-toolbar-actions">
                 <label className="btn-import">
                   <i className="fas fa-file-import"></i>
@@ -448,7 +430,7 @@ export default function KnowledgeEdit() {
             </div>
 
             {/* 全选栏 */}
-            {filteredPairs.length > 0 && (
+            {qaPairs.length > 0 && (
               <div className="qa-select-all">
                 <label className="qa-checkbox-label">
                   <input
@@ -467,13 +449,13 @@ export default function KnowledgeEdit() {
 
             {/* 问答列表 */}
             <div className="qa-list">
-              {filteredPairs.length === 0 ? (
+              {qaPairs.length === 0 ? (
                 <div className="qa-empty">
                   <i className="fas fa-inbox"></i>
-                  <p>{searchKeyword ? '未找到匹配的问答' : '暂无问答数据'}</p>
+                  <p>暂无问答数据</p>
                 </div>
               ) : (
-                filteredPairs.map(pair => (
+                qaPairs.map(pair => (
                   <div key={pair.id} className={`qa-item ${selectedIds.has(pair.id) ? 'selected' : ''}`}>
                     <label className="qa-item-checkbox">
                       <input

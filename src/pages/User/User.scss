@@ -4,92 +4,6 @@
   //max-width: 1400px;
   margin: 0 auto;
 
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-    gap: 16px;
-
-    .header-title-group {
-      h1.page-title {
-        font-size: 28px;
-        font-weight: 700;
-        color: #ffffff;
-        margin: 0 0 8px 0;
-      }
-    }
-
-    .page-subtitle {
-      color: rgba(255, 255, 255, 0.6);
-      margin: 0;
-      font-size: 14px;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-  }
-
-  .btn-primary {
-    padding: 12px 24px;
-    background: #605DFF;
-    border: none;
-    color: #ffffff;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: #5048e8;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-
-
-  .btn-batch-delete {
-    padding: 12px 20px;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #ef4444;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s ease;
-
-    &:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.5);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none;
-
-      &:hover {
-        transform: none;
-        box-shadow: none;
-      }
-    }
-  }
 
   // 表格容器
   .table-container {
@@ -297,10 +211,6 @@
 
   // 响应式
   @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      align-items: stretch;
-    }
 
     .toolbar {
       flex-direction: column;
