@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { GetFigure, UpdateFigure } from '@/api/figure';
 import './Edit.scss';
 
 interface ActionVideo {
@@ -11,70 +12,117 @@ interface ActionVideo {
   fileSize: string;
   status: 'completed' | 'generating';
   progress?: number;
-  triggers: string[]; // 每个视频的触发词
+  triggers: string[];
 }
 
 interface Figure {
-  id: number;
+  id: string;
   name: string;
   gender: string;
   description: string;
-  status: 'enabled' | 'disabled';
-  isSystem: boolean;
-  createType: 'ai' | 'upload';
+  status: number; // 1=启用, 2=禁用
 }
-
-// 模拟数据（暂时复制自 index.tsx，后续改用接口获取）
-const systemFigures: Figure[] = [
-  { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true, createType: 'ai' },
-  { id: 2, name: '商务男士', gender: '男', description: '商务场合专用', status: 'enabled', isSystem: true, createType: 'ai' },
-  { id: 3, name: '讲师王老师', gender: '男', description: '培训讲师形象', status: 'enabled', isSystem: true, createType: 'upload' },
-  { id: 4, name: '导购小李', gender: '女', description: '购物导购形象', status: 'disabled', isSystem: true, createType: 'ai' },
-  { id: 5, name: '古风孔子', gender: '男', description: '古代人物形象', status: 'enabled', isSystem: true, createType: 'upload' },
-];
-
-const myFigures: Figure[] = [
-  { id: 6, name: '自定义形象1', gender: '女', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'ai' },
-  { id: 7, name: '自定义形象2', gender: '男', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'upload' },
-];
-
-const allFigures = [...systemFigures, ...myFigures];
 
 export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-
-  // 根据id查询形象数据（暂时使用模拟数据，后续改用接口）
-  const figure = allFigures.find(f => f.id === Number(id));
-  const createType = figure?.createType ?? 'ai';
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  const [figureData, setFigureData] = useState<Figure | null>(null);
 
   const [formData, setFormData] = useState({
-    name: figure?.name ?? '',
-    gender: figure?.gender === '男' ? 'male' : 'female',
-    description: figure?.description ?? '',
-    status: figure?.status === 'enabled',
+    name: '',
+    gender: 'female',
+    description: '',
+    status: true,
   });
 
   const [actionVideos, setActionVideos] = useState<ActionVideo[]>([
     { id: '1', name: '待机动作', fileName: 'idle.webm', fileSize: '8.5MB', status: 'completed', triggers: [] },
     { id: '2', name: '打招呼动作', fileName: 'hello.webm', fileSize: '6.2MB', status: 'completed', triggers: ['你好', '打个招呼', '哈喽'] },
     { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed', triggers: ['讲解', '介绍'] },
-    { id: '4', name: '特定动作（跳舞）', fileName: 'dance.webm', fileSize: '-', status: 'generating', progress: 65, triggers: ['跳个舞', '来一段'] },
   ]);
 
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  useEffect(() => {
+    loadFigureData();
+  }, [id]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const loadFigureData = async () => {
+    if (!id) return;
+    try {
+      console.log('开始加载形象数据，ID:', id);
+      const res = await GetFigure({ id }) as any;
+      console.log('形象数据响应:', res);
+
+      if (res?.code === 200 && res?.result) {
+        const data = res.result;
+        setFigureData(data);
+        setFormData({
+          name: data.name || '',
+          gender: data.gender === '男' ? 'male' : 'female',
+          description: data.description || '',
+          status: data.status === 1,
+        });
+      } else {
+        showToastMessage('加载形象数据失败', 'error');
+      }
+    } catch (error) {
+      console.error('加载形象数据失败:', error);
+      showToastMessage('加载形象数据失败', 'error');
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    // 模拟保存
-    console.log('保存数据:', formData);
+    if (!id) {
+      showToastMessage('缺少形象ID', 'error');
+      return;
+    }
 
-    setTimeout(() => {
-      navigate('/figure');
-    }, 1500);
+    setLoading(true);
+
+    try {
+      console.log('开始保存形象修改...');
+      console.log('表单数据:', formData);
+
+      const payload = {
+        id: id,
+        name: formData.name,
+        gender: formData.gender === 'male' ? '男' : '女',
+        description: formData.description,
+        status: formData.status ? 1 : 2,
+      };
+
+      console.log('发送更新请求，数据:', payload);
+
+      const response = await UpdateFigure(payload) as any;
+      console.log('更新响应:', response);
+
+      if (response && response.code === 200) {
+        showToastMessage('形象更新成功！', 'success');
+        setTimeout(() => {
+          navigate('/figure');
+        }, 1500);
+      } else {
+        showToastMessage(response?.message || '更新失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('更新形象失败:', error);
+      console.error('错误详情:', error);
+      showToastMessage(error.message || '更新失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // 更新视频触发词
@@ -85,14 +133,6 @@ export default function FigureEdit() {
     ));
   };
 
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
-  // 重新上传视频
   const handleReUploadVideo = (videoId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -128,6 +168,7 @@ export default function FigureEdit() {
       {showToast && (
         <div className={`toast toast-${toastType}`}>{toastMessage}</div>
       )}
+
       {/* 页面标题 */}
       <div className="figure-edit-header">
         <Link to="/figure" className="back-button">
@@ -218,23 +259,21 @@ export default function FigureEdit() {
                       </div>
                       {video.status === 'generating' ? (
                         <div className="video-progress">
-                          <progress value={video.progress} max="100" className="progress-bar"></progress>
+                          <progress value={video.progress} max={100} className="progress-bar"></progress>
                         </div>
                       ) : (
                         <>
                           <span className="video-status-badge status-completed">已生成</span>
-                          {createType === 'upload' && (
-                            <label className="btn-reupload-video" title="重新上传">
-                              <i className="fas fa-sync-alt"></i>
-                              重新上传
-                              <input
-                                type="file"
-                                accept="video/webm"
-                                onChange={(e) => handleReUploadVideo(video.id, e)}
-                                className="hidden-input"
-                              />
-                            </label>
-                          )}
+                          <label className="btn-reupload-video" title="重新上传">
+                            <i className="fas fa-sync-alt"></i>
+                            重新上传
+                            <input
+                              type="file"
+                              accept="video/webm"
+                              onChange={(e) => handleReUploadVideo(video.id, e)}
+                              className="hidden-input"
+                            />
+                          </label>
                         </>
                       )}
                     </div>
@@ -282,8 +321,16 @@ export default function FigureEdit() {
 
             {/* 操作按钮 */}
             <div className="edit-actions">
-              <button type="submit" className="btn-save">
-                <i className="fas fa-save"></i> 保存修改
+              <button type="submit" className="btn-save" disabled={loading}>
+                {loading ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i> 保存中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-save"></i> 保存修改
+                  </>
+                )}
               </button>
               <Link to="/figure" className="btn-cancel">
                 取消

@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
+import FormSelect from '@/components/FormSelect';
+import { SaveBackground } from '@/api/background';
+import { GetUserList } from '@/api/user';
 import './Add.scss';
 
 export default function BackgroundAdd() {
@@ -11,8 +14,37 @@ export default function BackgroundAdd() {
     image: null as File | null
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadUserList();
+  }, []);
+
+  const loadUserList = async () => {
+    try {
+      console.log('Background: 开始加载用户列表...');
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      console.log('Background: 用户列表响应:', res);
+      console.log('Background: 响应码:', res?.code);
+      console.log('Background: 响应结果:', res?.result);
+
+      if (res?.code === 200) {
+        const records = res?.result?.records || res?.result?.list || [];
+        console.log('Background: 用户列表数据:', records);
+        console.log('Background: 用户数量:', records.length);
+        setUserList(records);
+      } else {
+        console.error('Background: 获取用户列表失败，响应码:', res?.code);
+      }
+    } catch (error) {
+      console.error('Background: 加载用户列表异常:', error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.image) {
@@ -20,8 +52,39 @@ export default function BackgroundAdd() {
       return;
     }
 
-    console.log('提交背景数据:', formData);
-    navigate('/background');
+    setLoading(true);
+    try {
+      const payload: Record<string, unknown> = {
+        name: formData.name,
+        description: formData.description,
+      };
+
+      if (ownerType === 'system') {
+        payload.isSystem = true;
+        payload.userId = 'system';
+      } else if (ownerType === 'user') {
+        if (!selectedUserId) {
+          alert('请选择用户');
+          return;
+        }
+        payload.isSystem = false;
+        payload.userId = selectedUserId;
+      }
+
+      console.log('提交背景数据:', payload);
+      const res = await SaveBackground(payload) as any;
+      if (res?.code === 200) {
+        alert('保存成功');
+        navigate('/background?t=' + Date.now());
+      } else {
+        alert(res?.message || '保存失败');
+      }
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      alert(error.message || '保存失败');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -73,6 +136,51 @@ export default function BackgroundAdd() {
           </div>
 
           <div className="form-group">
+            <label className="form-label">资源所有者</label>
+            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="system"
+                  checked={ownerType === 'system'}
+                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                />
+                <span>公共资源</span>
+              </label>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="user"
+                  checked={ownerType === 'user'}
+                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                />
+                <span>指定用户</span>
+              </label>
+            </div>
+          </div>
+
+          {ownerType === 'user' && (
+            <div className="form-group">
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
+
+          <div className="form-group">
             <label className="form-label">
               背景图片 <span className="required">*</span>
             </label>
@@ -89,9 +197,18 @@ export default function BackgroundAdd() {
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn-submit">
-              <i className="fas fa-save"></i>
-              保存
+            <button type="submit" className="btn-submit" disabled={loading}>
+              {loading ? (
+                <>
+                  <i className="fas fa-spinner fa-spin"></i>
+                  保存中...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-save"></i>
+                  保存
+                </>
+              )}
             </button>
             <Link to="/background" className="btn-cancel">
               取消

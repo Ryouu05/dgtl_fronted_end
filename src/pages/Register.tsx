@@ -1,20 +1,25 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Register as ApiRegister } from "@/api/auth";
 import "./Register.scss";
+
+// 后端API响应格式
+interface ApiResponse<T = any> {
+  code: number;
+  message: string;
+  result: T;
+}
 
 function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
-    // email: "",
     phone: "",
     password: "",
     confirmPassword: "",
-    code: "",
     agreeTerms: false,
   });
   const [loading, setLoading] = useState(false);
-  const [countdown, setCountdown] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"success" | "error" | "info">(
@@ -32,46 +37,17 @@ function Register() {
   };
 
   const sendSmsCode = () => {
-    if (!formData.phone) {
-      showToastMessage("请先输入手机号", "error");
-      return;
-    }
-    // 验证手机号格式
-    const phoneRegex = /^1[3-9]\d{9}$/;
-    if (!phoneRegex.test(formData.phone)) {
-      showToastMessage("请输入正确的手机号", "error");
-      return;
-    }
-    showToastMessage("验证码已发送", "success");
-    setCountdown(60);
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    // 短信验证码功能暂未开放，注册直接用账号+密码+手机号
+    showToastMessage("短信验证码功能暂未开放", "info");
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 表单验证
     if (!formData.username) {
       showToastMessage("请输入用户名", "error");
       return;
     }
-    // if (!formData.email) {
-    //   showToastMessage("请输入邮箱", "error");
-    //   return;
-    // }
-    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    // if (!emailRegex.test(formData.email)) {
-    //   showToastMessage("请输入正确的邮箱格式", "error");
-    //   return;
-    // }
     if (!formData.phone) {
       showToastMessage("请输入手机号", "error");
       return;
@@ -93,25 +69,33 @@ function Register() {
       showToastMessage("两次输入的密码不一致", "error");
       return;
     }
-    if (!formData.code) {
-      showToastMessage("请输入验证码", "error");
-      return;
-    }
     if (!formData.agreeTerms) {
       showToastMessage("请阅读并同意用户协议和隐私政策", "error");
       return;
     }
 
     setLoading(true);
-
-    // 模拟注册请求
-    setTimeout(() => {
-      showToastMessage("注册成功！即将跳转到登录页面...", "success");
-      setTimeout(() => {
-        navigate("/login");
-      }, 2000);
+    try {
+      const res = await ApiRegister({
+        code: formData.username,
+        password: formData.password,
+        phone: formData.phone,
+        name: formData.username,
+      }) as ApiResponse;
+      
+      // 后端返回格式: {code, message, result}
+      if (res.code === 200) {
+        showToastMessage("注册成功！即将跳转到登录页面...", "success");
+        setTimeout(() => navigate("/login"), 1500);
+      } else {
+        showToastMessage(res.message || "注册失败，请稍后重试", "error");
+      }
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      showToastMessage(e?.message || "网络错误，请检查连接", "error");
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -179,30 +163,6 @@ function Register() {
                 }
                 required
               />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">验证码</label>
-              <div className="code-input-group">
-                <input
-                  type="text"
-                  className="form-input code-input"
-                  placeholder="请输入验证码"
-                  value={formData.code}
-                  onChange={(e) =>
-                    setFormData({ ...formData, code: e.target.value })
-                  }
-                  required
-                />
-                <button
-                  type="button"
-                  className="code-button"
-                  onClick={sendSmsCode}
-                  disabled={countdown > 0}
-                >
-                  {countdown > 0 ? `${countdown}s后重新获取` : "获取验证码"}
-                </button>
-              </div>
             </div>
 
             <div className="form-group">

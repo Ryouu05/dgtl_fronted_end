@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import { GetDigitalHumanList } from '@/api/digitalHuman';
 import './Avatar.scss';
 
 interface Avatar {
-  id: number;
+  id: string;
   name: string;
   description: string;
   figure: string;
@@ -19,92 +20,54 @@ export default function AvatarList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [deleteAvatarId, setDeleteAvatarId] = useState<number | null>(null);
+  const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [avatars, setAvatars] = useState<Avatar[]>([]);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
 
-  // 模拟数据
-  const systemAvatars: Avatar[] = [
-    {
-      id: 1,
-      name: '客服助手',
-      description: '专业的客服数字人，适用于各种客服场景',
-      figure: '客服形象01',
-      voice: '温柔女声',
-      status: 'enabled',
-      interactions: 15234,
-      isSystem: true
-    },
-    {
-      id: 2,
-      name: '产品讲解',
-      description: '擅长产品介绍和功能演示',
-      figure: '商务形象01',
-      voice: '沉稳男声',
-      status: 'enabled',
-      interactions: 8921,
-      isSystem: true
-    },
-    {
-      id: 3,
-      name: '培训讲师',
-      description: '专业的培训教学数字人',
-      figure: '教师形象01',
-      voice: '亲切女声',
-      status: 'enabled',
-      interactions: 6534,
-      isSystem: true
-    },
-    {
-      id: 4,
-      name: '导购助手',
-      description: '商场导购和产品推荐',
-      figure: '导购形象01',
-      voice: '活泼女声',
-      status: 'disabled',
-      interactions: 2341,
-      isSystem: true
-    },
-    {
-      id: 5,
-      name: '新闻主播',
-      description: '新闻播报和资讯阅读',
-      figure: '主播形象01',
-      voice: '标准播音',
-      status: 'enabled',
-      interactions: 4521,
-      isSystem: true
+  // 获取数字人列表
+  const fetchAvatars = async () => {
+    try {
+      const params: any = {};
+      if (currentTab === 'system') {
+        params.tab = 'system';
+      } else {
+        params.tab = 'user';
+      }
+      
+      const response = await GetDigitalHumanList(params) as any;
+      console.log('===== 调试：显示所有记录 ======');
+      console.log('原始记录数量:', response?.result?.records?.length || 0);
+      
+      if (response?.result?.records) {
+        const records = response.result.records.map((record: any) => ({
+          id: record.id,
+          name: record.name || '',
+          description: record.description || '',
+          figure: record.avatarId || '',
+          voice: record.voiceId || '',
+          status: record.status === 1 ? 'enabled' : 'disabled',
+          interactions: record.interactCount || 0,
+          isSystem: record.isSystem === true
+        }));
+        
+        console.log('转换后的记录:', records);
+        setAvatars(records);
+      }
+    } catch (error) {
+      console.error('获取数字人列表失败:', error);
+      setAvatars([]);
     }
-  ];
+  };
 
-  const myAvatars: Avatar[] = [
-    {
-      id: 101,
-      name: '我的助手01',
-      description: '自定义的助手数字人',
-      figure: '自定义形象01',
-      voice: '自定义声音01',
-      status: 'enabled',
-      interactions: 1234,
-      isSystem: false
-    },
-    {
-      id: 102,
-      name: '产品专员',
-      description: '产品介绍专用数字人',
-      figure: '商务形象02',
-      voice: '专业男声',
-      status: 'enabled',
-      interactions: 567,
-      isSystem: false
-    }
-  ];
+  useEffect(() => {
+    fetchAvatars();
+  }, [currentTab]);
 
   const getFilteredAvatars = (): Avatar[] => {
-    const data = currentTab === 'system' ? systemAvatars : myAvatars;
-    return data.filter(avatar => {
+    return avatars.filter(avatar => {
       const matchKeyword = !searchKeyword ||
         avatar.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
         avatar.description.toLowerCase().includes(searchKeyword.toLowerCase());
@@ -113,7 +76,7 @@ export default function AvatarList() {
     });
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteAvatarId(id);
     setShowDeleteModal(true);
   };

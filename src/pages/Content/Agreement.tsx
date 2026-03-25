@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { GetCurrentAgreement, SaveAgreement, UpdateAgreement } from '@/api/agreement';
 import './Agreement.scss';
 
 export default function AgreementManagement() {
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+
   const [agreements, setAgreements] = useState({
     userAgreement: `欢迎使用琥珀AI数字人系统！
 
@@ -34,14 +40,138 @@ export default function AgreementManagement() {
 2. 但互联网环境并非绝对安全`
   });
 
+  const [agreementIds, setAgreementIds] = useState({
+    userAgreementId: '',
+    privacyPolicyId: ''
+  });
+
   const [activeTab, setActiveTab] = useState<'user' | 'privacy'>('user');
 
-  const handleSave = () => {
-    console.log('保存协议:', agreements);
+  // 加载协议数据
+  useEffect(() => {
+    loadAgreements();
+  }, []);
+
+  const loadAgreements = async () => {
+    try {
+      // 加载用户协议
+      const userRes = await GetCurrentAgreement({ type: 'user_privacy' }) as any;
+      if (userRes?.code === 200 && userRes?.result) {
+        setAgreements(prev => ({ ...prev, userAgreement: userRes.result.content || prev.userAgreement }));
+        setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id || '' }));
+      }
+
+      // 加载隐私政策
+      const privacyRes = await GetCurrentAgreement({ type: 'privacy_policy' }) as any;
+      if (privacyRes?.code === 200 && privacyRes?.result) {
+        setAgreements(prev => ({ ...prev, privacyPolicy: privacyRes.result.content || prev.privacyPolicy }));
+        setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id || '' }));
+      }
+    } catch (error) {
+      console.error('加载协议失败:', error);
+    }
+  };
+
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+
+    try {
+      console.log('开始保存协议...');
+
+      // 保存用户协议
+      const userData = {
+        title: '用户协议',
+        type: 'user_privacy',
+        content: agreements.userAgreement,
+        version: '1.0.0',
+        isCurrent: true,
+        effectiveDate: Date.now()
+      };
+
+      console.log('保存用户协议数据:', userData);
+
+      let userRes;
+      if (agreementIds.userAgreementId) {
+        // 更新现有协议
+        console.log('更新用户协议，ID:', agreementIds.userAgreementId);
+        userRes = await UpdateAgreement({
+          id: agreementIds.userAgreementId,
+          ...userData
+        }) as any;
+      } else {
+        // 创建新协议
+        console.log('创建新用户协议');
+        userRes = await SaveAgreement(userData) as any;
+      }
+
+      console.log('用户协议保存响应:', userRes);
+
+      if (userRes?.code === 200) {
+        if (!agreementIds.userAgreementId && userRes.result?.id) {
+          setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id }));
+        }
+      } else {
+        throw new Error(userRes?.message || '保存用户协议失败');
+      }
+
+      // 保存隐私政策
+      const privacyData = {
+        title: '隐私政策',
+        type: 'privacy_policy',
+        content: agreements.privacyPolicy,
+        version: '1.0.0',
+        isCurrent: true,
+        effectiveDate: Date.now()
+      };
+
+      console.log('保存隐私政策数据:', privacyData);
+
+      let privacyRes;
+      if (agreementIds.privacyPolicyId) {
+        // 更新现有协议
+        console.log('更新隐私政策，ID:', agreementIds.privacyPolicyId);
+        privacyRes = await UpdateAgreement({
+          id: agreementIds.privacyPolicyId,
+          ...privacyData
+        }) as any;
+      } else {
+        // 创建新协议
+        console.log('创建新隐私政策');
+        privacyRes = await SaveAgreement(privacyData) as any;
+      }
+
+      console.log('隐私政策保存响应:', privacyRes);
+
+      if (privacyRes?.code === 200) {
+        if (!agreementIds.privacyPolicyId && privacyRes.result?.id) {
+          setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id }));
+        }
+      } else {
+        throw new Error(privacyRes?.message || '保存隐私政策失败');
+      }
+
+      showToastMessage('协议保存成功！', 'success');
+    } catch (error: any) {
+      console.error('保存协议失败:', error);
+      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="agreement-page">
+      {/* Toast 提示 */}
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -99,9 +229,18 @@ export default function AgreementManagement() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存更改
+          <button onClick={handleSave} className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存更改
+              </>
+            )}
           </button>
         </div>
       </div>

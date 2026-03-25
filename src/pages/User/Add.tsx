@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { SaveUser } from '@/api/user';
 import './Add.scss';
 
 interface Permission {
@@ -10,13 +11,18 @@ interface Permission {
 
 export default function UserAdd() {
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+
   const [formData, setFormData] = useState({
     name: '',
     username: '',
     phone: '',
     password: '',
     email: '',
-    role: 'user'
+    role: '1' // 1=普通用户, 0=管理员（后端实际定义）
   });
   const [permissions, setPermissions] = useState<Permission[]>([
     { id: 'avatar', label: '数字人管理', checked: true },
@@ -29,11 +35,70 @@ export default function UserAdd() {
     // { id: 'user', label: '用户管理', checked: false }
   ]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const showToastMessage = (
+    message: string,
+    type: 'success' | 'error' | 'info',
+  ) => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('提交用户数据:', formData);
-    console.log('权限配置:', permissions);
-    navigate('/user');
+
+    // 表单验证
+    if (!formData.name) {
+      showToastMessage('请输入姓名', 'error');
+      return;
+    }
+    if (!formData.username) {
+      showToastMessage('请输入账号', 'error');
+      return;
+    }
+    if (!formData.phone) {
+      showToastMessage('请输入手机号', 'error');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(formData.phone)) {
+      showToastMessage('请输入正确的手机号', 'error');
+      return;
+    }
+    if (!formData.password) {
+      showToastMessage('请输入密码', 'error');
+      return;
+    }
+    if (formData.password.length < 6) {
+      showToastMessage('密码长度不能少于6位', 'error');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await SaveUser({
+        name: formData.name,
+        code: formData.username,
+        phone: formData.phone,
+        password: formData.password,
+        email: formData.email || undefined,
+        role: parseInt(formData.role) // 转换为数字：0=管理员，1=普通用户
+      }) as any;
+
+      if (response.code === 200) {
+        showToastMessage('用户创建成功！', 'success');
+        setTimeout(() => {
+          navigate('/user');
+        }, 1500);
+      } else {
+        showToastMessage(response.message || '创建失败', 'error');
+      }
+    } catch (error: any) {
+      showToastMessage(error.message || '创建失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -60,6 +125,11 @@ export default function UserAdd() {
           </div>
         </div>
       </div>
+
+      {/* Toast 提示 */}
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
 
       <form onSubmit={handleSubmit} className="user-form">
         {/* 基本信息 */}
@@ -136,40 +206,34 @@ export default function UserAdd() {
         {/* 角色权限 */}
         <div className="form-section">
           <div className="section-title">角色权限</div>
-          {/*<div className="form-group">*/}
-          {/*  <label className="form-label">用户角色</label>*/}
-          {/*  <select*/}
-          {/*    className="form-select"*/}
-          {/*    value={formData.role}*/}
-          {/*    onChange={(e) => handleInputChange('role', e.target.value)}*/}
-          {/*  >*/}
-          {/*    <option value="user">普通用户</option>*/}
-          {/*    <option value="admin">管理员</option>*/}
-          {/*  </select>*/}
-          {/*</div>*/}
           <div className="form-group">
-            <label className="form-label">权限配置</label>
-            <div className="permissions-grid">
-              {permissions.map(permission => (
-                <label key={permission.id} className="permission-item">
-                  <input
-                    type="checkbox"
-                    className="permission-checkbox"
-                    checked={permission.checked}
-                    onChange={() => togglePermission(permission.id)}
-                  />
-                  <span className="permission-label">{permission.label}</span>
-                </label>
-              ))}
-            </div>
+            <label className="form-label">用户角色</label>
+            <select
+              className="form-select"
+              value={formData.role}
+              onChange={(e) => handleInputChange('role', e.target.value)}
+            >
+              <option value="1">普通用户</option>
+              <option value="0">管理员</option>
+            </select>
+            <span className="form-hint">管理员拥有所有权限，普通用户只能使用基础功能</span>
           </div>
         </div>
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button type="submit" className="btn-submit">
-            <i className="fas fa-user-plus"></i>
-            创建用户
+          <button type="submit" className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                创建中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-user-plus"></i>
+                创建用户
+              </>
+            )}
           </button>
           <Link to="/user" className="btn-cancel">
             取消

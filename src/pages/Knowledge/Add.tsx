@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import TypeSelect from '@/components/TypeSelect';
+import UserSelect from '@/components/UserSelect';
+import FormSelect from '@/components/FormSelect';
+import { GetUserList } from '@/api/user';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
@@ -12,6 +16,10 @@ export default function KnowledgeAdd() {
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
   const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
   const [qaFiles, setQaFiles] = useState<File[]>([]);
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -23,12 +31,56 @@ export default function KnowledgeAdd() {
   const [isDocDragging, setIsDocDragging] = useState(false);
   const [isQaDragging, setIsQaDragging] = useState(false);
 
+  useEffect(() => {
+    loadUserList();
+  }, []);
+
+  const loadUserList = async () => {
+    try {
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      if (res?.code === 200 && res?.result?.records) {
+        setUserList(res.result.records);
+      }
+    } catch (error) {
+      console.error('加载用户列表失败:', error);
+    }
+  };
+
   // 判断是否有 type 参数，有则不显示类型选择
   const hasTypeParam = typeParam !== null;
 
+  const validateForm = () => {
+    if (ownerType === 'user' && !selectedUserId) {
+      alert('请选择用户');
+      return false;
+    }
+
+    if (!formData.name.trim()) {
+      alert('请输入知识库名称');
+      return false;
+    }
+
+    return true;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('提交知识库数据:', { kbType, formData, qaPairs, qaInputType, qaFiles });
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    console.log('提交知识库数据:', { 
+      kbType, 
+      formData: {
+        ...formData,
+        ownerType,
+        ownerId: ownerType === 'system' ? 'system' : selectedUserId
+      }, 
+      qaPairs, 
+      qaInputType, 
+      qaFiles 
+    });
     navigate(kbType === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
   };
 
@@ -199,6 +251,59 @@ export default function KnowledgeAdd() {
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
           </div>
+
+          <div className="form-group">
+            <label className="form-label">资源所有者</label>
+            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="system"
+                  checked={ownerType === 'system'}
+                  onChange={(e) => {
+                    setOwnerType(e.target.value as 'system' | 'user');
+                    setSelectedUserId('');
+                    setSelectedUser(null);
+                  }}
+                />
+                <span>公共资源</span>
+              </label>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="user"
+                  checked={ownerType === 'user'}
+                  onChange={(e) => {
+                    setOwnerType(e.target.value as 'system' | 'user');
+                  }}
+                />
+                <span>指定用户</span>
+              </label>
+            </div>
+          </div>
+
+          {ownerType === 'user' && (
+            <div className="form-group">
+              <label className="form-label">选择用户</label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => {
+                  setSelectedUserId(e.target.value);
+                  const user = userList.find(u => u.id === e.target.value);
+                  setSelectedUser(user || null);
+                }}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
         </div>
 
         {/* 文档上传区域 */}

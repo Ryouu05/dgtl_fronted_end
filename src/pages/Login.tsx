@@ -1,62 +1,28 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Login as ApiLogin } from "@/api/auth";
 import "./Login.scss";
 
 type LoginType = "password" | "sms" | "wechat";
 type ToastType = "success" | "error" | "info";
 
-type MockUser = {
-  username: string;
-  password: string;
-  displayName: string;
-  role: "admin" | "user";
-  phone: string;
-};
+// 后端API响应格式
+interface ApiResponse<T = any> {
+  code: number;
+  message: string;
+  result: T;
+}
 
-const MOCK_USERS_STORAGE_KEY = "mockUsers";
-const DEFAULT_MOCK_USERS: MockUser[] = [
-  {
-    username: "admin",
-    password: "123456",
-    displayName: "管理员",
-    role: "admin",
-    phone: "13800138000",
-  },
-  {
-    username: "user",
-    password: "123456",
-    displayName: "普通用户",
-    role: "user",
-    phone: "13900139000",
-  },
-];
-
-const getMockUsers = (): MockUser[] => {
-  const savedUsers = localStorage.getItem(MOCK_USERS_STORAGE_KEY);
-
-  if (!savedUsers) {
-    localStorage.setItem(MOCK_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_MOCK_USERS));
-    return DEFAULT_MOCK_USERS;
-  }
-
-  try {
-    const parsedUsers = JSON.parse(savedUsers) as MockUser[];
-    if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
-      return parsedUsers;
-    }
-  } catch {
-    // 忽略解析失败，回退到默认数据
-  }
-
-  localStorage.setItem(MOCK_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_MOCK_USERS));
-  return DEFAULT_MOCK_USERS;
-};
-
-const saveMockUsers = (users: MockUser[]) => {
-  localStorage.setItem(MOCK_USERS_STORAGE_KEY, JSON.stringify(users));
-};
-
-const isValidPhone = (phone: string) => /^1\d{10}$/.test(phone);
+// 登录成功后持久化用户信息
+function saveLoginResult(result: Record<string, unknown>) {
+  // 后端返回字段：access_token, refresh_token + 嵌入的 UserInfo 字段
+  localStorage.setItem("token", (result.access_token ?? result.accessToken) as string);
+  localStorage.setItem("refreshToken", (result.refresh_token ?? result.refreshToken) as string);
+  localStorage.setItem("isLoggedIn", "true");
+  localStorage.setItem("username", (result.name as string) ?? "");
+  localStorage.setItem("userRole", String(result.role ?? "user"));
+  localStorage.setItem("userId", String(result.id ?? ""));
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -64,210 +30,47 @@ function Login() {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
-    phone: "",
-    code: "",
     remember: false,
   });
   const [loading, setLoading] = useState(false);
-  const [countdown, setCountdown] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<ToastType>("info");
-  const [forgotPasswordVisible, setForgotPasswordVisible] = useState(false);
-  const [resetPhone, setResetPhone] = useState("");
-  const [resetCode, setResetCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [resetCountdown, setResetCountdown] = useState(0);
 
-  const showToastMessage = (
-    message: string,
-    type: "success" | "error" | "info",
-  ) => {
+  const showToastMessage = (message: string, type: ToastType) => {
     setToastMessage(message);
     setToastType(type);
     setShowToast(true);
     setTimeout(() => setShowToast(false), 3000);
   };
 
-  const resetForgotPasswordState = () => {
-    setForgotPasswordVisible(false);
-    setResetPhone("");
-    setResetCode("");
-    setNewPassword("");
-    setResetCountdown(0);
-  };
-
-  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!resetPhone || !resetCode || !newPassword) {
-      showToastMessage("请填写完整信息", "error");
-      return;
-    }
-
-    if (!isValidPhone(resetPhone)) {
-      showToastMessage("请输入正确的11位手机号", "error");
-      return;
-    }
-
-    if (!/^\d{4,6}$/.test(resetCode)) {
-      showToastMessage("请输入正确的验证码", "error");
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      showToastMessage("密码长度不能少于6位", "error");
-      return;
-    }
-
-    const matchedUser = getMockUsers().find((user) => user.phone === resetPhone);
-
-    if (!matchedUser) {
-      showToastMessage("该手机号未绑定账号", "error");
-      return;
-    }
-
-    const updatedUsers = getMockUsers().map((user) =>
-      user.phone === resetPhone ? { ...user, password: newPassword } : user,
-    );
-
-    saveMockUsers(updatedUsers);
-    setFormData({
-      ...formData,
-      username: matchedUser.username,
-      password: "",
-    });
-    resetForgotPasswordState();
-    showToastMessage("密码修改成功，请重新登录", "success");
-  };
-
-  const sendResetCode = () => {
-    if (!resetPhone) {
-      showToastMessage("请先输入手机号", "error");
-      return;
-    }
-
-    if (!isValidPhone(resetPhone)) {
-      showToastMessage("请输入正确的11位手机号", "error");
-      return;
-    }
-
-    const matchedUser = getMockUsers().find((user) => user.phone === resetPhone);
-
-    if (!matchedUser) {
-      showToastMessage("该手机号未绑定账号", "error");
-      return;
-    }
-
-    showToastMessage("验证码已发送", "success");
-    setResetCountdown(60);
-    const timer = setInterval(() => {
-      setResetCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-
-    // 模拟登录验证
-    setTimeout(() => {
-      const matchedUser = getMockUsers().find(
-        (user) =>
-          (user.username === formData.username || user.phone === formData.username) &&
-          user.password === formData.password,
-      );
-
-      if (matchedUser) {
-        showToastMessage("登录成功！", "success");
-        localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("username", matchedUser.displayName);
-        localStorage.setItem("userRole", matchedUser.role);
-        setTimeout(() => {
-          navigate("/dashboard");
-        }, 1000);
-      } else {
-        showToastMessage("账号或密码错误", "error");
-      }
-      setLoading(false);
-    }, 500);
-  };
-
-  const handleSmsLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    setTimeout(() => {
-      if (!formData.phone || !formData.code) {
-        showToastMessage("请填写完整信息", "error");
-        setLoading(false);
-        return;
-      }
-
-      if (!isValidPhone(formData.phone)) {
-        showToastMessage("请输入正确的11位手机号", "error");
-        setLoading(false);
-        return;
-      }
-
-      if (!/^\d{4,6}$/.test(formData.code)) {
-        showToastMessage("请输入正确的验证码", "error");
-        setLoading(false);
-        return;
-      }
-
-      const users = getMockUsers();
-      const matchedUser = users.find((user) => user.phone === formData.phone);
-
-      if (matchedUser) {
-        showToastMessage("登录成功！", "success");
-        localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("username", matchedUser.displayName);
-        localStorage.setItem("userRole", matchedUser.role);
-      } else {
-        const newUser: MockUser = {
-          username: `user${Date.now()}`,
-          password: "123456",
-          displayName: `用户${users.length + 1}`,
-          role: "user",
-          phone: formData.phone,
-        };
-        saveMockUsers([...users, newUser]);
-        showToastMessage("验证通过，已自动注册并登录", "success");
-        localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("username", newUser.displayName);
-        localStorage.setItem("userRole", newUser.role);
-      }
-
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 1000);
-      setLoading(false);
-    }, 500);
-  };
-
-  const sendSmsCode = () => {
-    if (!formData.phone) {
-      showToastMessage("请先输入手机号", "error");
+    if (!formData.username || !formData.password) {
+      showToastMessage("请填写账号和密码", "error");
       return;
     }
-    showToastMessage("验证码已发送", "success");
-    setCountdown(60);
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    setLoading(true);
+    try {
+      const res = await ApiLogin({
+        code: formData.username,
+        password: formData.password,
+      }) as ApiResponse;
+      
+      // 后端返回格式: {code, message, result}
+      if (res.code === 200) {
+        saveLoginResult(res.result);
+        showToastMessage("登录成功！", "success");
+        setTimeout(() => navigate("/dashboard"), 800);
+      } else {
+        showToastMessage(res.message || "账号或密码错误", "error");
+      }
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      showToastMessage(e?.message || "网络错误，请检查连接", "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -292,204 +95,58 @@ function Login() {
       {/* 右侧表单区 */}
       <div className="form-section">
         <div className="form-card">
-          <h2 className="form-title">
-            {forgotPasswordVisible && loginType === "password" ? "忘记密码" : "登录"}
-          </h2>
+          <h2 className="form-title">登录</h2>
+
           {/* 登录方式切换标签 */}
           <div className="login-tabs">
             <button
               className={`tab-button ${loginType === "password" ? "active" : ""}`}
-              onClick={() => {
-                setLoginType("password");
-                setForgotPasswordVisible(false);
-              }}
+              onClick={() => setLoginType("password")}
             >
               密码登录
             </button>
             <button
               className={`tab-button ${loginType === "sms" ? "active" : ""}`}
-              onClick={() => {
-                setLoginType("sms");
-                setForgotPasswordVisible(false);
-              }}
+              onClick={() => setLoginType("sms")}
             >
               短信登录
             </button>
             <button
               className={`tab-button ${loginType === "wechat" ? "active" : ""}`}
-              onClick={() => {
-                setLoginType("wechat");
-                setForgotPasswordVisible(false);
-              }}
+              onClick={() => setLoginType("wechat")}
             >
               微信登录
             </button>
           </div>
 
+          {/* 密码登录模块 */}
           {loginType === "password" && (
-            forgotPasswordVisible ? (
-              <form className="login-form" onSubmit={handleForgotPasswordSubmit}>
-                <div className="form-group">
-                  <label className="form-label">手机号</label>
-                  <input
-                    type="tel"
-                    className="form-input"
-                    placeholder="请输入绑定手机号"
-                    value={resetPhone}
-                    onChange={(e) => setResetPhone(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">验证码</label>
-                  <div className="code-input-group">
-                    <input
-                      type="text"
-                      className="form-input code-input"
-                      placeholder="请输入验证码"
-                      value={resetCode}
-                      onChange={(e) => setResetCode(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="code-button"
-                      onClick={sendResetCode}
-                      disabled={resetCountdown > 0}
-                    >
-                      {resetCountdown > 0 ? `${resetCountdown}s后重新获取` : "获取验证码"}
-                    </button>
-                  </div>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">新密码</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    placeholder="请输入新密码"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="submit-button"
-                  disabled={loading}
-                >
-                  {loading ? "提交中..." : "提交"}
-                </button>
-                <button
-                  type="button"
-                  className="back-to-login-button"
-                  onClick={resetForgotPasswordState}
-                >
-                  返回登录
-                </button>
-              </form>
-            ) : (
-              <form className="login-form" onSubmit={handlePasswordLogin}>
-                <div className="form-group">
-                  <label className="form-label">账号</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="请输入账号/手机号"
-                    value={formData.username}
-                    onChange={(e) =>
-                      setFormData({ ...formData, username: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">密码</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    placeholder="请输入密码"
-                    value={formData.password}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div className="form-group checkbox-group">
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={formData.remember}
-                      onChange={(e) =>
-                        setFormData({ ...formData, remember: e.target.checked })
-                      }
-                    />
-                    <span>记住我（30天免登录）</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="forgot-password-button"
-                    onClick={() => {
-                      setLoginType("password");
-                      setResetPhone(formData.username);
-                      setResetCode("");
-                      setNewPassword("");
-                      setResetCountdown(0);
-                      setForgotPasswordVisible(true);
-                    }}
-                  >
-                    忘记密码
-                  </button>
-                </div>
-                <button
-                  type="submit"
-                  className="submit-button"
-                  disabled={loading}
-                >
-                  {loading ? "登录中..." : "登录"}
-                </button>
-              </form>
-            )
-          )}
-
-          {/* 短信登录模块 */}
-          {loginType === "sms" && (
-            <form className="login-form" onSubmit={handleSmsLogin}>
+            <form className="login-form" onSubmit={handlePasswordLogin}>
               <div className="form-group">
-                <label className="form-label">手机号</label>
+                <label className="form-label">账号</label>
                 <input
-                  type="tel"
+                  type="text"
                   className="form-input"
-                  placeholder="请输入手机号"
-                  value={formData.phone}
+                  placeholder="请输入账号/手机号"
+                  value={formData.username}
                   onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
+                    setFormData({ ...formData, username: e.target.value })
                   }
                   required
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">验证码</label>
-                <div className="code-input-group">
-                  <input
-                    type="text"
-                    className="form-input code-input"
-                    placeholder="请输入验证码"
-                    value={formData.code}
-                    onChange={(e) =>
-                      setFormData({ ...formData, code: e.target.value })
-                    }
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="code-button"
-                    onClick={sendSmsCode}
-                    disabled={countdown > 0}
-                  >
-                    {countdown > 0 ? `${countdown}s后重新获取` : "获取验证码"}
-                  </button>
-                </div>
+                <label className="form-label">密码</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  placeholder="请输入密码"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  required
+                />
               </div>
               <div className="form-group checkbox-group">
                 <label className="checkbox-label">
@@ -510,31 +167,28 @@ function Login() {
               >
                 {loading ? "登录中..." : "登录"}
               </button>
-              <div className="register-link">未注册手机号验证通过后将自动注册</div>
             </form>
           )}
 
-          {/* 微信登录模块 */}
-          {loginType === "wechat" && (
-            <div className="wechat-login">
-              <div className="qrcode-container">
-                <div className="qrcode-placeholder">
-                  <div className="qrcode-icon">
-                    <svg viewBox="0 0 1024 1024" width="120" height="120">
-                      <path
-                        d="M664.250054 362.351868c11.787462-4.806834 24.378633-7.52566 37.567618-7.52566 62.606396 0 113.381467 50.775071 113.381467 113.381467s-50.775071 113.381467-113.381467 113.381467c-13.188985 0-25.780156-2.718826-37.567618-7.52566l-37.567618 22.576981 7.52566-30.102641c-40.567842-20.482908-67.856903-60.897445-67.856903-108.330147 0-62.606396 50.775071-113.381467 113.381467-113.381467 13.188985 0 25.780156 2.718826 37.567618 7.52566l37.567618-22.576981-7.52566 30.102641c40.567842 20.482908 67.856903 60.897445 67.856903 108.330147 0 62.606396-50.775071 113.381467-113.381467 113.381467-13.188985 0-25.780156-2.718826-37.567618-7.52566"
-                        fill="#1AAD19"
-                      />
-                      <path
-                        d="M320.010987 237.985936c-119.717264 0-216.781009 89.489649-216.781009 199.862014 0 63.892385 35.091284 118.020368 86.02856 152.547411l-21.532057 77.614859 90.080657-45.271688c20.207508 3.859821 38.918481 7.273649 61.995866 7.273649 119.717264 0 216.781009-89.489649 216.781009-199.862014 0-110.372365-97.063745-199.862014-216.781009-199.862014z"
-                        fill="#1AAD19"
-                      />
-                    </svg>
-                  </div>
-                  <span>扫码登录</span>
-                </div>
+          {/* 短信登录 - 暂未开放 */}
+          {loginType === "sms" && (
+            <div className="coming-soon">
+              <div className="coming-soon-icon">
+                <i className="fas fa-comment-dots"></i>
               </div>
-              <p className="wechat-tip">请使用微信扫码登录</p>
+              <p className="coming-soon-text">短信登录功能暂未开放</p>
+              <p className="coming-soon-sub">请使用账号密码登录</p>
+            </div>
+          )}
+
+          {/* 微信登录 - 暂未开放 */}
+          {loginType === "wechat" && (
+            <div className="coming-soon">
+              <div className="coming-soon-icon">
+                <i className="fab fa-weixin"></i>
+              </div>
+              <p className="coming-soon-text">微信登录功能暂未开放</p>
+              <p className="coming-soon-sub">请使用账号密码登录</p>
             </div>
           )}
 
@@ -551,7 +205,7 @@ function Login() {
           </div>
 
           {/* 注册入口 */}
-          {loginType === "password" && !forgotPasswordVisible && (
+          {loginType === "password" && (
             <div className="register-link">
               还没有账号？{" "}
               <a onClick={() => navigate("/register")} className="link">

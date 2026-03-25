@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { GetApplication, GetApplicationList, SaveApplication, UpdateApplication } from '@/api/application';
 import './AppInfo.scss';
 
 export default function AppInfo() {
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+
   const [appInfo, setAppInfo] = useState({
+    id: '',
     appName: '琥珀AI数字人',
     appVersion: '1.0.0',
     companyName: '琥珀科技',
@@ -13,8 +20,90 @@ export default function AppInfo() {
     appIcon: null as File | null
   });
 
-  const handleSave = () => {
-    console.log('保存应用信息:', appInfo);
+  useEffect(() => {
+    loadAppInfo();
+  }, []);
+
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const loadAppInfo = async () => {
+    try {
+      console.log('开始加载应用信息...');
+
+      // 先查询列表，获取第一条记录
+      const listRes = await GetApplicationList({ page: 1, pageSize: 1 }) as any;
+      console.log('应用信息列表响应:', listRes);
+
+      if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
+        // 有记录，加载第一条
+        const firstRecord = listRes.result.records[0];
+        console.log('找到已保存的应用信息:', firstRecord);
+
+        setAppInfo({
+          id: firstRecord.id || '',
+          appName: firstRecord.name || firstRecord.appName || '琥珀AI数字人',
+          appVersion: firstRecord.appVersion || '1.0.0',
+          companyName: firstRecord.companyName || '琥珀科技',
+          companyWebsite: firstRecord.companyWebsite || 'https://example.com',
+          supportEmail: firstRecord.supportEmail || 'support@example.com',
+          supportPhone: firstRecord.supportPhone || '400-123-4567',
+          appIcon: null
+        });
+      } else {
+        console.log('没有找到已保存的应用信息，使用默认值');
+      }
+    } catch (error) {
+      console.error('加载应用信息失败:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        name: appInfo.appName,  // 后端字段是 name，不是 appName
+        appVersion: appInfo.appVersion,
+        companyName: appInfo.companyName,
+        companyWebsite: appInfo.companyWebsite,
+        supportEmail: appInfo.supportEmail,
+        supportPhone: appInfo.supportPhone
+      };
+
+      console.log('开始保存应用信息，当前ID:', appInfo.id);
+      console.log('保存数据:', payload);
+
+      let response;
+      if (appInfo.id) {
+        console.log('更新应用信息，ID:', appInfo.id);
+        response = await UpdateApplication({ id: appInfo.id, ...payload }) as any;
+      } else {
+        console.log('创建新应用信息');
+        response = await SaveApplication(payload) as any;
+      }
+
+      console.log('应用信息保存响应:', response);
+
+      if (response.code === 200) {
+        showToastMessage('应用信息保存成功！', 'success');
+        if (!appInfo.id && response.result?.id) {
+          console.log('保存成功，设置ID:', response.result.id);
+          setAppInfo(prev => ({ ...prev, id: response.result.id }));
+        }
+      } else {
+        console.error('保存失败，响应码:', response.code, '消息:', response.message);
+        showToastMessage(response.message || '保存失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('保存应用信息异常:', error);
+      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -27,6 +116,9 @@ export default function AppInfo() {
 
   return (
     <div className="app-info-page">
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -136,9 +228,18 @@ export default function AppInfo() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存更改
+          <button onClick={handleSave} className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存更改
+              </>
+            )}
           </button>
         </div>
       </div>

@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
+import { SaveVoice } from '@/api/voice';
+import { GetUserList } from '@/api/user';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -30,13 +32,73 @@ export default function VoiceAdd() {
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadUserList();
+  }, []);
+
+  const loadUserList = async () => {
+    try {
+      console.log('Voice: 开始加载用户列表...');
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      console.log('Voice: 用户列表响应:', res);
+      console.log('Voice: 响应码:', res?.code);
+      console.log('Voice: 响应结果:', res?.result);
+
+      if (res?.code === 200) {
+        const records = res?.result?.records || res?.result?.list || [];
+        console.log('Voice: 用户列表数据:', records);
+        console.log('Voice: 用户数量:', records.length);
+        setUserList(records);
+      } else {
+        console.error('Voice: 获取用户列表失败，响应码:', res?.code);
+      }
+    } catch (error) {
+      console.error('Voice: 加载用户列表异常:', error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // 模拟提交
-    console.log('提交声音数据:', formData);
-    // 这里应该调用实际的API
-    navigate('/voice');
+
+    setLoading(true);
+    try {
+      const payload: Record<string, unknown> = {
+        name: formData.name,
+        gender: formData.gender === 'male' ? '男' : '女',
+        description: formData.description,
+      };
+
+      if (ownerType === 'system') {
+        payload.isSystem = true;
+        payload.userId = 'system';
+      } else if (ownerType === 'user') {
+        if (!selectedUserId) {
+          alert('请选择用户');
+          return;
+        }
+        payload.isSystem = false;
+        payload.userId = selectedUserId;
+      }
+
+      console.log('提交声音数据:', payload);
+      const res = await SaveVoice(payload) as any;
+      if (res?.code === 200) {
+        alert('保存成功');
+        navigate('/voice?t=' + Date.now());
+      } else {
+        alert(res?.message || '保存失败');
+      }
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      alert(error.message || '保存失败');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -168,6 +230,51 @@ export default function VoiceAdd() {
               <option value="cheerful">请用欢快的语调</option>
             </FormSelect>
           </div>
+
+          <div className="form-group">
+            <label className="form-label">资源所有者</label>
+            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="system"
+                  checked={ownerType === 'system'}
+                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                />
+                <span>公共资源</span>
+              </label>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="user"
+                  checked={ownerType === 'user'}
+                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                />
+                <span>指定用户</span>
+              </label>
+            </div>
+          </div>
+
+          {ownerType === 'user' && (
+            <div className="form-group">
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
         </div>
 
         {/* 上传音频区域 */}
@@ -269,9 +376,18 @@ export default function VoiceAdd() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button type="submit" className="btn-submit">
-            <i className="fas fa-magic"></i>
-            开始克隆
+          <button type="submit" className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-magic"></i>
+                开始克隆
+              </>
+            )}
           </button>
           <Link to="/voice" className="btn-cancel">
             取消
