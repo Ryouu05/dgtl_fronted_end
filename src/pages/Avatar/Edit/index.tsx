@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { GetDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
+import { GetFigureList } from '@/api/figure';
+import { GetBackgroundList } from '@/api/background';
+import { GetVoiceList } from '@/api/voice';
 import '../Add/Add.scss';
 import { copyToClipboard } from '../../../utils/clipboard';
 
@@ -35,26 +39,28 @@ export default function AvatarEdit() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  const [figures, setFigures] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
+  const [voices, setVoices] = useState<any[]>([]);
 
-  // 模拟获取数据
-  const mockData: FormData = {
-    id: id || '1',
-    name: '客服助手',
-    description: '专业的客服数字人，适用于各种客服场景',
-    setting: '你是一个专业的客服助手，需要友好、耐心地回答用户问题。',
-    intro: '您好，我是客服助手，很高兴为您服务！',
-    figure: '1',
-    background: '1',
-    voice: '1',
+  const defaultFormData: FormData = {
+    id: id || '',
+    name: '',
+    description: '',
+    setting: '',
+    intro: '',
+    figure: '',
+    background: '',
+    voice: '',
     voiceSpeed: 1.0,
     voicePitch: 1.0,
-    knowledgeBases: ['1', '2'],
-    openingWords: ['您好，有什么我可以帮助您的吗？', '欢迎咨询，请问有什么问题？'],
-    waitingWords: ['请稍等', '正在查询中'],
+    knowledgeBases: [],
+    openingWords: [''],
+    waitingWords: [''],
     enabled: true
   };
 
-  const [formData, setFormData] = useState<FormData>(mockData);
+  const [formData, setFormData] = useState<FormData>(defaultFormData);
 
   const showToastMessage = (
     message: string,
@@ -67,11 +73,79 @@ export default function AvatarEdit() {
   };
 
   useEffect(() => {
-    // 模拟API调用
-    setTimeout(() => {
-      setLoading(false);
-    }, 500);
+    const loadAllData = async () => {
+      if (!id) return;
+
+      try {
+        // 加载现有数据
+        const res = await GetDigitalHuman({ id }) as any;
+        if (res?.code === 200 && res?.result) {
+          const data = res.result;
+          setFormData({
+            id: id,
+            name: data.name || '',
+            description: data.description || '',
+            setting: data.setting || '',
+            intro: data.introduction || '',
+            figure: data.avatarId || '',
+            background: data.backgroundId || '',
+            voice: data.voiceId || '',
+            voiceSpeed: data.voiceSpeed || 1.0,
+            voicePitch: data.voicePitch || 1.0,
+            knowledgeBases: data.knowledgeIds ? JSON.parse(data.knowledgeIds) : [],
+            openingWords: data.greetings ? JSON.parse(data.greetings) : [''],
+            waitingWords: data.waitWords ? JSON.parse(data.waitWords) : [''],
+            enabled: data.status === 1
+          });
+        }
+      } catch (error) {
+        console.error('加载数字人数据失败:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAllData();
+    loadFigures();
+    loadBackgrounds();
+    loadVoices();
   }, [id]);
+
+  const loadFigures = async () => {
+    try {
+      const res = await GetFigureList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setFigures(records);
+      }
+    } catch (error) {
+      console.error('加载形象列表失败:', error);
+    }
+  };
+
+  const loadBackgrounds = async () => {
+    try {
+      const res = await GetBackgroundList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setBackgrounds(records);
+      }
+    } catch (error) {
+      console.error('加载背景列表失败:', error);
+    }
+  };
+
+  const loadVoices = async () => {
+    try {
+      const res = await GetVoiceList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setVoices(records);
+      }
+    } catch (error) {
+      console.error('加载声音列表失败:', error);
+    }
+  };
 
   const updateField = (field: keyof FormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -102,52 +176,57 @@ export default function AvatarEdit() {
     }
   };
 
-  const handleSubmit = () => {
-    // 模拟提交
-    console.log('更新数据:', formData);
+  const handleSubmit = async () => {
+    try {
+      const greetings = formData.openingWords.length > 0 ? JSON.stringify(formData.openingWords) : undefined;
+      const waitWords = formData.waitingWords.length > 0 ? JSON.stringify(formData.waitingWords) : undefined;
+      const knowledgeIds = formData.knowledgeBases.length > 0 ? JSON.stringify(formData.knowledgeBases) : undefined;
 
-    // 模拟复制链接到剪贴板
-    copyToClipboard(clientLink).then((success) => {
-      if (success) {
-        showToastMessage('保存成功，链接已复制！', 'success');
+      const payload: Record<string, unknown> = {
+        id: formData.id,
+        name: formData.name,
+        description: formData.description || undefined,
+        setting: formData.setting || undefined,
+        introduction: formData.intro || undefined,
+        avatarId: formData.figure || undefined,
+        backgroundId: formData.background || undefined,
+        voiceId: formData.voice || undefined,
+        voiceSpeed: formData.voiceSpeed,
+        voicePitch: formData.voicePitch,
+        status: formData.enabled ? 1 : 2,
+        greetings,
+        waitWords,
+        knowledgeIds,
+      };
+
+      const res = await UpdateDigitalHuman(payload) as any;
+      if (res?.code === 200) {
+        showToastMessage('保存成功', 'success');
+        setTimeout(() => {
+          navigate('/avatar');
+        }, 1000);
       } else {
-        showToastMessage('保存成功，但链接复制失败', 'error');
+        showToastMessage(res?.message || '保存失败', 'error');
       }
-    });
-
-    // 延迟跳转
-    setTimeout(() => {
-      navigate('/avatar');
-    }, 1500);
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      showToastMessage(error.message || '保存失败', 'error');
+    }
   };
 
   const getFigureName = (value: string) => {
-    const figures: Record<string, string> = {
-      '1': '客服小艾',
-      '2': '商务男士',
-      '3': '讲师王老师',
-      '4': '导购小李',
-      '5': '古风孔子'
-    };
-    return figures[value] || '请选择形象';
+    const figure = figures.find(f => f.id === value);
+    return figure?.name || '请选择形象';
   };
 
   const getBackgroundName = (value: string) => {
-    const backgrounds: Record<string, string> = {
-      '1': '纯白背景',
-      '2': '科技蓝背景',
-      '3': '现代办公室'
-    };
-    return backgrounds[value] || '请选择背景';
+    const bg = backgrounds.find(b => b.id === value);
+    return bg?.name || '请选择背景';
   };
 
   const getVoiceName = (value: string) => {
-    const voices: Record<string, string> = {
-      '1': '温柔女声',
-      '2': '磁性男声',
-      '3': '沉稳男声'
-    };
-    return voices[value] || '请选择声音';
+    const voice = voices.find(v => v.id === value);
+    return voice?.name || '请选择声音';
   };
 
   const toggleKnowledgeBase = (kb: string) => {
@@ -308,11 +387,11 @@ export default function AvatarEdit() {
                 onChange={(e) => updateField('figure', e.target.value)}
               >
                 <option value="">请选择形象</option>
-                <option value="1">客服小艾</option>
-                <option value="2">商务男士</option>
-                <option value="3">讲师王老师</option>
-                <option value="4">导购小李</option>
-                <option value="5">古风孔子</option>
+                {figures.map(figure => (
+                  <option key={figure.id} value={figure.id}>
+                    {figure.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 
@@ -325,9 +404,11 @@ export default function AvatarEdit() {
                 onChange={(e) => updateField('background', e.target.value)}
               >
                 <option value="">请选择背景</option>
-                <option value="1">纯白背景</option>
-                <option value="2">科技蓝背景</option>
-                <option value="3">现代办公室</option>
+                {backgrounds.map(bg => (
+                  <option key={bg.id} value={bg.id}>
+                    {bg.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 
@@ -340,9 +421,11 @@ export default function AvatarEdit() {
                 onChange={(e) => updateField('voice', e.target.value)}
               >
                 <option value="">请选择声音</option>
-                <option value="1">温柔女声</option>
-                <option value="2">磁性男声</option>
-                <option value="3">沉稳男声</option>
+                {voices.map(voice => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 

@@ -559,6 +559,61 @@
     }
   }
 
+  // 已选用户信息
+  .selected-user-info {
+    margin-top: 16px;
+    
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: 12px;
+      
+      .user-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #34d399, #10b981);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+      }
+      
+      .user-details {
+        flex: 1;
+        
+        .user-name {
+          font-size: 16px;
+          font-weight: 600;
+          color: rgba(255, 255, 255, 0.9);
+          margin-bottom: 4px;
+        }
+        
+        .user-meta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
+          
+          .meta-item {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            
+            &::before {
+              content: '•';
+              margin-right: 4px;
+              color: #34d399;
+            }
+          }
+        }
+      }
+    }
+  }
+
   // 响应式调整
   @media (max-width: 768px) {
     .qa-input-type-wrapper {
@@ -577,6 +632,17 @@
 
     .form-actions {
       flex-direction: column;
+    }
+    
+    .selected-user-info {
+      .user-card {
+        flex-direction: column;
+        text-align: center;
+        
+        .user-meta {
+          justify-content: center;
+        }
+      }
     }
   }
 }

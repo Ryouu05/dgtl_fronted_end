@@ -1,5 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import TypeSelect from '@/components/TypeSelect';
+import UserSelect from '@/components/UserSelect';
+import FormSelect from '@/components/FormSelect';
+import { GetUserList } from '@/api/user';
+import {
+  SaveDocKnowledge,
+  SaveQAKnowledge,
+  UploadDocKnowledgeFile,
+  ImportQAItems,
+  SaveQAItem
+} from '@/api/knowledge';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
@@ -12,6 +23,11 @@ export default function KnowledgeAdd() {
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
   const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
   const [qaFiles, setQaFiles] = useState<File[]>([]);
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -23,13 +39,148 @@ export default function KnowledgeAdd() {
   const [isDocDragging, setIsDocDragging] = useState(false);
   const [isQaDragging, setIsQaDragging] = useState(false);
 
+  useEffect(() => {
+    loadUserList();
+  }, []);
+
+  const loadUserList = async () => {
+    try {
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      if (res?.code === 200 && res?.result?.records) {
+        setUserList(res.result.records);
+      }
+    } catch (error) {
+      console.error('加载用户列表失败:', error);
+    }
+  };
+
   // 判断是否有 type 参数，有则不显示类型选择
   const hasTypeParam = typeParam !== null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validateForm = () => {
+    if (ownerType === 'user' && !selectedUserId) {
+      alert('请选择用户');
+      return false;
+    }
+
+    if (!formData.name.trim()) {
+      alert('请输入知识库名称');
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('提交知识库数据:', { kbType, formData, qaPairs, qaInputType, qaFiles });
-    navigate(kbType === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // 构建保存数据
+      const payload: Record<string, unknown> = {
+        name: formData.name,
+        description: formData.description,
+      };
+
+      // 资源所有者信息
+      if (ownerType === 'system') {
+        // 公共资源：userId 为空字符串
+        payload.userId = '';
+      } else if (ownerType === 'user') {
+        if (!selectedUserId) {
+          alert('请选择用户');
+          setLoading(false);
+          return;
+        }
+        payload.userId = selectedUserId;
+      }
+
+      let kbId = '';
+
+      if (kbType === 'doc') {
+        // 文档知识库：先创建知识库
+        const res = await SaveDocKnowledge(payload) as any;
+        if (res?.code === 200 && res?.result) {
+          kbId = res.result.id || res.result;
+        } else {
+          alert(res?.message || '创建知识库失败');
+          setLoading(false);
+          return;
+        }
+
+        // 上传文档文件
+        if (formData.files.length > 0) {
+          for (const file of formData.files) {
+            const formDataUpload = new FormData();
+            formDataUpload.append('file', file);
+            formDataUpload.append('kbId', kbId);
+            formDataUpload.append('id', kbId); // 兼容两种字段名
+
+            console.log('上传文件，kbId:', kbId, '文件名:', file.name);
+
+            const uploadRes = await UploadDocKnowledgeFile(formDataUpload) as any;
+            console.log('上传响应:', uploadRes);
+            if (uploadRes?.code !== 200) {
+              console.error('文件上传失败:', file.name, uploadRes);
+            }
+          }
+        }
+      } else {
+        // 问答知识库：先创建知识库
+        const res = await SaveQAKnowledge(payload) as any;
+        if (res?.code === 200 && res?.result) {
+          kbId = res.result.id || res.result;
+        } else {
+          alert(res?.message || '创建知识库失败');
+          setLoading(false);
+          return;
+        }
+
+        // 如果是批量导入，上传问答文件
+        if (qaInputType === 'upload' && qaFiles.length > 0) {
+          for (const file of qaFiles) {
+            const formDataUpload = new FormData();
+            formDataUpload.append('file', file);
+            formDataUpload.append('id', kbId);
+
+            const importRes = await ImportQAItems(formDataUpload) as any;
+            if (importRes?.code !== 200) {
+              console.error('问答文件导入失败:', file.name, importRes);
+            }
+          }
+        }
+
+        // 如果是手动添加，添加问答对
+        if (qaInputType === 'manual') {
+          for (const pair of qaPairs) {
+            if (pair.question.trim() && pair.answer.trim()) {
+              const qaPayload = {
+                kbId: kbId,
+                question: pair.question,
+                answer: pair.answer,
+              };
+              const saveRes = await SaveQAItem(qaPayload) as any;
+              if (saveRes?.code !== 200) {
+                console.error('问答对保存失败:', pair, saveRes);
+              }
+            }
+          }
+        }
+      }
+
+      alert('保存成功');
+      navigate(kbType === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      alert(error.message || '保存失败，请稍后重试');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -199,6 +350,59 @@ export default function KnowledgeAdd() {
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
           </div>
+
+          <div className="form-group">
+            <label className="form-label">资源所有者</label>
+            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="system"
+                  checked={ownerType === 'system'}
+                  onChange={(e) => {
+                    setOwnerType(e.target.value as 'system' | 'user');
+                    setSelectedUserId('');
+                    setSelectedUser(null);
+                  }}
+                />
+                <span>公共资源</span>
+              </label>
+              <label className="radio-item">
+                <input
+                  type="radio"
+                  name="ownerType"
+                  value="user"
+                  checked={ownerType === 'user'}
+                  onChange={(e) => {
+                    setOwnerType(e.target.value as 'system' | 'user');
+                  }}
+                />
+                <span>指定用户</span>
+              </label>
+            </div>
+          </div>
+
+          {ownerType === 'user' && (
+            <div className="form-group">
+              <label className="form-label">选择用户</label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => {
+                  setSelectedUserId(e.target.value);
+                  const user = userList.find(u => u.id === e.target.value);
+                  setSelectedUser(user || null);
+                }}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
         </div>
 
         {/* 文档上传区域 */}
@@ -397,9 +601,17 @@ export default function KnowledgeAdd() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button type="submit" className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存
+          <button type="submit" className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i> 保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存
+              </>
+            )}
           </button>
           <Link to="/knowledge" className="btn-cancel">
             取消

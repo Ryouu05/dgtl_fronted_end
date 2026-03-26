@@ -1,0 +1,179 @@
+.type-select {
+  .type-options {
+    display: flex;
+    gap: 1rem;
+
+    .type-option {
+      flex: 1;
+      padding: 1.25rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 0.75rem;
+      background-color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      text-align: left;
+
+      &:hover:not(.disabled):not(.active) {
+        border-color: #d1d5db;
+        background-color: #f9fafb;
+      }
+
+      &.active {
+        border-color: #605DFF;
+        background-color: rgba(96, 93, 255, 0.05);
+        box-shadow: 0 4px 6px -1px rgba(96, 93, 255, 0.1);
+      }
+
+      &.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .type-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        background-color: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        i {
+          font-size: 1.25rem;
+          color: #6b7280;
+        }
+      }
+
+      .type-content {
+        flex: 1;
+
+        .type-label {
+          font-size: 1.125rem;
+          font-weight: 600;
+          color: #1f2937;
+          margin-bottom: 0.25rem;
+        }
+
+        .type-desc {
+          font-size: 0.875rem;
+          color: #6b7280;
+          line-height: 1.4;
+        }
+      }
+
+      .type-check {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        background-color: #605DFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        i {
+          font-size: 0.75rem;
+          color: white;
+        }
+      }
+
+      // 系统类型特定样式
+      &.active[data-type="system"] {
+        .type-icon {
+          background-color: rgba(96, 93, 255, 0.1);
+
+          i {
+            color: #605DFF;
+          }
+        }
+      }
+
+      // 用户类型特定样式
+      &.active[data-type="user"] {
+        .type-icon {
+          background-color: rgba(52, 211, 153, 0.1);
+
+          i {
+            color: #10b981;
+          }
+        }
+      }
+    }
+  }
+}
+
+// 暗色主题
+@media (prefers-color-scheme: dark) {
+  .type-select {
+    .type-options {
+      .type-option {
+        border-color: #4b5563;
+        background-color: #374151;
+
+        &:hover:not(.disabled):not(.active) {
+          border-color: #6b7280;
+          background-color: #4b5563;
+        }
+
+        &.active {
+          border-color: #605DFF;
+          background-color: rgba(96, 93, 255, 0.1);
+          box-shadow: 0 4px 6px -1px rgba(96, 93, 255, 0.2);
+        }
+
+        .type-icon {
+          background-color: #4b5563;
+
+          i {
+            color: #9ca3af;
+          }
+        }
+
+        .type-content {
+          .type-label {
+            color: #f3f4f6;
+          }
+
+          .type-desc {
+            color: #9ca3af;
+          }
+        }
+
+        // 系统类型特定样式
+        &.active[data-type="system"] {
+          .type-icon {
+            background-color: rgba(96, 93, 255, 0.2);
+
+            i {
+              color: #8b5cf6;
+            }
+          }
+        }
+
+        // 用户类型特定样式
+        &.active[data-type="user"] {
+          .type-icon {
+            background-color: rgba(52, 211, 153, 0.2);
+
+            i {
+              color: #34d399;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// 响应式布局
+@media (max-width: 768px) {
+  .type-select {
+    .type-options {
+      flex-direction: column;
+    }
+  }
+}

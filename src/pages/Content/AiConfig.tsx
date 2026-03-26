@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { GetAIAssistant, GetAIAssistantList, SaveAIAssistant, UpdateAIAssistant } from '@/api/aiAssistant.ts';
 import './AiConfig.scss';
 
 interface PresetQuestion {
@@ -9,7 +10,13 @@ interface PresetQuestion {
 }
 
 export default function AiConfig() {
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+
   const [config, setConfig] = useState({
+    id: '',
     aiName: 'AI助手',
     welcomeMessage: '您好，我是AI助手，有什么可以帮助您的吗？',
     knowledgeBaseId: '',
@@ -23,9 +30,102 @@ export default function AiConfig() {
   ]);
   const [newQuestion, setNewQuestion] = useState('');
 
-  const handleSave = () => {
-    console.log('保存AI配置:', config);
-    console.log('预设问题:', presetQuestions);
+  useEffect(() => {
+    loadAIConfig();
+  }, []);
+
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const loadAIConfig = async () => {
+    try {
+      console.log('开始加载AI配置...');
+
+      // 查询所有记录，按更新时间排序，获取最新的一条
+      const listRes = await GetAIAssistantList({ page: 1, pageSize: 100 }) as any;
+      console.log('AI配置列表响应:', listRes);
+
+      if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
+        // 获取最新更新的记录（按 createTime 或 updateTime 排序）
+        const records = listRes.result.records;
+        const latestRecord = records.sort((a: any, b: any) => {
+          const timeA = a.updateTime || a.createTime || 0;
+          const timeB = b.updateTime || b.createTime || 0;
+          return timeB - timeA;
+        })[0];
+
+        console.log('找到最新的AI配置:', latestRecord);
+        console.log('记录总数:', records.length, '，最新记录ID:', latestRecord.id);
+
+        setConfig({
+          id: latestRecord.id || '',
+          aiName: latestRecord.name || latestRecord.aiName || 'AI助手',
+          welcomeMessage: latestRecord.welcomeMessage || '您好，我是AI助手，有什么可以帮助您的吗？',
+          knowledgeBaseId: latestRecord.knowledgeBaseId || '',
+          maxTokens: latestRecord.maxTokens || 2000,
+          temperature: latestRecord.temperature || 0.7
+        });
+        if (latestRecord.presetQuestions) {
+          try {
+            setPresetQuestions(JSON.parse(latestRecord.presetQuestions));
+          } catch (e) {
+            console.error('解析presetQuestions失败:', e);
+          }
+        }
+      } else {
+        console.log('没有找到已保存的AI配置，使用默认值');
+      }
+    } catch (error) {
+      console.error('加载AI配置失败:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        name: config.aiName,
+        welcomeMessage: config.welcomeMessage,
+        knowledgeBaseId: config.knowledgeBaseId,
+        maxTokens: config.maxTokens,
+        temperature: config.temperature,
+        presetQuestions: JSON.stringify(presetQuestions)
+      };
+
+      console.log('开始保存AI配置，当前ID:', config.id);
+      console.log('保存数据:', payload);
+
+      let response;
+      if (config.id) {
+        console.log('更新AI配置，ID:', config.id);
+        response = await UpdateAIAssistant({ id: config.id, ...payload }) as any;
+      } else {
+        console.log('创建新AI配置');
+        response = await SaveAIAssistant(payload) as any;
+      }
+
+      console.log('AI配置保存响应:', response);
+
+      if (response.code === 200) {
+        showToastMessage('AI配置保存成功！', 'success');
+        if (!config.id && response.result?.id) {
+          console.log('保存成功，设置ID:', response.result.id);
+          setConfig(prev => ({ ...prev, id: response.result.id }));
+        }
+      } else {
+        console.error('保存失败，响应码:', response.code, '消息:', response.message);
+        showToastMessage(response.message || '保存失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('保存AI配置异常:', error);
+      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const addQuestion = () => {
@@ -44,6 +144,9 @@ export default function AiConfig() {
 
   return (
     <div className="ai-config-page">
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -111,7 +214,11 @@ export default function AiConfig() {
                 max="4000"
                 step="100"
                 value={config.maxTokens}
-                onChange={(e) => setConfig(prev => ({ ...prev, maxTokens: Number(e.target.value) }))}
+                onChange={(e) => {
+                  const newValue = Number(e.target.value);
+                  console.log('maxTokens 改变:', config.maxTokens, '->', newValue);
+                  setConfig(prev => ({ ...prev, maxTokens: newValue }));
+                }}
                 className="range-slider"
               />
             </div>
@@ -126,7 +233,11 @@ export default function AiConfig() {
                 max="1"
                 step="0.1"
                 value={config.temperature}
-                onChange={(e) => setConfig(prev => ({ ...prev, temperature: Number(e.target.value) }))}
+                onChange={(e) => {
+                  const newValue = Number(e.target.value);
+                  console.log('temperature 改变:', config.temperature, '->', newValue);
+                  setConfig(prev => ({ ...prev, temperature: newValue }));
+                }}
                 className="range-slider"
               />
             </div>
@@ -168,9 +279,18 @@ export default function AiConfig() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存配置
+          <button onClick={handleSave} className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存配置
+              </>
+            )}
           </button>
         </div>
       </div>

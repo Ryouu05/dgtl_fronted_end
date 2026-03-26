@@ -1,39 +1,138 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
+import FormSelect from '@/components/FormSelect';
+import { GetBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
 import './Add.scss';
+
+interface BackgroundData {
+  name: string;
+  description: string;
+  type: number;
+  status: number;
+}
 
 export default function BackgroundEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [formData, setFormData] = useState({
-    name: '现代办公室',
-    description: '简洁现代的办公室背景',
-    image: null as File | null
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState<BackgroundData>({
+    name: '',
+    description: '',
+    type: 1,
+    status: 1
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
 
   useEffect(() => {
-    console.log('加载背景 ID:', id);
+    if (id) {
+      loadBackgroundData(id);
+    }
   }, [id]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('更新背景数据:', formData);
-    navigate('/background');
+  const loadBackgroundData = async (bgId: string) => {
+    setLoading(true);
+    try {
+      const res = await GetBackground({ id: bgId }) as any;
+      console.log('背景数据响应:', res);
+
+      if (res?.code === 200 && res?.result) {
+        const data = res.result;
+        setFormData({
+          name: data.name || '',
+          description: data.description || '',
+          type: data.type || 1,
+          status: data.status || 1
+        });
+
+        // 设置当前图片URL
+        const imageUrl = data.previewUrl || data.url || data.imageUrl || '';
+        if (imageUrl) {
+          setCurrentImageUrl(imageUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002'));
+        }
+      }
+    } catch (error) {
+      console.error('加载背景数据失败:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!id) {
+      alert('背景ID不存在');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // 如果上传了新图片，先上传图片
+      let imageUrl = currentImageUrl;
+      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
+        const formDataUpload = new FormData();
+        formDataUpload.append('file', uploadedFiles[0].file);
+        formDataUpload.append('id', id);
+
+        const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
+        console.log('图片上传响应:', uploadRes);
+
+        if (uploadRes?.code === 200 && uploadRes?.result?.url) {
+          imageUrl = uploadRes.result.url;
+        }
+      }
+
+      // 更新背景信息
+      const payload: Record<string, unknown> = {
+        id,
+        name: formData.name,
+        description: formData.description,
+        type: formData.type,
+        status: formData.status
+      };
+
+      if (imageUrl) {
+        payload.url = imageUrl;
+      }
+
+      console.log('更新背景数据:', payload);
+      const res = await UpdateBackground(payload) as any;
+
+      if (res?.code === 200) {
+        alert('保存成功');
+        navigate('/background?t=' + Date.now());
+      } else {
+        alert(res?.message || '保存失败');
+      }
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      alert(error.message || '保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleInputChange = (field: string, value: string | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleFilesChange = (files: FileInfo[]) => {
     setUploadedFiles(files);
-    setFormData(prev => ({
-      ...prev,
-      image: files[0]?.file ?? null
-    }));
   };
+
+  if (loading) {
+    return (
+      <div className="bg-add-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-add-page">
@@ -72,23 +171,63 @@ export default function BackgroundEdit() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">背景图片</label>
+            <label className="form-label">类型</label>
+            <FormSelect
+              value={formData.type.toString()}
+              onChange={(e) => handleInputChange('type', Number(e.target.value))}
+            >
+              <option value="1">图片</option>
+              <option value="2">视频</option>
+            </FormSelect>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">状态</label>
+            <FormSelect
+              value={formData.status.toString()}
+              onChange={(e) => handleInputChange('status', Number(e.target.value))}
+            >
+              <option value="1">启用</option>
+              <option value="2">禁用</option>
+            </FormSelect>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">当前图片</label>
+            {currentImageUrl && (
+              <div className="current-image-preview">
+                <img src={currentImageUrl} alt="当前背景" />
+              </div>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">更换图片</label>
             <FileUpload
               accept="image/*"
               maxFiles={1}
               maxSize={5 * 1024 * 1024}
               files={uploadedFiles}
               onFilesChange={handleFilesChange}
-              uploadText="点击更换背景图片"
+              uploadText="点击或拖拽上传新图片（可选）"
               uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
               icon={<i className="fas fa-image"></i>}
             />
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn-submit">
-              <i className="fas fa-save"></i>
-              保存修改
+            <button type="submit" className="btn-submit" disabled={saving}>
+              {saving ? (
+                <>
+                  <i className="fas fa-spinner fa-spin"></i>
+                  保存中...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-save"></i>
+                  保存修改
+                </>
+              )}
             </button>
             <Link to="/background" className="btn-cancel">
               取消

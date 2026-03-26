@@ -85,11 +85,7 @@ function handleUnauthorized(message = '登录状态失效，请重新登录') {
 
 const service = axios.create({
   baseURL: getApiBaseUrl(),
-  headers: {
-    post: {
-      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-    },
-  },
+  headers: {},
 });
 
 service.interceptors.request.use(
@@ -100,13 +96,28 @@ service.interceptors.request.use(
       config.headers.Authorization = token;
     }
 
+    console.log('[API Request]', config.method?.toUpperCase(), config.url, {
+      data: config.data,
+      params: config.params,
+      baseURL: config.baseURL
+    });
+
     return config;
   },
-  (error) => Promise.reject(error),
+  (error) => {
+    console.error('[API Request Error]', error);
+    return Promise.reject(error);
+  },
 );
 
 service.interceptors.response.use(
   (response) => {
+    console.log('[API Response]', response.config.method?.toUpperCase(), response.config.url, {
+      status: response.status,
+      data: response.data,
+      headers: response.headers
+    });
+
     if (response.config.responseType === 'blob') {
       return response;
     }
@@ -176,10 +187,15 @@ export function get(url, params, responseType) {
  * @param {import('axios').AxiosProgressEventHandler} [onUploadProgress] 上传进度回调
  */
 export function post(url, params, responseType, onUploadProgress) {
+  // 如果是 FormData，让 axios 自动设置 multipart/form-data
+  // 否则设置 application/json
+  const headers = params instanceof FormData ? {} : { 'Content-Type': 'application/json' };
+
   return service
     .post(url, params, {
       responseType,
       onUploadProgress,
+      headers,
     })
     .then((response) => {
       if (responseType === 'blob') {

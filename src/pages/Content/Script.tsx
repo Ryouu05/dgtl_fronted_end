@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { GetCopywritingList, SaveCopywriting, UpdateCopywriting } from '@/api/copywriting';
 import './Script.scss';
 
 interface ScriptData {
@@ -24,6 +25,10 @@ interface ScriptData {
 }
 
 export default function ScriptManagement() {
+  const [loading, setLoading] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
   const [activeTab, setActiveTab] = useState<'voice' | 'avatar'>('voice');
 
   const [scriptData, setScriptData] = useState<ScriptData>({
@@ -53,6 +58,48 @@ export default function ScriptManagement() {
     }
   });
 
+  useEffect(() => {
+    loadScriptData();
+  }, []);
+
+  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const loadScriptData = async () => {
+    try {
+      const res = await GetCopywritingList({ page: 1, pageSize: 100 }) as any;
+      if (res?.code === 200 && res?.result?.records) {
+        const copywritings = res.result.records;
+        const newScriptData = { ...scriptData };
+
+        copywritings.forEach((item: any) => {
+          switch (item.name) {
+            case 'recordScripts':
+              newScriptData.recordScripts = JSON.parse(item.content || '[]');
+              break;
+            case 'auditionScript':
+              newScriptData.auditionScript = item.content || '';
+              break;
+            case 'avatarPrompts':
+              newScriptData.avatarPrompts = JSON.parse(item.content || '{}');
+              break;
+            case 'videoTriggers':
+              newScriptData.videoTriggers = JSON.parse(item.content || '{}');
+              break;
+          }
+        });
+
+        setScriptData(newScriptData);
+      }
+    } catch (error) {
+      console.error('加载文案配置失败:', error);
+    }
+  };
+
   // 处理录制文案更新
   const handleRecordScriptChange = (index: number, value: string) => {
     setScriptData(prev => ({
@@ -78,14 +125,54 @@ export default function ScriptManagement() {
   };
 
   // 保存
-  const handleSave = () => {
-    console.log('保存文案配置:', scriptData);
-    // 这里应该调用实际的API
-    alert('保存成功！');
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      // 保存录制文案
+      await SaveCopywriting({
+        name: 'recordScripts',
+        module: 1,
+        content: JSON.stringify(scriptData.recordScripts),
+        sort: 1
+      });
+
+      // 保存试听文案
+      await SaveCopywriting({
+        name: 'auditionScript',
+        module: 1,
+        content: scriptData.auditionScript,
+        sort: 2
+      });
+
+      // 保存形象生成提示词
+      await SaveCopywriting({
+        name: 'avatarPrompts',
+        module: 2,
+        content: JSON.stringify(scriptData.avatarPrompts),
+        sort: 3
+      });
+
+      // 保存动作视频触发词
+      await SaveCopywriting({
+        name: 'videoTriggers',
+        module: 2,
+        content: JSON.stringify(scriptData.videoTriggers),
+        sort: 4
+      });
+
+      showToastMessage('文案配置保存成功！', 'success');
+    } catch (error: any) {
+      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="script-page">
+      {showToast && (
+        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -345,9 +432,18 @@ export default function ScriptManagement() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存更改
+          <button onClick={handleSave} className="btn-submit" disabled={loading}>
+            {loading ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存更改
+              </>
+            )}
           </button>
         </div>
       </div>

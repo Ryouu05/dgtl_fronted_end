@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { GetDocKnowledgeList } from '@/api/knowledge';
 import './Doc.scss';
 
 interface DocKnowledge {
-  id: number;
+  id: string;
   name: string;
   docCount: number;
   status: 'enabled' | 'disabled';
@@ -15,17 +16,51 @@ export default function DocKnowledge() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteKbId, setDeleteKbId] = useState<number | null>(null);
+  const [deleteKbId, setDeleteKbId] = useState<string | null>(null);
+  const [knowledgeList, setKnowledgeList] = useState<DocKnowledge[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const docKnowledgeList: DocKnowledge[] = [
-    { id: 5, name: '产品介绍知识库', docCount: 8, status: 'enabled', updateTime: '2026-03-15' },
-    { id: 6, name: '公司政策知识库', docCount: 12, status: 'disabled', updateTime: '2026-03-10' },
-    { id: 7, name: '技术文档知识库', docCount: 24, status: 'enabled', updateTime: '2026-03-08' },
-    { id: 8, name: '培训资料知识库', docCount: 16, status: 'enabled', updateTime: '2026-03-05' },
-  ];
+  // 加载文档知识库列表
+  const fetchKnowledgeList = async () => {
+    setLoading(true);
+    try {
+      const res = await GetDocKnowledgeList() as any;
+      console.log('文档知识库列表:', res);
+      
+      if (res?.code === 200 && res?.result?.records) {
+        const list = res.result.records.map((item: any) => ({
+          id: item.id,
+          name: item.name,
+          docCount: item.fileCount || 0,
+          status: item.status === 1 ? 'enabled' : 'disabled',
+          updateTime: item.updateTime || item.createTime || '-'
+        }));
+        setKnowledgeList(list);
+      }
+    } catch (error) {
+      console.error('获取文档知识库列表失败:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchKnowledgeList();
+  }, []);
+
+  // 页面可见性变化时刷新
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchKnowledgeList();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   const getFilteredKnowledge = (): DocKnowledge[] => {
-    return docKnowledgeList.filter(kb => {
+    return knowledgeList.filter(kb => {
       const matchKeyword = !searchKeyword ||
         kb.name.toLowerCase().includes(searchKeyword.toLowerCase());
       const matchStatus = !statusFilter || kb.status === statusFilter;

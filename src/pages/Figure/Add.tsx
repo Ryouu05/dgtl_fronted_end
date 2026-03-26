@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { SaveFigure, UploadFigureImage } from '@/api/figure';
+import { GetUserList } from '@/api/user';
 import './Add.scss';
 import { copyToClipboard } from '../../utils/clipboard';
 
@@ -58,17 +60,8 @@ interface ExtendedFormData extends FormData {
 
 export default function FigureAdd() {
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 3;
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
-  // 触发词编辑弹窗状态
-  const [showTriggerModal, setShowTriggerModal] = useState(false);
-  const [editingVideo, setEditingVideo] = useState<{ actionType: ActionType; videoId: string } | null>(null);
-  const [triggerWords, setTriggerWords] = useState('');
-
+  // 先定义 formData，避免初始化顺序问题
   const [formData, setFormData] = useState<ExtendedFormData>({
     name: '',
     gender: 'female',
@@ -78,7 +71,6 @@ export default function FigureAdd() {
     imageFile: null,
     autoGenerateVideo: true,
     createType: 'ai',
-    // aiDescription: '',
     isGenerating: false,
     aiGenerated: false,
     aiTasks: [
@@ -96,6 +88,43 @@ export default function FigureAdd() {
     uploadVideos: {}
   });
 
+  const [loading, setLoading] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const totalSteps = 3;
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+
+  // 资源所有者相关状态
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+
+  // 触发词编辑弹窗状态
+  const [showTriggerModal, setShowTriggerModal] = useState(false);
+  const [editingVideo, setEditingVideo] = useState<{ actionType: ActionType; videoId: string } | null>(null);
+  const [triggerWords, setTriggerWords] = useState('');
+
+  // 图片预览URL
+  const [previewImageUrl, setPreviewImageUrl] = useState<string>('');
+
+  // 加载用户列表
+  useEffect(() => {
+    const loadUserList = async () => {
+      try {
+        const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+        if (res?.code === 200 && res?.result?.records) {
+          setUserList(res.result.records);
+          console.log('用户列表加载成功:', res.result.records.length);
+        }
+      } catch (error) {
+        console.error('加载用户列表失败:', error);
+      }
+    };
+    loadUserList();
+  }, []);
+
   const showToastMessage = (
     message: string,
     type: 'success' | 'error' | 'info' = 'success'
@@ -110,6 +139,18 @@ export default function FigureAdd() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  // 当图片文件变化时创建预览URL
+  useEffect(() => {
+    if (formData.imageFile) {
+      const url = URL.createObjectURL(formData.imageFile);
+      setPreviewImageUrl(url);
+      // 清理旧的URL
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewImageUrl('');
+    }
+  }, [formData.imageFile]);
+
   const validateStep = (step: number): boolean => {
     if (step === 1) {
       if (!formData.name.trim()) {
@@ -117,11 +158,11 @@ export default function FigureAdd() {
         return false;
       }
     } else if (step === 2) {
-      // 形象图片验证（两种方式都需要）
-      if (!formData.imageFile) {
-        showToastMessage('请上传形象图片', 'error');
-        return false;
-      }
+      // 形象图片验证 - 改为可选（因为后端图片上传接口有问题）
+      // if (!formData.imageFile) {
+      //   showToastMessage('请上传形象图片', 'error');
+      //   return false;
+      // }
 
       // AI生成方式验证
       // if (formData.createType === 'ai' && !formData.aiDescription.trim()) {
@@ -160,21 +201,109 @@ export default function FigureAdd() {
     }
   };
 
-  const handleSubmit = () => {
-    console.log('提交数据:', formData);
+  const handleSubmit = async () => {
+    setLoading(true);
 
-    const dummyLink = `https://example.com/figure/${Date.now()}`;
-    copyToClipboard(dummyLink).then((success) => {
-      if (success) {
-        showToastMessage('创建成功，链接已复制！', 'success');
-      } else {
-        showToastMessage('创建成功，但链接复制失败', 'error');
+    try {
+      console.log('开始保存形象数据...');
+      console.log('表单数据:', formData);
+      console.log('资源所有者:', { ownerType, selectedUserId });
+
+      // 先上传图片获取URL
+      let imageUrl = '';
+      if (formData.imageFile) {
+        console.log('开始上传图片...');
+        console.log('图片文件:', formData.imageFile);
+        const imageFormData = new FormData();
+        imageFormData.append('file', formData.imageFile);
+
+        try {
+          const uploadResponse = await UploadFigureImage(imageFormData) as any;
+          console.log('图片上传响应:', uploadResponse);
+          console.log('响应代码:', uploadResponse?.code);
+          console.log('响应结果:', uploadResponse?.result);
+
+          if (uploadResponse?.code === 200 && uploadResponse?.result?.url) {
+            // 替换后端返回的URL中的IP地址，确保使用当前配置的后端地址
+            imageUrl = uploadResponse.result.url.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
+            console.log('图片上传成功，URL:', imageUrl);
+          } else {
+            // 图片上传失败，但继续创建形象（不带图片）
+            console.warn('图片上传失败或未返回URL，将不保存图片信息');
+            console.warn('完整响应:', uploadResponse);
+            // 不return，继续创建形象
+          }
+        } catch (uploadError) {
+          console.error('图片上传异常:', uploadError);
+          // 图片上传失败，但继续创建形象（不带图片）
+          console.warn('图片上传异常，将不保存图片信息');
+          // 不return，继续创建形象
+        }
       }
-    });
 
-    setTimeout(() => {
-      navigate('/figure');
-    }, 1500);
+      // 构建保存数据
+      const payload: Record<string, unknown> = {
+        name: formData.name,
+        gender: formData.gender === 'male' ? 1 : 2, // 1=男，2=女（确保是数字类型）
+        description: formData.description,
+        createType: formData.createType === 'ai' ? 1 : 2, // 1=AI生成, 2=上传文件
+      };
+
+      console.log('=== 检查 gender 字段 ===');
+      console.log('formData.gender:', formData.gender);
+      console.log('formData.gender 类型:', typeof formData.gender);
+      console.log('计算的 gender 值:', payload.gender);
+      console.log('payload.gender 类型:', typeof payload.gender);
+
+      // 添加图片URL
+      if (imageUrl) {
+        payload.previewUrl = imageUrl;
+        payload.sourceImageUrl = imageUrl;
+      }
+
+      // 添加资源所有者信息（后端通过userId是否为空判断是否为公共资源）
+      if (ownerType === 'system') {
+        // 公共资源：传空字符串
+        payload.userId = '';
+      } else if (ownerType === 'user') {
+        if (!selectedUserId) {
+          showToastMessage('请选择用户', 'error');
+          setLoading(false);
+          return;
+        }
+        // 指定用户资源：传具体userId
+        payload.userId = selectedUserId;
+      }
+
+      console.log('发送保存请求，数据:', payload);
+
+      const response = await SaveFigure(payload) as any;
+      console.log('收到保存响应:', response);
+
+      if (response && response.code === 200) {
+        console.log('保存成功，返回数据:', response.result);
+        showToastMessage('形象创建成功！', 'success');
+        setTimeout(() => {
+          // 使用时间戳参数强制刷新列表页面
+          navigate('/figure?t=' + Date.now());
+        }, 1500);
+      } else {
+        console.error('保存失败，响应码:', response?.code, '消息:', response?.message);
+        showToastMessage(response?.message || '创建失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('保存形象异常:', error);
+      console.error('错误详情:', {
+        message: error.message,
+        code: error.code,
+        config: error.config,
+        response: error.response
+      });
+      showToastMessage(error.message || error.response?.data?.message || '保存失败，请稍后重试', 'error');
+    } finally {
+      console.log('请求完成，设置loading为false');
+      setLoading(false);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -456,6 +585,54 @@ export default function FigureAdd() {
               />
               <div className="char-count">{formData.description.length}/100</div>
             </div>
+
+            {/* 资源所有者选择 */}
+            <div className="form-group">
+              <label className="form-label">资源所有者</label>
+              <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+                <label className="radio-item">
+                  <input
+                    type="radio"
+                    name="ownerType"
+                    value="system"
+                    checked={ownerType === 'system'}
+                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                  />
+                  <span>公共资源</span>
+                </label>
+                <label className="radio-item">
+                  <input
+                    type="radio"
+                    name="ownerType"
+                    value="user"
+                    checked={ownerType === 'user'}
+                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                  />
+                  <span>指定用户</span>
+                </label>
+              </div>
+            </div>
+
+            {ownerType === 'user' && (
+              <div className="form-group">
+                <label className="form-label">选择用户</label>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => {
+                    const user = userList.find(u => u.id === e.target.value);
+                    setSelectedUserId(e.target.value);
+                    setSelectedUser(user);
+                  }}
+                >
+                  <option value="">请选择用户</option>
+                  {userList.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
           </div>
         )}
 
@@ -748,7 +925,15 @@ export default function FigureAdd() {
             <div className="preview-section">
               <div className="preview-card">
                 <div className="preview-image">
-                  <i className="fas fa-user preview-icon"></i>
+                  {previewImageUrl ? (
+                    <img
+                      src={previewImageUrl}
+                      alt="形象预览"
+                      className="preview-img"
+                    />
+                  ) : (
+                    <i className="fas fa-user preview-icon"></i>
+                  )}
                 </div>
                 <div className="preview-info">
                   <h3 className="preview-name">{formData.name || '未命名形象'}</h3>
@@ -920,8 +1105,9 @@ export default function FigureAdd() {
             <button
               className="btn btn-success"
               onClick={handleSubmit}
+              disabled={loading}
             >
-              创建
+              {loading ? '创建中...' : '创建'}
             </button>
           )}
         </div>

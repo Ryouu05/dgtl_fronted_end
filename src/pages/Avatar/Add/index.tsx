@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { SaveDigitalHuman } from '@/api/digitalHuman';
+import { GetUserList } from '@/api/user';
+import { GetFigureList } from '@/api/figure';
+import { GetBackgroundList } from '@/api/background';
+import { GetVoiceList } from '@/api/voice';
 import './Add.scss';
 import { copyToClipboard } from '../../../utils/clipboard';
 
@@ -31,6 +36,77 @@ export default function AvatarAdd() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [userList, setUserList] = useState<any[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [figures, setFigures] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
+  const [voices, setVoices] = useState<any[]>([]);
+
+  useEffect(() => {
+    loadUserList();
+    loadFigures();
+    loadBackgrounds();
+    loadVoices();
+  }, []);
+
+  const loadUserList = async () => {
+    try {
+      console.log('Avatar: 开始加载用户列表...');
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      console.log('Avatar: 用户列表响应:', res);
+      console.log('Avatar: 响应码:', res?.code);
+      console.log('Avatar: 响应结果:', res?.result);
+
+      if (res?.code === 200) {
+        const records = res?.result?.records || res?.result?.list || [];
+        console.log('Avatar: 用户列表数据:', records);
+        console.log('Avatar: 用户数量:', records.length);
+        setUserList(records);
+      } else {
+        console.error('Avatar: 获取用户列表失败，响应码:', res?.code);
+      }
+    } catch (error) {
+      console.error('Avatar: 加载用户列表异常:', error);
+    }
+  };
+
+  const loadFigures = async () => {
+    try {
+      const res = await GetFigureList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setFigures(records);
+      }
+    } catch (error) {
+      console.error('Avatar: 加载形象列表失败:', error);
+    }
+  };
+
+  const loadBackgrounds = async () => {
+    try {
+      const res = await GetBackgroundList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setBackgrounds(records);
+      }
+    } catch (error) {
+      console.error('Avatar: 加载背景列表失败:', error);
+    }
+  };
+
+  const loadVoices = async () => {
+    try {
+      const res = await GetVoiceList({ tab: 'system' }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setVoices(records);
+      }
+    } catch (error) {
+      console.error('Avatar: 加载声音列表失败:', error);
+    }
+  };
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -87,53 +163,72 @@ export default function AvatarAdd() {
     }
   };
 
-  const handleSubmit = () => {
-    // 模拟提交
-    console.log('提交数据:', formData);
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      // 转换数组为JSON字符串
+      const greetings = formData.openingWords.length > 0 ? JSON.stringify(formData.openingWords) : undefined;
+      const waitWords = formData.waitingWords.length > 0 ? JSON.stringify(formData.waitingWords) : undefined;
+      const knowledgeIds = formData.knowledgeBases.length > 0 ? JSON.stringify(formData.knowledgeBases) : undefined;
 
-    // 模拟复制链接到剪贴板
-    const dummyLink = `https://example.com/avatar/${Date.now()}`;
-    copyToClipboard(dummyLink).then((success) => {
-      if (success) {
-        showToastMessage('创建成功，链接已复制！', 'success');
-      } else {
-        showToastMessage('创建成功，但链接复制失败', 'warning');
+      const payload: Record<string, unknown> = {
+        name: formData.name,
+        description: formData.description || undefined,
+        setting: formData.setting || undefined,
+        introduction: formData.intro || undefined,
+        avatarId: formData.figure || undefined,
+        backgroundId: formData.background || undefined,
+        voiceId: formData.voice || undefined,
+        voiceSpeed: formData.voiceSpeed,
+        voicePitch: formData.voicePitch,
+        greetings,
+        waitWords,
+        knowledgeIds,
+      };
+
+      if (ownerType === 'system') {
+        // 公共资源：userId 为空字符串
+        payload.userId = '';
+      } else if (ownerType === 'user') {
+        if (!selectedUserId) {
+          showToastMessage('请选择用户', 'error');
+          setLoading(false);
+          return;
+        }
+        payload.userId = selectedUserId;
       }
-    });
 
-    // 延迟跳转
-    setTimeout(() => {
-      navigate('/avatar');
-    }, 1500);
+      console.log('提交数字人数据:', payload);
+      const res = await SaveDigitalHuman(payload) as any;
+      if (res?.code === 200) {
+        showToastMessage('创建成功', 'success');
+        setTimeout(() => {
+          navigate('/avatar?t=' + Date.now());
+        }, 1500);
+      } else {
+        showToastMessage(res?.message || '创建失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('创建失败:', error);
+      showToastMessage(error.message || '创建失败', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getFigureName = (value: string) => {
-    const figures: Record<string, string> = {
-      '1': '客服小艾',
-      '2': '商务男士',
-      '3': '讲师王老师',
-      '4': '导购小李',
-      '5': '古风孔子'
-    };
-    return figures[value] || '请选择形象';
+    const figure = figures.find(f => f.id === value);
+    return figure?.name || '请选择形象';
   };
 
   const getBackgroundName = (value: string) => {
-    const backgrounds: Record<string, string> = {
-      '1': '纯白背景',
-      '2': '科技蓝背景',
-      '3': '现代办公室'
-    };
-    return backgrounds[value] || '请选择背景';
+    const bg = backgrounds.find(b => b.id === value);
+    return bg?.name || '请选择背景';
   };
 
   const getVoiceName = (value: string) => {
-    const voices: Record<string, string> = {
-      '1': '温柔女声',
-      '2': '磁性男声',
-      '3': '沉稳男声'
-    };
-    return voices[value] || '请选择声音';
+    const voice = voices.find(v => v.id === value);
+    return voice?.name || '请选择声音';
   };
 
   const toggleKnowledgeBase = (kb: string) => {
@@ -266,6 +361,51 @@ export default function AvatarAdd() {
               />
               <div className="char-count">{formData.intro.length}/500</div>
             </div>
+
+            <div className="form-group">
+              <label className="form-label">资源所有者</label>
+              <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
+                <label className="radio-item">
+                  <input
+                    type="radio"
+                    name="ownerType"
+                    value="system"
+                    checked={ownerType === 'system'}
+                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                  />
+                  <span>公共资源</span>
+                </label>
+                <label className="radio-item">
+                  <input
+                    type="radio"
+                    name="ownerType"
+                    value="user"
+                    checked={ownerType === 'user'}
+                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
+                  />
+                  <span>指定用户</span>
+                </label>
+              </div>
+            </div>
+
+            {ownerType === 'user' && (
+              <div className="form-group">
+                <label className="form-label">
+                  用户 <span className="required">*</span>
+                </label>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                >
+                  <option value="">请选择用户</option>
+                  {userList.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
           </div>
         )}
 
@@ -283,11 +423,11 @@ export default function AvatarAdd() {
                 onChange={(e) => updateField('figure', e.target.value)}
               >
                 <option value="">请选择形象</option>
-                <option value="1">客服小艾</option>
-                <option value="2">商务男士</option>
-                <option value="3">讲师王老师</option>
-                <option value="4">导购小李</option>
-                <option value="5">古风孔子</option>
+                {figures.map(figure => (
+                  <option key={figure.id} value={figure.id}>
+                    {figure.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 
@@ -300,9 +440,11 @@ export default function AvatarAdd() {
                 onChange={(e) => updateField('background', e.target.value)}
               >
                 <option value="">请选择背景</option>
-                <option value="1">纯白背景</option>
-                <option value="2">科技蓝背景</option>
-                <option value="3">现代办公室</option>
+                {backgrounds.map(bg => (
+                  <option key={bg.id} value={bg.id}>
+                    {bg.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 
@@ -315,9 +457,11 @@ export default function AvatarAdd() {
                 onChange={(e) => updateField('voice', e.target.value)}
               >
                 <option value="">请选择声音</option>
-                <option value="1">温柔女声</option>
-                <option value="2">磁性男声</option>
-                <option value="3">沉稳男声</option>
+                {voices.map(voice => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.name}
+                  </option>
+                ))}
               </FormSelect>
             </div>
 

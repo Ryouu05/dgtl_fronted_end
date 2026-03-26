@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import { GetVoiceList, RemoveVoice } from '@/api/voice';
 import './Voice.scss';
 
 interface Voice {
-  id: number;
+  id: string;
   name: string;
-  gender: 'male' | 'female';
+  gender: string;
   description: string;
-  status: 'enabled' | 'disabled';
-  isSystem: boolean;
+  status: number; // 1=启用, 2=禁用
+  isSystem?: boolean;
+  createTime?: number;
 }
 
 export default function VoiceList() {
@@ -20,7 +22,9 @@ export default function VoiceList() {
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteVoiceId, setDeleteVoiceId] = useState<number | null>(null);
+  const [deleteVoiceId, setDeleteVoiceId] = useState<string | null>(null);
+  const [voiceData, setVoiceData] = useState<Voice[]>([]);
+  const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -30,29 +34,24 @@ export default function VoiceList() {
     ? { system: '系统声音', mine: '用户声音' }
     : { system: '公共声音', mine: '我的声音' };
 
-  // 模拟数据
-  const systemVoices: Voice[] = [
-    { id: 1, name: '温柔女声', gender: 'female', description: '温柔亲切的女声，适合客服场景', status: 'enabled', isSystem: true },
-    { id: 2, name: '沉稳男声', gender: 'male', description: '沉稳大气的男声，适合商务场景', status: 'enabled', isSystem: true },
-    { id: 3, name: '活泼少女', gender: 'female', description: '活泼可爱的少女音，适合年轻用户', status: 'enabled', isSystem: true },
-    { id: 4, name: '磁性男声', gender: 'male', description: '低沉磁性的男声，适合情感播报', status: 'disabled', isSystem: true },
-    { id: 5, name: '专业播音', gender: 'female', description: '标准播音腔，适合新闻资讯', status: 'enabled', isSystem: true },
-  ];
+  // 加载声音列表
+  useEffect(() => {
+    fetchVoices();
+  }, [currentTab]);
 
-  const myVoices: Voice[] = [
-    { id: 6, name: '自定义声音1', gender: 'female', description: '用户克隆的声音', status: 'enabled', isSystem: false },
-    { id: 7, name: '自定义声音2', gender: 'male', description: '用户克隆的声音', status: 'enabled', isSystem: false },
-  ];
-
-  const getFilteredVoices = (): Voice[] => {
-    const data = currentTab === 'system' ? systemVoices : myVoices;
-    return data.filter(voice => {
-      const matchKeyword = !searchKeyword ||
-        voice.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        voice.description.toLowerCase().includes(searchKeyword.toLowerCase());
-      const matchStatus = !statusFilter || voice.status === statusFilter;
-      return matchKeyword && matchStatus;
-    });
+  const fetchVoices = async () => {
+    setLoading(true);
+    try {
+      const res = await GetVoiceList({ tab: currentTab }) as any;
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        setVoiceData(records);
+      }
+    } catch (error) {
+      console.error('获取声音列表失败:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handlePlay = (voice: Voice) => {
@@ -60,32 +59,38 @@ export default function VoiceList() {
     setShowAudioModal(true);
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteVoiceId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    setShowDeleteModal(false);
-    setDeleteVoiceId(null);
-    // 这里可以添加实际的删除逻辑
+  const confirmDelete = async () => {
+    if (!deleteVoiceId) return;
+    try {
+      await RemoveVoice({ id: deleteVoiceId });
+      setShowDeleteModal(false);
+      setDeleteVoiceId(null);
+      fetchVoices(); // 刷新列表
+    } catch (error) {
+      console.error('删除失败:', error);
+    }
   };
 
   const renderVoiceCard = (voice: Voice) => (
     <div key={voice.id} className="voice-card">
       <div className="voice-icon-wrapper">
-        <div className={`voice-icon ${voice.gender === 'female' ? 'female' : 'male'}`}>
-          <i className={`fas fa-${voice.gender === 'female' ? 'venus' : 'mars'}`}></i>
+        <div className={`voice-icon ${voice.gender === '女' ? 'female' : 'male'}`}>
+          <i className={`fas fa-${voice.gender === '女' ? 'venus' : 'mars'}`}></i>
         </div>
       </div>
       <div className="voice-details">
         <div className="voice-title-row">
           <h3 className="voice-name">{voice.name}</h3>
-          <span className={`voice-status-badge ${voice.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-            {voice.status === 'enabled' ? '已启用' : '已禁用'}
+          <span className={`voice-status-badge ${voice.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+            {voice.status === 1 ? '已启用' : '已禁用'}
           </span>
         </div>
-        <p className="voice-desc">{voice.description}</p>
+        <p className="voice-desc">{voice.description || '暂无描述'}</p>
         <div className="voice-card-actions">
           <button onClick={() => handlePlay(voice)} className="action-btn play-btn">
             <i className="fas fa-play"></i> 试听
@@ -168,14 +173,36 @@ export default function VoiceList() {
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
-          <option value="enabled">已启用</option>
-          <option value="disabled">已禁用</option>
+          <option value="1">已启用</option>
+          <option value="2">已禁用</option>
         </FormSelect>
       </div>
 
       {/* 声音卡片网格 */}
       <div className="voice-grid">
-        {getFilteredVoices().map(renderVoiceCard)}
+        {loading ? (
+          <div className="loading-state">
+            <i className="fas fa-spinner fa-spin"></i> 加载中...
+          </div>
+        ) : voiceData.length > 0 ? (
+          voiceData
+            .filter(voice => {
+              const matchKeyword = !searchKeyword ||
+                voice.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+                (voice.description && voice.description.toLowerCase().includes(searchKeyword.toLowerCase()));
+              const matchStatus = !statusFilter || voice.status.toString() === statusFilter;
+              return matchKeyword && matchStatus;
+            })
+            .map(renderVoiceCard)
+        ) : (
+          <div className="empty-state">
+            <div className="empty-icon">
+              <i className="fas fa-microphone"></i>
+            </div>
+            <p className="empty-text">暂无声音数据</p>
+            <p className="empty-hint">点击右上角"新增声音"按钮创建第一个声音</p>
+          </div>
+        )}
       </div>
 
       {/* 试听弹窗 */}

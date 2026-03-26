@@ -1,17 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
 import './Background.scss';
 
 interface Background {
-  id: number;
+  id: string;
   name: string;
-  type: 'image' | 'video';
+  type: number; // 1=图片, 2=视频
   description: string;
-  preview: string;
-  status: 'enabled' | 'disabled';
-  isSystem: boolean;
+  previewUrl?: string;
+  url?: string;
+  imageUrl?: string;
+  image?: string;
+  fileUrl?: string;
+  status: number; // 1=启用, 2=禁用
+  createTime?: number;
+  userId?: string;
 }
 
 export default function BackgroundList() {
@@ -22,7 +28,9 @@ export default function BackgroundList() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState<Background | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteBgId, setDeleteBgId] = useState<number | null>(null);
+  const [deleteBgId, setDeleteBgId] = useState<string | null>(null);
+  const [bgData, setBgData] = useState<Background[]>([]);
+  const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -32,86 +40,39 @@ export default function BackgroundList() {
     ? { system: '系统背景', mine: '用户背景' }
     : { system: '公共背景', mine: '我的背景' };
 
-  // 模拟数据
-  const systemBackgrounds: Background[] = [
-    {
-      id: 1,
-      name: '现代办公室',
-      type: 'image',
-      description: '简洁现代的办公室背景',
-      preview: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      status: 'enabled',
-      isSystem: true
-    },
-    {
-      id: 2,
-      name: '科技感背景',
-      type: 'image',
-      description: '科技感十足的深色背景',
-      preview: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
-      status: 'enabled',
-      isSystem: true
-    },
-    {
-      id: 3,
-      name: '会议室',
-      type: 'image',
-      description: '专业会议场景背景',
-      preview: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-      status: 'enabled',
-      isSystem: true
-    },
-    {
-      id: 4,
-      name: '自然风光',
-      type: 'image',
-      description: '清新自然的外景背景',
-      preview: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-      status: 'disabled',
-      isSystem: true
-    },
-    {
-      id: 5,
-      name: '动态粒子',
-      type: 'video',
-      description: '动态粒子效果视频背景',
-      preview: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-      status: 'enabled',
-      isSystem: true
-    },
-  ];
+  // 加载背景列表
+  useEffect(() => {
+    fetchBackgrounds();
+  }, [currentTab]);
 
-  const myBackgrounds: Background[] = [
-    {
-      id: 6,
-      name: '自定义背景1',
-      type: 'image',
-      description: '用户上传的背景',
-      preview: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-      status: 'enabled',
-      isSystem: false
-    },
-    {
-      id: 7,
-      name: '自定义背景2',
-      type: 'image',
-      description: '用户上传的背景',
-      preview: 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
-      status: 'enabled',
-      isSystem: false
-    },
-  ];
+  const fetchBackgrounds = async () => {
+    setLoading(true);
+    try {
+      console.log('===== 获取背景列表 ======');
+      console.log('当前标签页:', currentTab);
+      const res = await GetBackgroundList({ tab: currentTab }) as any;
+      console.log('背景列表响应:', res);
 
-  const getFilteredBackgrounds = (): Background[] => {
-    const data = currentTab === 'system' ? systemBackgrounds : myBackgrounds;
-    return data.filter(bg => {
-      const matchKeyword = !searchKeyword ||
-        bg.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        bg.description.toLowerCase().includes(searchKeyword.toLowerCase());
-      const matchType = !typeFilter || bg.type === typeFilter;
-      const matchStatus = !statusFilter || bg.status === statusFilter;
-      return matchKeyword && matchType && matchStatus;
-    });
+      if (res?.code === 200 && res?.result) {
+        const records = res.result.records || res.result.list || [];
+        console.log('背景记录数量:', records.length);
+        records.forEach((item: any, index: number) => {
+          console.log(`背景 ${index}:`, {
+            id: item.id,
+            name: item.name,
+            previewUrl: item.previewUrl,
+            url: item.url,
+            imageUrl: item.imageUrl,
+            userId: item.userId
+          });
+        });
+        setBgData(records);
+      }
+    } catch (error) {
+      console.error('获取背景列表失败:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handlePreview = (bg: Background) => {
@@ -119,49 +80,113 @@ export default function BackgroundList() {
     setShowPreviewModal(true);
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteBgId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    setShowDeleteModal(false);
-    setDeleteBgId(null);
+  const confirmDelete = async () => {
+    if (!deleteBgId) return;
+    try {
+      await RemoveBackground({ id: deleteBgId });
+      setShowDeleteModal(false);
+      setDeleteBgId(null);
+      fetchBackgrounds(); // 刷新列表
+    } catch (error) {
+      console.error('删除失败:', error);
+    }
   };
 
-  const renderBgCard = (bg: Background) => (
-    <div key={bg.id} className="bg-card">
-      <div className="bg-preview" style={{ background: bg.preview }}>
-        {/*<span className={`bg-type-badge ${bg.type === 'video' ? 'type-video' : 'type-image'}`}>*/}
-        {/*  <i className={`fas fa-${bg.type === 'video' ? 'video' : 'image'}`}></i>*/}
-        {/*  {bg.type === 'video' ? '视频' : '图片'}*/}
-        {/*</span>*/}
-      </div>
-      <div className="bg-details">
-        <div className="bg-title-row">
-          <h3 className="bg-name">{bg.name}</h3>
-          <span className={`bg-status-badge ${bg.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-            {bg.status === 'enabled' ? '已启用' : '已禁用'}
-          </span>
+  const handleToggleStatus = async (id: string, currentStatus: number) => {
+    try {
+      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
+      const newStatus = currentStatus === 1 ? 2 : 1;
+      await ToggleBackgroundStatus({ id, status: newStatus });
+      fetchBackgrounds(); // 刷新列表
+    } catch (error) {
+      console.error('切换状态失败:', error);
+    }
+  };
+
+  const getImageUrl = (bg: Background): string | undefined => {
+    // 尝试多种可能的字段名
+    const url = bg.previewUrl || bg.url || bg.imageUrl || bg.image || bg.fileUrl;
+    console.log('获取图片 URL - 背景ID:', bg.id, '名称:', bg.name, 'URL:', url);
+
+    if (!url) {
+      console.warn('背景没有图片 URL:', bg.id, bg.name);
+      return undefined;
+    }
+
+    // 替换 IP 地址
+    const replacedUrl = url.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
+    console.log('替换后的 URL:', replacedUrl);
+    return replacedUrl;
+  };
+
+  const renderBgCard = (bg: Background) => {
+    const imageUrl = getImageUrl(bg);
+    return (
+      <div key={bg.id} className={`bg-card ${bg.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+        <div className="bg-preview" onClick={() => handlePreview(bg)} style={{ cursor: 'pointer' }}>
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={bg.name}
+              className="bg-image"
+              onLoad={() => console.log('背景图片加载成功:', bg.name, imageUrl)}
+              onError={(e) => {
+                console.error('背景图片加载失败:', bg.name, imageUrl);
+                console.error('图片元素:', e.target);
+                (e.target as HTMLImageElement).style.display = 'none';
+                const placeholder = (e.target as HTMLElement).parentElement?.querySelector('.bg-placeholder') as HTMLElement;
+                if (placeholder) placeholder.style.display = 'flex';
+              }}
+            />
+          ) : null}
+          <div className="bg-placeholder" style={{ display: imageUrl ? 'none' : 'flex' }}>
+            <i className="fas fa-image"></i>
+          </div>
+          {bg.type && (
+            <div className={`bg-type-badge ${bg.type === 2 ? 'type-video' : 'type-image'}`}>
+              <i className={`fas fa-${bg.type === 2 ? 'video' : 'image'}`}></i>
+            </div>
+          )}
         </div>
-        <p className="bg-desc">{bg.description}</p>
-        <div className="bg-card-actions">
-          <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn" title="编辑">
-            <i className="fas fa-edit"></i>
-          </Link>
-          {(userRole === 'admin' || !bg.isSystem) && (
+        <div className="bg-details">
+          <div className="bg-title-row">
+            <h3 className="bg-name" title={bg.name}>{bg.name}</h3>
+            <span className={`bg-status-badge ${bg.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+              {bg.status === 1 ? '已启用' : '已禁用'}
+            </span>
+          </div>
+          <p className="bg-desc" title={bg.description || ''}>{bg.description || '暂无描述'}</p>
+          <div className="bg-card-actions">
+            <Link to={`/background/edit/${bg.id}`} className="action-btn btn-secondary" title="编辑">
+              <i className="fas fa-edit"></i>
+              <span>编辑</span>
+            </Link>
+            <button
+              onClick={() => handleToggleStatus(bg.id, bg.status)}
+              className={`action-btn ${bg.status === 1 ? 'btn-warning' : 'btn-success'}`}
+              title={bg.status === 1 ? '禁用' : '启用'}
+            >
+              <i className={`fas fa-${bg.status === 1 ? 'ban' : 'check'}`}></i>
+              <span>{bg.status === 1 ? '禁用' : '启用'}</span>
+            </button>
             <button
               onClick={() => handleDelete(bg.id)}
-              className="action-btn icon-btn delete-btn"
+              className="action-btn delete-btn"
               title="删除"
             >
               <i className="fas fa-trash"></i>
+              <span>删除</span>
             </button>
-          )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="background-page">
@@ -223,8 +248,8 @@ export default function BackgroundList() {
           className="toolbar-filter-select"
         >
           <option value="">全部类型</option>
-          <option value="image">图片</option>
-          <option value="video">视频</option>
+          <option value="1">图片</option>
+          <option value="2">视频</option>
         </FormSelect>
         <FormSelect
           value={statusFilter}
@@ -232,14 +257,37 @@ export default function BackgroundList() {
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
-          <option value="enabled">已启用</option>
-          <option value="disabled">已禁用</option>
+          <option value="1">已启用</option>
+          <option value="2">已禁用</option>
         </FormSelect>
       </div>
 
       {/* 背景卡片网格 */}
       <div className="bg-grid">
-        {getFilteredBackgrounds().map(renderBgCard)}
+        {loading ? (
+          <div className="loading-state">
+            <i className="fas fa-spinner fa-spin"></i> 加载中...
+          </div>
+        ) : bgData.length > 0 ? (
+          bgData
+            .filter(bg => {
+              const matchKeyword = !searchKeyword ||
+                bg.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+                (bg.description && bg.description.toLowerCase().includes(searchKeyword.toLowerCase()));
+              const matchType = !typeFilter || bg.type.toString() === typeFilter;
+              const matchStatus = !statusFilter || bg.status.toString() === statusFilter;
+              return matchKeyword && matchType && matchStatus;
+            })
+            .map(renderBgCard)
+        ) : (
+          <div className="empty-state">
+            <div className="empty-icon">
+              <i className="fas fa-image"></i>
+            </div>
+            <p className="empty-text">暂无背景数据</p>
+            <p className="empty-hint">点击右上角"新增背景"按钮创建第一个背景</p>
+          </div>
+        )}
       </div>
 
       {/* 预览弹窗 */}
@@ -253,13 +301,20 @@ export default function BackgroundList() {
               </button>
             </div>
             <div className="modal-body">
-              <div
-                className="preview-large"
-                style={{ background: selectedBackground.preview }}
-              >
-                <span className={`preview-type-badge ${selectedBackground.type === 'video' ? 'type-video' : 'type-image'}`}>
-                  <i className={`fas fa-${selectedBackground.type === 'video' ? 'video' : 'image'}`}></i>
-                  {selectedBackground.type === 'video' ? '视频' : '图片'}
+              <div className="preview-large">
+                {getImageUrl(selectedBackground) ? (
+                  <img
+                    src={getImageUrl(selectedBackground)}
+                    alt={selectedBackground.name}
+                  />
+                ) : (
+                  <div className="bg-placeholder">
+                    <i className="fas fa-image"></i>
+                  </div>
+                )}
+                <span className={`preview-type-badge ${selectedBackground.type === 2 ? 'type-video' : 'type-image'}`}>
+                  <i className={`fas fa-${selectedBackground.type === 2 ? 'video' : 'image'}`}></i>
+                  {selectedBackground.type === 2 ? '视频' : '图片'}
                 </span>
               </div>
             </div>

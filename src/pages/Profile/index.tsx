@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import './Profile.scss';
+import { UpdatePasswordInLogin } from '../../api/user';
 
 interface UserProfile {
   username: string;
@@ -102,25 +103,41 @@ export default function Profile() {
 
     setLoading(true);
 
-    // 模拟API调用
-    setTimeout(() => {
-      showToastMessage('密码修改成功！请重新登录', 'success');
-      setFormData({
-        ...formData,
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
+    try {
+      // 调用真实API
+      const response = await UpdatePasswordInLogin({
+        password: formData.currentPassword,
+        newPassword: formData.newPassword
       });
-      setLoading(false);
 
-      // 延迟跳转到登录页
-      setTimeout(() => {
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('username');
-        localStorage.removeItem('userRole');
-        navigate('/login');
-      }, 2000);
-    }, 500);
+      if (response.code === 200) {
+        showToastMessage('密码修改成功！请重新登录', 'success');
+        setFormData({
+          ...formData,
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: ''
+        });
+        
+        // 清除登录状态并跳转到登录页
+        setTimeout(() => {
+          localStorage.removeItem('token');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('userInfo');
+          localStorage.removeItem('username');
+          localStorage.removeItem('userRole');
+          localStorage.removeItem('isLoggedIn');
+          navigate('/login');
+        }, 2000);
+      } else {
+        showToastMessage(response.message || '密码修改失败', 'error');
+      }
+    } catch (error: any) {
+      console.error('修改密码失败:', error);
+      showToastMessage(error?.message || '密码修改失败，请检查网络连接', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // 绑定微信

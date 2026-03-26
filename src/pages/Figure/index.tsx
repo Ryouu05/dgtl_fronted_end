@@ -1,25 +1,45 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
 import './Figure.scss';
 
 interface Figure {
-  id: number;
+  id: string;
   name: string;
-  gender: string;
-  description: string;
-  status: 'enabled' | 'disabled';
-  isSystem: boolean;
-  createType: 'ai' | 'upload'; // 创建方式
+  gender?: string;
+  description?: string;
+  status: number; // 1=启用, 2=禁用
+  isSystem?: boolean;
+  createType?: string;
+  createTime?: number;
+  previewUrl?: string;
+  sourceImageUrl?: string;
+}
+
+interface PageResult {
+  records: Figure[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export default function FigureList() {
+  const location = useLocation();
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [deleteFigureId, setDeleteFigureId] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [figureData, setFigureData] = useState<Figure[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [deleteFigureId, setDeleteFigureId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // 防止重复请求的标记
+  const isFetchingRef = useRef(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -29,126 +49,181 @@ export default function FigureList() {
     ? { system: '系统形象', mine: '用户形象' }
     : { system: '公共形象', mine: '我的形象' };
 
-  // 模拟数据
-  const systemFigures: Figure[] = [
-    { id: 1, name: '客服小艾', gender: '女', description: '专业客服形象', status: 'enabled', isSystem: true, createType: 'ai' },
-    { id: 2, name: '商务男士', gender: '男', description: '商务场合专用', status: 'enabled', isSystem: true, createType: 'ai' },
-    { id: 3, name: '讲师王老师', gender: '男', description: '培训讲师形象', status: 'enabled', isSystem: true, createType: 'upload' },
-    { id: 4, name: '导购小李', gender: '女', description: '购物导购形象', status: 'disabled', isSystem: true, createType: 'ai' },
-    { id: 5, name: '古风孔子', gender: '男', description: '古代人物形象', status: 'enabled', isSystem: true, createType: 'upload' },
-  ];
+  const fetchFigures = useCallback(async () => {
+    // 防止并发请求
+    if (isFetchingRef.current) {
+      console.log('⚠️ 请求正在进行中，已跳过');
+      return;
+    }
 
-  const myFigures: Figure[] = [
-    { id: 6, name: '自定义形象1', gender: '女', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'ai' },
-    { id: 7, name: '自定义形象2', gender: '男', description: '用户自定义', status: 'enabled', isSystem: false, createType: 'upload' },
-  ];
+    isFetchingRef.current = true;
+    setLoading(true);
 
-  const getFilteredFigures = (): Figure[] => {
-    const data = currentTab === 'system' ? systemFigures : myFigures;
-    return data.filter(figure => {
-      const matchKeyword = !searchKeyword ||
-        figure.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        figure.description.toLowerCase().includes(searchKeyword.toLowerCase());
-      const matchStatus = !statusFilter || figure.status === statusFilter;
-      return matchKeyword && matchStatus;
-    });
-  };
+    try {
+      const params: Record<string, unknown> = {
+        page: currentPage,
+        pageSize,
+        tab: currentTab  // 传递 tab 参数，让后端根据角色过滤
+      };
+      if (searchKeyword) params.name = searchKeyword;
+      if (statusFilter) params.status = Number(statusFilter);
 
-  const handleDelete = (id: number) => {
+      console.log('===== 请求参数 ======', {
+        tab: currentTab,
+        userRole,
+        currentPage,
+        pageSize,
+        searchKeyword,
+        statusFilter
+      });
+
+      const res = await GetFigureList(params) as { result: PageResult };
+
+      if (res?.result) {
+        const rawList = res.result.records ?? [];
+
+        console.log('===== 后端返回的记录 ======');
+        console.log('记录数量:', rawList.length);
+        rawList.forEach((item: any, index: number) => {
+          console.log(`记录 ${index}:`, {
+            id: item.id,
+            name: item.name,
+            isSystem: item.isSystem,
+            userId: item.userId
+          });
+        });
+
+        const processedList = rawList.map((item: any) => ({
+          id: item.id ?? '',
+          name: item.name ?? '',
+          gender: item.gender ?? '',
+          description: item.description ?? '',
+          status: item.status ?? 1,
+          isSystem: item.isSystem ?? false,
+          createType: item.createType ?? '',
+          createTime: item.createTime ?? Date.now(),
+          previewUrl: item.previewUrl ?? '',
+          sourceImageUrl: item.sourceImageUrl ?? ''
+        }));
+
+        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        const filteredList = processedList.filter((item) => {
+          if (currentTab === 'system') {
+            return item.isSystem === true;
+          } else {
+            return item.isSystem === false;
+          }
+        });
+
+        console.log('===== 筛选后的记录 ======');
+        console.log('筛选前数量:', processedList.length);
+        console.log('筛选后数量:', filteredList.length);
+        console.log('当前tab:', currentTab);
+
+        setFigureData(filteredList);
+        setTotal(filteredList.length);
+      }
+    } catch (error) {
+      console.error('获取形象列表失败:', error);
+    } finally {
+      setLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, [currentPage, pageSize, searchKeyword, statusFilter, currentTab]);
+
+  // 组件挂载或参数变化时加载数据
+  useEffect(() => {
+    fetchFigures();
+  }, [fetchFigures]);
+
+  // 当路由变化时刷新列表（例如从新增/编辑页面返回）
+  useEffect(() => {
+    // 路由变化时强制刷新，跳过初始化检查
+    fetchFigures();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  const handleDelete = (id: string) => {
     setDeleteFigureId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    // 模拟删除操作
+  const confirmDelete = async () => {
+    if (!deleteFigureId) return;
+    try {
+      await RemoveFigure({ id: deleteFigureId });
+      fetchFigures();
+    } catch (error) {
+      console.error('删除失败:', error);
+    }
     setShowDeleteModal(false);
     setDeleteFigureId(null);
-    // 这里可以添加实际的删除逻辑和toast提示
   };
 
-  const renderFigureCard = (figure: Figure) => (
-    <div key={figure.id} className="figure-card">
-      <div className="figure-preview">
-        <i className="fas fa-user figure-icon"></i>
-      </div>
-      <div className="figure-details">
-        <div className="figure-title-row">
-          <h3 className="figure-name">{figure.name}</h3>
-          <span className={`figure-status-badge ${figure.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-            {figure.status === 'enabled' ? '已启用' : '已禁用'}
-          </span>
-        </div>
-        <p className="figure-desc">{figure.gender}性 · {figure.description}</p>
-        <div className="figure-meta-info">
-          <span className={`create-type-badge ${figure.createType === 'ai' ? 'create-ai' : 'create-upload'}`}>
-            <i className={`fas ${figure.createType === 'ai' ? 'fa-robot' : 'fa-upload'}`}></i>
-            {figure.createType === 'ai' ? 'AI生成' : '上传文件'}
-          </span>
-        </div>
-        <div className="figure-card-actions">
-          <Link to={`/figure/edit/${figure.id}`} className="action-btn" title="编辑">
-            <i className="fas fa-edit"></i>
-          </Link>
-          {(userRole === 'admin' || !figure.isSystem) && (
-            <button
-              onClick={() => handleDelete(figure.id)}
-              className="action-btn delete-btn"
-              title="删除"
-            >
-              <i className="fas fa-trash"></i>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const toggleStatus = async (id: string, currentStatus: number) => {
+    try {
+      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
+      const newStatus = currentStatus === 1 ? 2 : 1;
+      await ToggleFigureStatus({ id, status: newStatus });
+
+      // 刷新列表
+      fetchFigures();
+    } catch (error) {
+      console.error('切换状态失败:', error);
+    }
+  };
+
+  const formatTime = (ts: number) => {
+    if (!ts) return '-';
+    return new Date(ts).toLocaleString('zh-CN');
+  };
+
+  const totalPages = Math.ceil(total / pageSize);
 
   return (
     <div className="figure-page">
-      {/* 页面标题 */}
       <div className="page-header">
         <div className="header-title-group">
           <h1 className="page-title">形象管理</h1>
-          <p className="page-subtitle">管理系统和用户创建的数字人形象</p>
+          <p className="page-subtitle">管理数字人的形象资源</p>
         </div>
-        <Link to="/figure/add" className="btn-primary">
-          <i className="fas fa-plus"></i> 新增形象
-        </Link>
+        <div className="header-actions">
+          <Link to="/figure/add" className="btn-primary">
+            <i className="fas fa-plus"></i> 新增形象
+          </Link>
+        </div>
       </div>
 
       {/* 标签页切换 */}
       <div className="tab-container">
         <button
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('system')}
+          onClick={() => { setCurrentTab('system'); setCurrentPage(1); }}
         >
           {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('mine')}
+          onClick={() => { setCurrentTab('mine'); setCurrentPage(1); }}
         >
           {tabLabels.mine}
         </button>
       </div>
 
-      {/* 操作栏 */}
       <div className="toolbar">
         <div className="search-wrapper">
           <input
             type="text"
-            placeholder="搜索形象..."
+            placeholder="搜索形象名称..."
             value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
+            onChange={(e) => { setSearchKeyword(e.target.value); setCurrentPage(1); }}
             className="search-input"
           />
           {searchKeyword && (
             <button
               type="button"
               className="search-clear-btn"
-              onClick={() => setSearchKeyword('')}
-              aria-label="清空搜索"
-              title="清空"
+              onClick={() => { setSearchKeyword(''); setCurrentPage(1); }}
             >
               <i className="fas fa-times"></i>
             </button>
@@ -159,21 +234,121 @@ export default function FigureList() {
         </div>
         <FormSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
-          <option value="enabled">已启用</option>
-          <option value="disabled">已禁用</option>
+          <option value="1">已启用</option>
+          <option value="2">已禁用</option>
         </FormSelect>
       </div>
 
-      {/* 形象卡片网格 */}
-      <div className="card-grid">
-        {getFilteredFigures().map(renderFigureCard)}
+      <div className="figure-container">
+        {loading ? (
+          <div className="loading-state">
+            <i className="fas fa-spinner fa-spin"></i> 加载中...
+          </div>
+        ) : figureData.length > 0 ? (
+          <div className="card-grid">
+            {figureData.map(figure => (
+              <div className={`figure-card ${figure.status === 1 ? 'status-enabled' : 'status-disabled'}`} key={figure.id}>
+                {/* 形象预览区域 */}
+                <div className="figure-preview">
+                  {figure.previewUrl ? (
+                    <img
+                      src={figure.previewUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002')}
+                      alt={figure.name}
+                      className="figure-image"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                        const icon = (e.target as HTMLElement).nextElementSibling as HTMLElement;
+                        if (icon) icon.style.display = 'block';
+                      }}
+                    />
+                  ) : null}
+                  <div className="figure-icon" style={{ display: figure.previewUrl ? 'none' : 'flex' }}>
+                    <i className="fas fa-user-circle"></i>
+                  </div>
+                  {figure.gender && (
+                    <div className="figure-gender-badge">
+                      <i className={`fas fa-${figure.gender === '男' ? 'mars' : 'venus'}`}></i>
+                    </div>
+                  )}
+                </div>
+
+                {/* 形象详情 */}
+                <div className="figure-details">
+                  <div className="figure-title-row">
+                    <h3 className="figure-name" title={figure.name}>{figure.name}</h3>
+                    <span className={`figure-status-badge ${figure.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+                      {figure.status === 1 ? '已启用' : '已禁用'}
+                    </span>
+                  </div>
+                  
+                  <p className="figure-desc" title={figure.description || ''}>
+                    {figure.description || '暂无描述'}
+                  </p>
+
+                  {/* 形象元数据 */}
+                  <div className="figure-meta">
+                    {figure.gender && (
+                      <div className="meta-item">
+                        <i className="fas fa-user-tag"></i>
+                        <span>{figure.gender}</span>
+                      </div>
+                    )}
+                    {figure.createType && (
+                      <div className="meta-item">
+                        <i className="fas fa-plus-circle"></i>
+                        <span>{figure.createType}</span>
+                      </div>
+                    )}
+                    <div className="meta-item">
+                      <i className="fas fa-calendar-alt"></i>
+                      <span>{formatTime(figure.createTime || 0)}</span>
+                    </div>
+                  </div>
+
+                  {/* 操作按钮 */}
+                  <div className="figure-card-actions">
+                    <Link to={`/figure/edit/${figure.id}`} className="action-btn btn-secondary" title="编辑">
+                      <i className="fas fa-edit"></i>
+                      <span>编辑</span>
+                    </Link>
+                    <button
+                      onClick={() => toggleStatus(figure.id, figure.status)}
+                      className={`action-btn ${figure.status === 1 ? 'btn-warning' : 'btn-success'}`}
+                      title={figure.status === 1 ? '禁用' : '启用'}
+                    >
+                      <i className={`fas fa-${figure.status === 1 ? 'ban' : 'check'}`}></i>
+                      <span>{figure.status === 1 ? '禁用' : '启用'}</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(figure.id)}
+                      className="action-btn delete-btn"
+                      title="删除"
+                    >
+                      <i className="fas fa-trash"></i>
+                      <span>删除</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <div className="empty-icon">
+              <i className="fas fa-user-circle"></i>
+            </div>
+            <p className="empty-text">暂无形象数据</p>
+            <p className="empty-hint">点击右上角"新增形象"按钮创建第一个形象</p>
+          </div>
+        )}
+
+
       </div>
 
-      {/* 删除确认弹窗 */}
       <Confirm
         open={showDeleteModal}
         title="确认删除"
@@ -181,10 +356,7 @@ export default function FigureList() {
         cancelText="取消"
         confirmText="确认删除"
         variant="danger"
-        onCancel={() => {
-          setShowDeleteModal(false);
-          setDeleteFigureId(null);
-        }}
+        onCancel={() => { setShowDeleteModal(false); setDeleteFigureId(null); }}
         onConfirm={confirmDelete}
       />
     </div>

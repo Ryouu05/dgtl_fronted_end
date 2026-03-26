@@ -1,18 +1,25 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import { GetUserList, ToggleUserStatus, RemoveUser } from '@/api/user';
 import './User.scss';
 
 interface User {
-  id: number;
-  username: string;
-  realName: string;
+  id: string;
+  name: string;
+  code: string;
   phone: string;
-  role: 'admin' | 'user';
-  status: 'enabled' | 'disabled';
-  avatarCount: number;
-  createTime: string;
+  role: number;  // 0=管理员, 1=普通用户（后端实际定义）
+  status: number; // 1=启用, 2=禁用
+  createTime: number; // 毫秒时间戳
+}
+
+interface PageResult {
+  records: User[];  // 后端实际使用 records 字段
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export default function UserManagement() {
@@ -20,94 +27,113 @@ export default function UserManagement() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [userData, setUserData] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteUserId, setDeleteUserId] = useState<number | null>(null);
-  const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
+  const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
 
-  // 模拟数据
-  const userData: User[] = [
-    { id: 1, username: 'admin', realName: '系统管理员', phone: '13800138000', role: 'admin', status: 'enabled', avatarCount: 5, createTime: '2024-01-01 10:00:00' },
-    { id: 2, username: 'user001', realName: '张三', phone: '13900139001', role: 'user', status: 'enabled', avatarCount: 3, createTime: '2024-02-15 14:30:00' },
-    { id: 3, username: 'user002', realName: '李四', phone: '13900139002', role: 'user', status: 'enabled', avatarCount: 2, createTime: '2024-03-20 09:15:00' },
-    { id: 4, username: 'user003', realName: '王五', phone: '13900139003', role: 'user', status: 'disabled', avatarCount: 1, createTime: '2024-04-10 16:45:00' },
-    { id: 5, username: 'user004', realName: '赵六', phone: '13900139004', role: 'user', status: 'enabled', avatarCount: 4, createTime: '2024-05-05 11:20:00' }
-  ];
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params: Record<string, unknown> = { page: currentPage, pageSize };
+      if (searchKeyword) params.name = searchKeyword;
+      if (statusFilter) params.status = Number(statusFilter);
+      if (roleFilter) params.role = Number(roleFilter);
+      const res = await GetUserList(params) as { result: PageResult };
+      if (res?.result) {
+        // 后端返回的是 records 字段
+        const rawList = res.result.records ?? res.result.content ?? res.result.list ?? [];
 
-  const pageSize = 10;
-  const getFilteredUsers = (): User[] => {
-    return userData.filter(user => {
-      const matchKeyword = !searchKeyword ||
-        user.username.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        user.realName.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-        user.phone.includes(searchKeyword);
-      const matchStatus = !statusFilter || user.status === statusFilter;
-      const matchRole = !roleFilter || user.role === roleFilter;
-      return matchKeyword && matchStatus && matchRole;
-    });
-  };
+        // 处理后端返回的指针类型数据
+        const processedList = rawList.map((user: any) => ({
+          id: user.id ?? '',
+          name: user.name ?? '',
+          code: user.code ?? '',
+          phone: user.phone ?? '',
+          role: user.role ?? 1, // 默认普通用户
+          status: user.status ?? 1, // 默认启用
+          createTime: user.createTime ?? Date.now()
+        }));
 
-  const filteredData = getFilteredUsers();
-  const totalPages = Math.ceil(filteredData.length / pageSize);
-  const start = (currentPage - 1) * pageSize;
-  const end = start + pageSize;
-  const pageData = filteredData.slice(start, end);
+        setUserData(processedList);
+        setTotal(res.result.total ?? 0);
+        console.log('用户列表数据:', { raw: res.result, processed: processedList });
+      }
+    } catch (error) {
+      console.error('获取用户列表失败:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, pageSize, searchKeyword, statusFilter, roleFilter]);
 
-  const handleDelete = (id: number) => {
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const totalPages = Math.ceil(total / pageSize);
+
+  const handleDelete = (id: string) => {
     setDeleteUserId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
+    if (!deleteUserId) return;
+    try {
+      await RemoveUser({ id: deleteUserId });
+      fetchUsers();
+    } catch { /* ignore */ }
     setShowDeleteModal(false);
     setDeleteUserId(null);
   };
 
-  const toggleStatus = (id: number) => {
-    const user = userData.find(u => u.id === id);
-    if (user) {
-      user.status = user.status === 'enabled' ? 'disabled' : 'enabled';
-    }
+  const toggleStatus = async (id: string, currentStatus: number) => {
+    try {
+      await ToggleUserStatus({ id, status: currentStatus === 1 ? 2 : 1 } as never);
+      fetchUsers();
+    } catch { /* ignore */ }
   };
 
-  const resetPassword = (id: number) => {
-    console.log('重置用户密码:', id);
-  };
-
-  // 全选/取消全选
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedUserIds(pageData.map(user => user.id));
+      setSelectedUserIds(userData.map(user => user.id));
     } else {
       setSelectedUserIds([]);
     }
   };
 
-  // 单个选择
-  const handleSelectOne = (id: number, checked: boolean) => {
+  const handleSelectOne = (id: string, checked: boolean) => {
     if (checked) {
       setSelectedUserIds(prev => [...prev, id]);
     } else {
-      setSelectedUserIds(prev => prev.filter(userId => userId !== id));
+      setSelectedUserIds(prev => prev.filter(uid => uid !== id));
     }
   };
 
-  // 判断是否全选
-  const isAllSelected = pageData.length > 0 && selectedUserIds.length === pageData.length;
+  const isAllSelected = userData.length > 0 && selectedUserIds.length === userData.length;
+  const isPartiallySelected = selectedUserIds.length > 0 && selectedUserIds.length < userData.length;
 
-  // 判断是否部分选中
-  const isPartiallySelected = selectedUserIds.length > 0 && selectedUserIds.length < pageData.length;
-
-  // 批量删除
   const handleBatchDelete = () => {
     if (selectedUserIds.length === 0) return;
     setShowBatchDeleteModal(true);
   };
 
-  const confirmBatchDelete = () => {
-    console.log('批量删除用户:', selectedUserIds);
+  const confirmBatchDelete = async () => {
+    for (const id of selectedUserIds) {
+      try { await RemoveUser({ id }); } catch { /* ignore */ }
+    }
     setSelectedUserIds([]);
     setShowBatchDeleteModal(false);
+    fetchUsers();
+  };
+
+  const formatTime = (ts: number) => {
+    if (!ts) return '-';
+    return new Date(ts).toLocaleString('zh-CN');
   };
 
   return (
@@ -150,10 +176,7 @@ export default function UserManagement() {
             <button
               type="button"
               className="search-clear-btn"
-              onClick={() => {
-                setSearchKeyword('');
-                setCurrentPage(1);
-              }}
+              onClick={() => { setSearchKeyword(''); setCurrentPage(1); }}
               aria-label="清空搜索"
               title="清空"
             >
@@ -166,32 +189,31 @@ export default function UserManagement() {
         </div>
         <FormSelect
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setCurrentPage(1);
-          }}
+          onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
-          <option value="enabled">已启用</option>
-          <option value="disabled">已禁用</option>
+          <option value="1">已启用</option>
+          <option value="2">已禁用</option>
         </FormSelect>
         <FormSelect
           value={roleFilter}
-          onChange={(e) => {
-            setRoleFilter(e.target.value);
-            setCurrentPage(1);
-          }}
+          onChange={(e) => { setRoleFilter(e.target.value); setCurrentPage(1); }}
           className="toolbar-filter-select"
         >
           <option value="">全部角色</option>
-          <option value="admin">管理员</option>
-          <option value="user">普通用户</option>
+          <option value="0">管理员</option>
+          <option value="1">普通用户</option>
         </FormSelect>
       </div>
 
       {/* 用户列表 */}
       <div className="table-container">
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(255,255,255,0.4)' }}>
+            <i className="fas fa-spinner fa-spin"></i> 加载中...
+          </div>
+        ) : (
         <table className="user-table">
           <thead>
             <tr>
@@ -200,24 +222,18 @@ export default function UserManagement() {
                   type="checkbox"
                   className="checkbox"
                   checked={isAllSelected}
-                  ref={input => {
-                    if (input) {
-                      input.indeterminate = isPartiallySelected;
-                    }
-                  }}
+                  ref={input => { if (input) input.indeterminate = isPartiallySelected; }}
                   onChange={(e) => handleSelectAll(e.target.checked)}
                 />
               </th>
               <th>用户信息</th>
-              {/*<th>角色</th>*/}
               <th>状态</th>
-              <th>数字人数量</th>
               <th>创建时间</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            {pageData.map(user => (
+            {userData.map(user => (
               <tr key={user.id}>
                 <td>
                   <input
@@ -231,46 +247,33 @@ export default function UserManagement() {
                   <div className="user-cell">
                     <div className="user-avatar">
                       <img
-                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`}
+                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.code}`}
                         alt="avatar"
                       />
                     </div>
                     <div className="user-info">
-                      <div className="user-name">{user.realName}</div>
-                      <div className="user-username">{user.username}</div>
+                      <div className="user-name">{user.name}</div>
+                      <div className="user-username">{user.code}</div>
                     </div>
                   </div>
                 </td>
-                {/*<td>*/}
-                {/*  <span className={`role-badge ${user.role === 'admin' ? 'role-admin' : 'role-user'}`}>*/}
-                {/*    {user.role === 'admin' ? '管理员' : '普通用户'}*/}
-                {/*  </span>*/}
-                {/*</td>*/}
                 <td>
-                  <span className={`status-badge ${user.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-                    {user.status === 'enabled' ? '已启用' : '已禁用'}
+                  <span className={`status-badge ${user.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+                    {user.status === 1 ? '已启用' : '已禁用'}
                   </span>
                 </td>
-                <td>{user.avatarCount} 个</td>
-                <td className="table-text-secondary">{user.createTime}</td>
+                <td className="table-text-secondary">{formatTime(user.createTime)}</td>
                 <td>
                   <div className="action-group">
                     <Link to={`/user/edit/${user.id}`} className="action-btn" title="编辑">
                       <i className="fas fa-edit"></i>
                     </Link>
                     <button
-                      onClick={() => resetPassword(user.id)}
-                      className="action-btn"
-                      title="重置密码"
+                      onClick={() => toggleStatus(user.id, user.status)}
+                      className={`action-btn ${user.status === 1 ? 'btn-warning' : 'btn-success'}`}
+                      title={user.status === 1 ? '禁用' : '启用'}
                     >
-                      <i className="fas fa-key"></i>
-                    </button>
-                    <button
-                      onClick={() => toggleStatus(user.id)}
-                      className={`action-btn ${user.status === 'enabled' ? 'btn-warning' : 'btn-success'}`}
-                      title={user.status === 'enabled' ? '禁用' : '启用'}
-                    >
-                      <i className={`fas fa-${user.status === 'enabled' ? 'ban' : 'check'}`}></i>
+                      <i className={`fas fa-${user.status === 1 ? 'ban' : 'check'}`}></i>
                     </button>
                     <button
                       onClick={() => handleDelete(user.id)}
@@ -285,11 +288,12 @@ export default function UserManagement() {
             ))}
           </tbody>
         </table>
+        )}
 
         {/* 分页 */}
         <div className="pagination">
           <div className="pagination-info">
-            共 <span className="count-number">{filteredData.length}</span> 条记录
+            共 <span className="count-number">{total}</span> 条记录
           </div>
           <div className="pagination-controls">
             <button
@@ -311,7 +315,6 @@ export default function UserManagement() {
         </div>
       </div>
 
-      {/* 删除确认弹窗 */}
       <Confirm
         open={showDeleteModal}
         title="确认删除"
@@ -319,14 +322,9 @@ export default function UserManagement() {
         cancelText="取消"
         confirmText="确认删除"
         variant="danger"
-        onCancel={() => {
-          setShowDeleteModal(false);
-          setDeleteUserId(null);
-        }}
+        onCancel={() => { setShowDeleteModal(false); setDeleteUserId(null); }}
         onConfirm={confirmDelete}
       />
-
-      {/* 批量删除确认弹窗 */}
       <Confirm
         open={showBatchDeleteModal}
         title="批量删除确认"
