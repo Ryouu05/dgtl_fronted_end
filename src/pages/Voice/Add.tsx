@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import { SaveVoice, VoiceToText, SynthesizeSpeech } from '@/api/voice';
