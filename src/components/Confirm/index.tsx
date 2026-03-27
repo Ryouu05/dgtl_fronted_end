@@ -11,6 +11,8 @@ export interface ConfirmProps {
   title: string;
   /** 弹窗描述 */
   description?: string;
+  /** 自定义内容（React节点） */
+  content?: React.ReactNode;
   /** 确认按钮文案 */
   confirmText?: string;
   /** 取消按钮文案 */
@@ -30,6 +32,7 @@ export default function Confirm({
   open,
   title,
   description,
+  content,
   confirmText = '确认',
   cancelText = '取消',
   variant = 'primary',
@@ -57,6 +60,8 @@ export default function Confirm({
         </div>
 
         {description && <p className="confirm-modal__text">{description}</p>}
+
+        {content && <div className="confirm-modal__content">{content}</div>}
 
         <div className="confirm-modal__actions">
           <button

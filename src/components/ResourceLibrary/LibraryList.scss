@@ -1,0 +1,299 @@
+/**
+ * 资源库列表组件样式
+ * 参考 src/pages/User/User.scss 的表格样式
+ */
+
+.library-list-page {
+  padding: 20px;
+
+  .preview-cell {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.3);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.3);
+      }
+    }
+  }
+
+  .name-cell {
+    .library-name {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
+    }
+
+    .library-description {
+      font-size: 12px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.5);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
+    }
+  }
+
+  .file-count {
+    font-size: 14px;
+    font-weight: 500;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+    }
+  }
+
+  .system-badge,
+  .user-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .system-badge {
+    background: rgba(34, 197, 94, 0.15);
+    color: #22c55e;
+  }
+
+  .user-badge {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+  }
+
+  .library-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead {
+      tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+        // 亮色模式
+        [data-theme="light"] & {
+          border-bottom-color: rgba(0, 0, 0, 0.1);
+        }
+
+        th {
+          padding: 16px;
+          text-align: left;
+          font-size: 13px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+
+          // 暗色模式
+          [data-theme="dark"] & {
+            color: rgba(255, 255, 255, 0.6);
+          }
+
+          // 亮色模式
+          [data-theme="light"] & {
+            color: rgba(0, 0, 0, 0.6);
+          }
+        }
+      }
+    }
+
+    tbody {
+      tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        transition: background-color 0.2s ease;
+
+        // 亮色模式
+        [data-theme="light"] & {
+          border-bottom-color: rgba(0, 0, 0, 0.05);
+        }
+
+        &:hover {
+          // 暗色模式
+          [data-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.03);
+          }
+
+          // 亮色模式
+          [data-theme="light"] & {
+            background: rgba(0, 0, 0, 0.03);
+          }
+        }
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        td {
+          padding: 16px;
+          vertical-align: middle;
+        }
+      }
+    }
+  }
+
+  .action-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .table-container {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+    // 亮色模式
+    [data-theme="light"] & {
+      border-top-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .pagination-info {
+      font-size: 14px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+
+      .count-number {
+        font-weight: 600;
+        color: #605DFF;
+      }
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+
+      .page-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.8);
+
+          &:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+          }
+
+          &:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+          }
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.8);
+          border-color: rgba(0, 0, 0, 0.1);
+
+          &:hover:not(:disabled) {
+            background: rgba(0, 0, 0, 0.05);
+            border-color: rgba(0, 0, 0, 0.2);
+          }
+
+          &:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+          }
+        }
+      }
+
+      .page-info {
+        font-size: 14px;
+        font-weight: 500;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.8);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.8);
+        }
+      }
+    }
+  }
+
+  // 禁用状态的操作按钮
+  .action-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+}

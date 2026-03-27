@@ -37,6 +37,12 @@ import UserAdd from '@/pages/User/Add';
 import UserEdit from '@/pages/User/Edit';
 import Profile from '@/pages/Profile';
 import MessageCenter from '@/pages/Message';
+import VideoLibraryList from '@/pages/VideoLibrary';
+import VideoLibraryEdit from '@/pages/VideoLibrary/Edit';
+import VideoLibraryManage from '@/pages/VideoLibrary/Manage';
+import DocLibraryList from '@/pages/DocLibrary';
+import DocLibraryEdit from '@/pages/DocLibrary/Edit';
+import DocLibraryManage from '@/pages/DocLibrary/Manage';
 
 const router = createHashRouter([
   {
@@ -308,6 +314,137 @@ const router = createHashRouter([
         element: (
           <MainLayout>
             <MessageCenter />
+          </MainLayout>
+        )
+      },
+      // ==================== 视频资源库 ====================
+      {
+        path: 'video-library',
+        element: (
+          <MainLayout>
+            <VideoLibraryList />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'video-library/add',
+        element: (
+          <MainLayout>
+            <VideoLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'video-library/edit/:id',
+        element: (
+          <MainLayout>
+            <VideoLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'video-library/manage/:id',
+        element: (
+          <MainLayout>
+            <VideoLibraryManage />
+          </MainLayout>
+        )
+      },
+      // ==================== 文档资源库 ====================
+      {
+        path: 'doc-library',
+        element: (
+          <MainLayout>
+            <DocLibraryList />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'doc-library/add',
+        element: (
+          <MainLayout>
+            <DocLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'doc-library/edit/:id',
+        element: (
+          <MainLayout>
+            <DocLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'doc-library/manage/:id',
+        element: (
+          <MainLayout>
+            <DocLibraryManage />
+          </MainLayout>
+        )
+      },
+      // ==================== 用户端路由（可选） ====================
+      {
+        path: 'user/video-library',
+        element: (
+          <MainLayout>
+            <VideoLibraryList />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/video-library/add',
+        element: (
+          <MainLayout>
+            <VideoLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/video-library/edit/:id',
+        element: (
+          <MainLayout>
+            <VideoLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/video-library/manage/:id',
+        element: (
+          <MainLayout>
+            <VideoLibraryManage />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/doc-library',
+        element: (
+          <MainLayout>
+            <DocLibraryList />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/doc-library/add',
+        element: (
+          <MainLayout>
+            <DocLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/doc-library/edit/:id',
+        element: (
+          <MainLayout>
+            <DocLibraryEdit />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'user/doc-library/manage/:id',
+        element: (
+          <MainLayout>
+            <DocLibraryManage />
           </MainLayout>
         )
       }

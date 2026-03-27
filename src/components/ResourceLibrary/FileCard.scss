@@ -1,0 +1,253 @@
+/**
+ * 文件卡片组件样式
+ */
+
+.file-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  cursor: grab;
+
+  // 亮色模式
+  [data-theme="light"] & {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      border-color: rgba(0, 0, 0, 0.15);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .file-actions {
+      opacity: 1;
+    }
+  }
+
+  &.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+  }
+
+  .file-preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.2);
+
+    .preview-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.2);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.2);
+      }
+    }
+
+    .status-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+
+      .status-text {
+        padding: 8px 16px;
+        background: rgba(239, 68, 68, 0.9);
+        color: white;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .file-info {
+    padding: 16px;
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 8px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.5);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
+
+      .separator {
+        color: rgba(255, 255, 255, 0.2);
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.2);
+        }
+      }
+    }
+
+    .file-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.4);
+      }
+
+      .tag-item {
+        padding: 2px 8px;
+        background: rgba(96, 93, 255, 0.15);
+        color: #605DFF;
+        border-radius: 4px;
+        font-size: 11px;
+      }
+    }
+  }
+
+  .file-actions {
+    display: flex;
+    gap: 4px;
+    padding: 8px 16px 16px;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+
+    .action-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.6);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          color: rgba(255, 255, 255, 0.9);
+        }
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.1);
+          color: rgba(0, 0, 0, 0.9);
+        }
+      }
+
+      &.config-btn:hover {
+        color: #605DFF;
+        background: rgba(96, 93, 255, 0.15);
+      }
+
+      &.preview-btn:hover {
+        color: #ec4899;
+        background: rgba(236, 72, 153, 0.15);
+      }
+
+      &.download-btn:hover {
+        color: #22c55e;
+        background: rgba(34, 197, 94, 0.15);
+      }
+
+      &.toggle-btn.toggle-enabled:hover {
+        color: #22c55e !important;
+        background: rgba(34, 197, 94, 0.15) !important;
+      }
+
+      &.toggle-btn.toggle-disabled:hover {
+        color: #ef4444 !important;
+        background: rgba(239, 68, 68, 0.15) !important;
+      }
+
+      &.delete-btn:hover {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.15);
+      }
+    }
+  }
+}
+
+// 移动端优化
+@media (max-width: 768px) {
+  .file-card {
+    // 移动端也保持按钮显示
+  }
+}

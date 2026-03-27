@@ -1,0 +1,114 @@
+/**
+ * 驱动方式选择组件样式
+ */
+
+.drive-mode-select {
+  .mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mode-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.8);
+
+      &:hover:not(:disabled) {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      &.active {
+        border-color: #605DFF;
+        background: rgba(96, 93, 255, 0.1);
+        color: #605DFF;
+
+        i {
+          color: #605DFF;
+        }
+      }
+
+      i {
+        font-size: 24px;
+        color: rgba(255, 255, 255, 0.5);
+      }
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+      border-color: rgba(0, 0, 0, 0.1);
+
+      &:hover:not(:disabled) {
+        border-color: rgba(0, 0, 0, 0.2);
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      &.active {
+        border-color: #605DFF;
+        background: rgba(96, 93, 255, 0.1);
+        color: #605DFF;
+
+        i {
+          color: #605DFF;
+        }
+      }
+
+      i {
+        font-size: 24px;
+        color: rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    .option-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+
+      .option-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .option-desc {
+        font-size: 12px;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.5);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.5);
+        }
+      }
+    }
+  }
+}

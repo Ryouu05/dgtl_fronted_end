@@ -30,6 +30,8 @@ export default function Sidebar() {
         { path: '/voice', icon: 'fa-microphone', label: '声音管理' },
         { path: '/background', icon: 'fa-photo-video', label: '背景管理' },
         { path: '/knowledge', icon: 'fa-book', label: '知识库管理' },
+        { path: '/video-library', icon: 'fa-video', label: '视频资源库' },
+        { path: '/doc-library', icon: 'fa-file-pdf', label: '文档资源库' },
       ]
     },
     {

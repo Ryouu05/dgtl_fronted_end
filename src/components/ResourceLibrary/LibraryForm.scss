@@ -1,0 +1,210 @@
+/**
+ * 资源库表单组件样式
+ * 参考 src/pages/Voice/Add.scss 的表单样式
+ */
+
+.library-form-page {
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+
+  .form-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: none;
+      cursor: pointer;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.7);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.08);
+          border-color: rgba(255, 255, 255, 0.2);
+          color: rgba(255, 255, 255, 0.9);
+        }
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        color: rgba(0, 0, 0, 0.7);
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.06);
+          border-color: rgba(0, 0, 0, 0.2);
+          color: rgba(0, 0, 0, 0.9);
+        }
+      }
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: oklch(var(--bc));
+      margin: 0;
+    }
+  }
+
+  .library-form {
+    .form-section {
+      margin-bottom: 32px;
+
+      .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        color: oklch(var(--bc));
+      }
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+
+      .char-count {
+        margin-top: 8px;
+        font-size: 12px;
+        text-align: right;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.4);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.4);
+        }
+      }
+
+      .readonly-value {
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          background: rgba(255, 255, 255, 0.05);
+          color: rgba(255, 255, 255, 0.7);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.05);
+          color: rgba(0, 0, 0, 0.7);
+        }
+      }
+
+      .system-badge,
+      .user-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .system-badge {
+        background: rgba(34, 197, 94, 0.15);
+        color: #22c55e;
+      }
+
+      .user-badge {
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+      }
+    }
+
+    .radio-group {
+      .radio-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 14px;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.8);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.8);
+        }
+
+        input[type="radio"] {
+          width: 18px;
+          height: 18px;
+          cursor: pointer;
+          accent-color: #605DFF;
+        }
+      }
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 16px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+      // 亮色模式
+      [data-theme="light"] & {
+        border-top-color: rgba(0, 0, 0, 0.1);
+      }
+    }
+
+    .btn-cancel {
+      flex: 1;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      border: none;
+      transition: all 0.2s ease;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: rgba(255, 255, 255, 0.8);
+        background: transparent;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.05);
+          border-color: rgba(255, 255, 255, 0.3);
+        }
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        color: rgba(0, 0, 0, 0.8);
+        background: transparent;
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.03);
+          border-color: rgba(0, 0, 0, 0.3);
+        }
+      }
+    }
+  }
+}

@@ -51,6 +51,15 @@
 
   }
 
+  .confirm-modal__content {
+    margin: 0 0 24px;
+
+    // 重命名输入框包装器样式
+    .rename-input-wrapper {
+      margin: 16px 0;
+    }
+  }
+
   .confirm-modal__actions {
     display: flex;
     justify-content: flex-end;

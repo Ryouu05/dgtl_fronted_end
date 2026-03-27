@@ -1,0 +1,97 @@
+/**
+ * 触发词输入组件样式
+ */
+
+.trigger-word-input {
+  .tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    min-height: 44px;
+
+    // 亮色模式
+    [data-theme="light"] & {
+      border-color: rgba(0, 0, 0, 0.1);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    &:focus-within {
+      border-color: #605DFF;
+      box-shadow: 0 0 0 2px rgba(96, 93, 255, 0.2);
+    }
+
+    .tag-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: rgba(96, 93, 255, 0.15);
+      color: #605DFF;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+
+      .tag-remove {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        border-radius: 50%;
+        transition: all 0.2s ease;
+        font-size: 10px;
+        padding: 0;
+
+        &:hover {
+          background: rgba(96, 93, 255, 0.3);
+        }
+      }
+    }
+
+    .tag-input {
+      flex: 1;
+      min-width: 120px;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      color: oklch(var(--bc));
+
+      &::placeholder {
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.4);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.4);
+        }
+      }
+    }
+  }
+
+  .input-hint {
+    margin-top: 8px;
+    font-size: 12px;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.4);
+    }
+  }
+}
