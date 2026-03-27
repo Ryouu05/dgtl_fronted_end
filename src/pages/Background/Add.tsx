@@ -11,7 +11,8 @@ export default function BackgroundAdd() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    image: null as File | null
+    image: null as File | null,
+    orientation: 'horizontal' as 'horizontal' | 'vertical'
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
@@ -79,7 +80,8 @@ export default function BackgroundAdd() {
         name: formData.name,
         description: formData.description,
         url: imageUrl,
-        type: 1 // 图片类型
+        type: 1, // 图片类型
+        orientation: formData.orientation // 横版/竖版
       };
 
       // 资源所有者信息
@@ -157,6 +159,17 @@ export default function BackgroundAdd() {
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">方向</label>
+            <FormSelect
+              value={formData.orientation}
+              onChange={(e) => handleInputChange('orientation', e.target.value)}
+            >
+              <option value="horizontal">横版</option>
+              <option value="vertical">竖版</option>
+            </FormSelect>
           </div>
 
           <div className="form-group">

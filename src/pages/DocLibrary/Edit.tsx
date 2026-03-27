@@ -16,7 +16,7 @@ export default function DocLibraryEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0';
+  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isEditMode = !!id;
   const [libraryData, setLibraryData] = useState<BaseLibrary | undefined>(undefined);
   const [loading, setLoading] = useState(false);

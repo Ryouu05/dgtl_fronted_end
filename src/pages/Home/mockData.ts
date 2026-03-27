@@ -12,6 +12,7 @@ import type {
   QuotaData,
   AvatarListItem
 } from './types';
+import { GetUserQuotaUsage } from '@/api/quota';
 
 // ==================== 统计数据 ====================
 
@@ -144,11 +145,41 @@ export const fetchTrendData = async (
 };
 
 /**
- * 获取额度数据（模拟API）
+ * 获取额度数据（真实API，失败时使用模拟数据）
  * @returns Promise<QuotaData>
  */
 export const fetchQuotaData = async (): Promise<QuotaData> => {
-  // 模拟网络延迟
+  try {
+    const res = await GetUserQuotaUsage() as any;
+    if (res?.code === 200 && res?.result) {
+      const usage = res.result;
+      // 转换为 QuotaData 格式
+      return {
+        storage: {
+          used: usage.storageUsed / 1024, // MB 转 GB
+          total: usage.storageTotal / 1024, // MB 转 GB
+          breakdown: {
+            figure: usage.storageUsed * 0.25 / 1024, // 简化处理
+            background: usage.storageUsed * 0.15 / 1024,
+            knowledge: usage.storageUsed * 0.35 / 1024,
+            resource: usage.storageUsed * 0.25 / 1024
+          }
+        },
+        figureGeneration: {
+          used: usage.figureGenerationUsed,
+          total: usage.figureGenerationTotal
+        },
+        voiceCloning: {
+          used: usage.voiceCloneUsed,
+          total: usage.voiceCloneTotal
+        }
+      };
+    }
+  } catch (error) {
+    console.error('获取额度数据失败，使用模拟数据:', error);
+  }
+
+  // 失败时返回模拟数据
   await new Promise(resolve => setTimeout(resolve, 400));
   return mockQuotaData;
 };

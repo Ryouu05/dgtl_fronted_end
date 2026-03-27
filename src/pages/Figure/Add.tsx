@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { SaveFigure, UploadFigureImage } from '@/api/figure';
 import { GetUserList } from '@/api/user';
+import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import './Add.scss';
 import { copyToClipboard } from '../../utils/clipboard';
 
@@ -37,7 +38,6 @@ interface FormData {
   name: string;
   gender: string;
   description: string;
-  style: string;
   aiPrompt: string;
   imageFile: File | null;
   autoGenerateVideo: boolean;
@@ -67,7 +67,6 @@ export default function FigureAdd() {
     name: '',
     gender: 'female',
     description: '',
-    style: 'modern',
     aiPrompt: '',
     imageFile: null,
     autoGenerateVideo: true,
@@ -96,6 +95,13 @@ export default function FigureAdd() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+
+  // 额度检查 hook
+  const { canCreateFigure, hasStorageSpace } = useQuotaCheck();
+
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+  const isAdmin = userRole === 'admin';
 
   // 资源所有者相关状态
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
@@ -204,6 +210,28 @@ export default function FigureAdd() {
   };
 
   const handleSubmit = async () => {
+    // ===== 额度检查 =====
+    console.log('开始额度检查...');
+
+    // 检查是否可以创建形象（仅普通用户）
+    const canCreate = await canCreateFigure({ showLoading: true, showAlert: true });
+    if (!canCreate) {
+      console.log('额度检查失败：无法创建形象');
+      return;
+    }
+
+    // 检查存储空间（如果有上传图片）
+    if (formData.imageFile) {
+      const fileSizeMB = formData.imageFile.size / (1024 * 1024);
+      const hasSpace = await hasStorageSpace(fileSizeMB, { showLoading: false, showAlert: true });
+      if (!hasSpace) {
+        console.log('存储空间不足');
+        return;
+      }
+    }
+
+    console.log('✓ 额度检查通过');
+
     setLoading(true);
 
     try {
@@ -216,8 +244,12 @@ export default function FigureAdd() {
       if (formData.imageFile) {
         console.log('开始上传图片...');
         console.log('图片文件:', formData.imageFile);
+        console.log('去除背景:', formData.removeBackground);
         const imageFormData = new FormData();
         imageFormData.append('file', formData.imageFile);
+        if (formData.removeBackground) {
+          imageFormData.append('removeBackground', '1');
+        }
 
         try {
           const uploadResponse = await UploadFigureImage(imageFormData) as any;
@@ -576,18 +608,6 @@ export default function FigureAdd() {
               >
                 <option value="female">女性</option>
                 <option value="male">男性</option>
-              </FormSelect>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">风格</label>
-              <FormSelect
-                value={formData.style}
-                onChange={(e) => updateField('style', e.target.value)}
-              >
-                <option value="modern">现代风格</option>
-                <option value="ancient">古风风格</option>
-                <option value="cartoon">卡通风格</option>
               </FormSelect>
             </div>
 
@@ -1027,7 +1047,25 @@ export default function FigureAdd() {
             {/* AI生成方式的视频预览 */}
             {formData.createType === 'ai' && formData.aiGenerated && (
               <div className="preview-videos-section">
-                <h3 className="preview-section-title">生成的视频及触发词</h3>
+                <div className="preview-section-header">
+                  <h3 className="preview-section-title">生成的视频及触发词</h3>
+                  {/* 重新生成按钮 - 仅管理员可见 */}
+                  {isAdmin && (
+                    <button
+                      className="btn-regenerate"
+                      onClick={() => {
+                        if (confirm('确定要重新生成视频吗？这将覆盖当前已生成的视频。')) {
+                          startAIGeneration();
+                        }
+                      }}
+                      disabled={formData.isGenerating}
+                      title="重新生成所有视频"
+                    >
+                      <i className={`fas fa-sync-alt ${formData.isGenerating ? 'fa-spin' : ''}`}></i>
+                      {formData.isGenerating ? '生成中...' : '重新生成'}
+                    </button>
+                  )}
+                </div>
                 <div className="preview-videos-grid">
                   {formData.aiTasks.map(task => {
                     const triggers = formData.aiVideoTriggers[task.actionType];

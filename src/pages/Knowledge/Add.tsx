@@ -94,21 +94,21 @@ export default function KnowledgeAdd() {
       };
 
       // 资源所有者信息
-      if (ownerType === 'system') {
-        // 公共资源：isSystem = 1, userId 为空字符串
-        payload.isSystem = 1;
-        payload.userId = '';
-        console.log('✓ 创建公共知识库：isSystem = 1, userId = ""');
-      } else if (ownerType === 'user') {
-        // 私人资源：isSystem = 0
-        payload.isSystem = 0;
+      // 后端通过userId判断资源类型：
+      // - 公共资源：完全不传userId字段（字段不存在）
+      // - 私有资源：userId为用户ID
+      if (ownerType === 'user') {
+        // 私有资源：需要指定用户
         if (!selectedUserId) {
           alert('请选择用户');
           setLoading(false);
           return;
         }
         payload.userId = selectedUserId;
-        console.log('✓ 创建私人知识库：isSystem = 0, userId =', selectedUserId);
+        console.log('✓ 创建私人知识库：userId =', selectedUserId);
+      } else {
+        // 公共资源：完全不传userId字段
+        console.log('✓ 创建公共知识库：不传userId字段');
       }
 
       let kbId = '';

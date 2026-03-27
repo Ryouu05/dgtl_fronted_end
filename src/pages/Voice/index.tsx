@@ -8,10 +8,10 @@ import './Voice.scss';
 interface Voice {
   id: string;
   name: string;
-  gender: string;
   description: string;
   status: number; // 1=启用, 2=禁用
   isSystem?: boolean;
+  userId?: string; // 资源所有者ID（空=公共资源）
   createTime?: number;
   audioUrl?: string; // 试听音频URL
   auditionText?: string; // 试听文本
@@ -31,12 +31,18 @@ export default function VoiceList() {
 
   // 获取用户角色
   let userRole = localStorage.getItem('userRole') || 'user';
-  // 处理数字角色（0=用户, 1=管理员）
+  console.log('[Role] 原始userRole:', userRole, '类型:', typeof userRole);
+
+  // 处理数字角色（0=管理员, 1=普通用户）
   if (userRole === '0' || userRole === 0) {
-    userRole = 'user';
-  } else if (userRole === '1' || userRole === 1) {
     userRole = 'admin';
+    console.log('[Role] 转换为admin');
+  } else if (userRole === '1' || userRole === 1) {
+    userRole = 'user';
+    console.log('[Role] 转换为user');
   }
+
+  console.log('[Role] 最终userRole:', userRole, '是否为admin:', userRole === 'admin');
 
   // 根据角色确定标签名称
   const tabLabels = userRole === 'admin'
@@ -105,13 +111,13 @@ export default function VoiceList() {
           const voice = {
             id: item.id || item.Id || '',
             name: item.name || item.Name || '',
-            gender: item.gender === 2 || item.gender === '男' || item.Gender === 2 ? '男' : '女',
             description: item.description || item.Description || '',
             status: item.status || item.Status || 1,
             isSystem: item.isSystem === true || item.isSystem === 1 || item.IsSystem === true || item.IsSystem === 1,
+            userId: item.userId || item.UserId || '',
             createTime: item.createTime || item.CreateTime || item.create_at || Date.now(),
             audioUrl: item.audioUrl || item.AudioUrl || '',
-            auditionText: item.auditionText || item.AuditionText || '',
+            auditionText: item.auditionText || item.AuditionText || item.sampleText || item.SampleText || '',
             // 尝试更多可能的预览图字段名
             previewUrl: item.previewUrl || item.PreviewUrl || item.preview_url || item.avatar || item.Avatar || item.icon || item.Icon || ''
           };
@@ -245,8 +251,8 @@ export default function VoiceList() {
             className="voice-preview-image"
           />
         ) : (
-          <div className={`voice-icon ${voice.gender === '女' ? 'female' : 'male'}`}>
-            <i className={`fas fa-${voice.gender === '女' ? 'venus' : 'mars'}`}></i>
+          <div className="voice-icon">
+            <i className="fas fa-microphone"></i>
           </div>
         )}
       </div>
@@ -272,8 +278,8 @@ export default function VoiceList() {
             <i className="fas fa-play"></i> 试听
           </button>
           <div className="action-group">
-            {/* 管理员专属：启用/禁用切换按钮 */}
-            {userRole === 'admin' && (
+            {/* 启用/禁用切换按钮：管理员可以操作所有声音，普通用户只能操作自己的声音 */}
+            {(userRole === 'admin' || !voice.isSystem) && (
               <button
                 onClick={() => handleToggleStatus(voice.id)}
                 className={`action-btn icon-btn toggle-btn ${voice.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
@@ -282,9 +288,13 @@ export default function VoiceList() {
                 <i className={`fas fa-${voice.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
-            <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
-              <i className="fas fa-edit"></i>
-            </Link>
+            {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
+            {(userRole === 'admin' || !voice.isSystem) && (
+              <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
+                <i className="fas fa-edit"></i>
+              </Link>
+            )}
+            {/* 删除按钮：管理员可以删除所有声音，普通用户只能删除自己的声音 */}
             {(userRole === 'admin' || !voice.isSystem) && (
               <button
                 onClick={() => handleDelete(voice.id)}

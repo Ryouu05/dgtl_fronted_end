@@ -18,6 +18,10 @@ export const UploadDocKnowledgeFile = (data: FormData, onUploadProgress?: (e: Pr
 export const RemoveDocKnowledgeFile = (data: { id: string; fileId: string }) =>
   post('/DocKnowledge/removeFile', data);
 
+// ========== 文档知识库（备用接口，尝试其他参数名）==========
+export const GetDocKnowledgeById = (id: string) => get(`/DocKnowledge/get?id=${id}`);
+export const GetDocKnowledgeFileListByKbId = (kbId: string) => get(`/DocKnowledge/fileList?id=${kbId}`);
+
 // ========== 问答知识库 ==========
 export const GetQAKnowledgeList = (params?: Params) => get('/QAKnowledge/list', params);
 export const GetQAKnowledge = (params: { id: string }) => get('/QAKnowledge/get', params);

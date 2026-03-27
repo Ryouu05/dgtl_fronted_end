@@ -14,7 +14,7 @@ export default function VideoLibraryList() {
   const navigate = useNavigate();
   const { '*': path } = useParams();
   const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0';
+  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isUserPage = path?.startsWith('user/');
 
   // 处理管理视频

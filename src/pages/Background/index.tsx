@@ -18,6 +18,7 @@ interface Background {
   status: number; // 1=启用, 2=禁用
   createTime?: number;
   userId?: string;
+  orientation?: string; // horizontal=横版, vertical=竖版
 }
 
 export default function BackgroundList() {
@@ -25,6 +26,7 @@ export default function BackgroundList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [orientationFilter, setOrientationFilter] = useState<string>('');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState<Background | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -266,7 +268,34 @@ export default function BackgroundList() {
           <option value="1">已启用</option>
           <option value="2">已禁用</option>
         </FormSelect>
+        {currentTab === 'system' && (
+          <FormSelect
+            value={orientationFilter}
+            onChange={(e) => setOrientationFilter(e.target.value)}
+            className="toolbar-filter-select"
+          >
+            <option value="">全部方向</option>
+            <option value="horizontal">横版</option>
+            <option value="vertical">竖版</option>
+          </FormSelect>
+        )}
       </div>
+
+      {/* 分辨率说明 - 仅在"我的背景"标签页显示 */}
+      {currentTab === 'mine' && (
+        <div className="resolution-info-box">
+          <div className="info-icon">
+            <i className="fas fa-info-circle"></i>
+          </div>
+          <div className="info-content">
+            <div className="info-title">分辨率和比例建议</div>
+            <div className="info-text">
+              <span className="info-item"><strong>横版背景：</strong>推荐比例 16:9，分辨率不低于 1K（1920×1080）</span>
+              <span className="info-item"><strong>竖版背景：</strong>推荐比例 3:4，分辨率不低于 1K（1080×1440）</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 背景卡片网格 */}
       <div className="bg-grid">
@@ -282,7 +311,8 @@ export default function BackgroundList() {
                 (bg.description && bg.description.toLowerCase().includes(searchKeyword.toLowerCase()));
               const matchType = !typeFilter || bg.type.toString() === typeFilter;
               const matchStatus = !statusFilter || bg.status.toString() === statusFilter;
-              return matchKeyword && matchType && matchStatus;
+              const matchOrientation = !orientationFilter || bg.orientation === orientationFilter;
+              return matchKeyword && matchType && matchStatus && matchOrientation;
             })
             .map(renderBgCard)
         ) : (

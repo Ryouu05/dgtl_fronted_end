@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
 import './Knowledge.scss';
 
 interface KnowledgeItem {
-  id: number;
+  id: string;
   name: string;
   type: 'doc' | 'qa';
   contentCount: number;
@@ -13,24 +14,10 @@ interface KnowledgeItem {
   isSystem: boolean;
 }
 
-// 模拟数据（后续改用接口获取）
-const systemKnowledgeList: KnowledgeItem[] = [
-  { id: 1, name: '产品介绍知识库', type: 'doc', contentCount: 8, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-15', isSystem: true },
-  { id: 2, name: '公司政策知识库', type: 'doc', contentCount: 12, contentUnit: '份文档', status: 'disabled', updateTime: '2026-03-10', isSystem: true },
-  { id: 3, name: '技术文档知识库', type: 'doc', contentCount: 24, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-08', isSystem: true },
-  { id: 4, name: '常见问题知识库', type: 'qa', contentCount: 86, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-14', isSystem: true },
-  { id: 5, name: '产品问答知识库', type: 'qa', contentCount: 156, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-12', isSystem: true },
-  { id: 6, name: '技术支持知识库', type: 'qa', contentCount: 68, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-07', isSystem: true },
-];
-
-const myKnowledgeList: KnowledgeItem[] = [
-  { id: 7, name: '培训资料知识库', type: 'doc', contentCount: 16, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-05', isSystem: false },
-  { id: 8, name: '内部文档知识库', type: 'doc', contentCount: 5, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-03', isSystem: false },
-  { id: 9, name: '服务咨询知识库', type: 'qa', contentCount: 42, contentUnit: '条问答', status: 'disabled', updateTime: '2026-03-09', isSystem: false },
-];
-
 export default function KnowledgeList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const [knowledgeList, setKnowledgeList] = useState<KnowledgeItem[]>([]);
+  const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -40,7 +27,102 @@ export default function KnowledgeList() {
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 
-  const currentList = currentTab === 'system' ? systemKnowledgeList : myKnowledgeList;
+  // 加载知识库列表
+  useEffect(() => {
+    const fetchKnowledgeList = async () => {
+      setLoading(true);
+      try {
+        console.log('===== 获取知识库列表 =====');
+        console.log('当前标签:', currentTab);
+
+        // 同时获取文档知识库和问答知识库
+        const [docRes, qaRes] = await Promise.all([
+          GetDocKnowledgeList({ tab: currentTab }) as any,
+          GetQAKnowledgeList({ tab: currentTab }) as any
+        ]);
+
+        console.log('文档知识库响应:', docRes);
+        console.log('问答知识库响应:', qaRes);
+
+        const mergedList: KnowledgeItem[] = [];
+
+        // 处理文档知识库
+        if (docRes?.code === 200) {
+          let records = docRes?.result?.records || docRes?.result?.list || docRes?.result || [];
+          if (!Array.isArray(records)) {
+            records = [];
+          }
+
+          const docItems = records.map((item: any) => {
+            const id = item.Id || item.id || item.baseEntity?.id || '';
+            const name = item.Name || item.name || item.baseEntity?.name || '';
+            const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt || '-';
+            const userId = item.UserId || item.userId || null;
+
+            return {
+              id,
+              name,
+              type: 'doc' as const,
+              contentCount: item.FileCount || item.fileCount || 0,
+              contentUnit: '份文档',
+              status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
+              updateTime: createTime,
+              isSystem: !userId || userId === '' // userId为空或null就是公共资源
+            };
+          });
+
+          mergedList.push(...docItems);
+        }
+
+        // 处理问答知识库
+        if (qaRes?.code === 200) {
+          let records = qaRes?.result?.records || qaRes?.result?.list || qaRes?.result || [];
+          if (!Array.isArray(records)) {
+            records = [];
+          }
+
+          const qaItems = records.map((item: any) => {
+            const id = item.Id || item.id || item.baseEntity?.id || '';
+            const name = item.Name || item.name || item.baseEntity?.name || '';
+            const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt || '-';
+            const userId = item.UserId || item.userId || null;
+
+            return {
+              id,
+              name,
+              type: 'qa' as const,
+              contentCount: item.ItemCount || item.itemCount || 0,
+              contentUnit: '条问答',
+              status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
+              updateTime: createTime,
+              isSystem: !userId || userId === '' // userId为空或null就是公共资源
+            };
+          });
+
+          mergedList.push(...qaItems);
+        }
+
+        console.log('合并后的知识库列表:', mergedList);
+        setKnowledgeList(mergedList);
+      } catch (error) {
+        console.error('获取知识库列表失败:', error);
+        setKnowledgeList([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchKnowledgeList();
+  }, [currentTab]);
+
+  // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+  const currentList = knowledgeList.filter((item) => {
+    if (currentTab === 'system') {
+      return item.isSystem === true;
+    } else {
+      return item.isSystem === false;
+    }
+  });
 
   // 按类型统计
   const docList = currentList.filter(k => k.type === 'doc');
@@ -133,38 +215,50 @@ export default function KnowledgeList() {
           <h2 className="section-title">知识库</h2>
         </div>
 
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>名称</th>
-                <th>类型</th>
-                <th>内容数量</th>
-                <th>状态</th>
-                <th>更新时间</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentList.map(item => (
-                <tr key={item.id}>
-                  <td>{item.name}</td>
-                  <td>
-                    <span className={`badge badge-${item.type}`}>
-                      {item.type === 'doc' ? '文档' : '问答'}
-                    </span>
-                  </td>
-                  <td>{item.contentCount} {item.contentUnit}</td>
-                  <td>
-                    <span className={`status-badge ${item.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-                      {item.status === 'enabled' ? '启用' : '禁用'}
-                    </span>
-                  </td>
-                  <td>{item.updateTime}</td>
+        {loading ? (
+          <div className="loading-container">
+            <div className="loading-spinner"></div>
+            <p>加载中...</p>
+          </div>
+        ) : currentList.length === 0 ? (
+          <div className="empty-state">
+            <i className="fas fa-inbox"></i>
+            <p>暂无知识库数据</p>
+          </div>
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>类型</th>
+                  <th>内容数量</th>
+                  <th>状态</th>
+                  <th>更新时间</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {recentList.map(item => (
+                  <tr key={item.id}>
+                    <td>{item.name}</td>
+                    <td>
+                      <span className={`badge badge-${item.type}`}>
+                        {item.type === 'doc' ? '文档' : '问答'}
+                      </span>
+                    </td>
+                    <td>{item.contentCount} {item.contentUnit}</td>
+                    <td>
+                      <span className={`status-badge ${item.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
+                        {item.status === 'enabled' ? '启用' : '禁用'}
+                      </span>
+                    </td>
+                    <td>{item.updateTime}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import { SaveVoice, VoiceToText, SynthesizeSpeech } from '@/api/voice';
 import { GetUserList } from '@/api/user';
+import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -26,7 +27,6 @@ export default function VoiceAdd() {
   const [getType, setGetType] = useState<GetType>('upload');
   const [formData, setFormData] = useState({
     name: '',
-    gender: 'female',
     description: '',
     control: '',
     previewImage: null,
@@ -55,6 +55,9 @@ export default function VoiceAdd() {
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
+
+  // 额度检查 hook
+  const { canCloneVoice } = useQuotaCheck();
 
   const loadUserList = async () => {
     try {
@@ -109,23 +112,15 @@ export default function VoiceAdd() {
     checkMicPermission();
   }, []);
 
-  // 加载用户列表（管理员使用）
+  // 加载用户列表
   useEffect(() => {
-    if (userRole === 'admin') {
-      loadUserList();
-    }
-  }, [userRole]);
+    loadUserList();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 如果还未克隆，先执行克隆
-    if (!isCloned) {
-      await handleClone();
-      return;
-    }
-
-    // 已经克隆完成，执行保存
+    // 直接执行保存，后端会自动处理声音克隆
     await handleSave();
   };
 
@@ -141,6 +136,15 @@ export default function VoiceAdd() {
       alert('请输入试听文本');
       return;
     }
+
+    // ===== 额度检查 =====
+    console.log('开始声音克隆额度检查...');
+    const canClone = await canCloneVoice({ showLoading: true, showAlert: true });
+    if (!canClone) {
+      console.log('额度检查失败：无法克隆声音');
+      return;
+    }
+    console.log('✓ 额度检查通过');
 
     setIsCloning(true);
     try {
@@ -192,7 +196,6 @@ export default function VoiceAdd() {
       console.log('===== 开始保存声音 =====');
       console.log('表单数据:', {
         name: formData.name,
-        gender: formData.gender,
         description: formData.description,
         control: formData.control,
         auditionText: formData.auditionText,
@@ -216,7 +219,6 @@ export default function VoiceAdd() {
       // 创建 FormData，一次性提交所有数据
       const formDataSubmit = new FormData();
       formDataSubmit.append('name', formData.name);
-      formDataSubmit.append('gender', (formData.gender === 'male' ? 2 : 1).toString());
       if (formData.description) {
         formDataSubmit.append('description', formData.description);
       }
@@ -231,6 +233,16 @@ export default function VoiceAdd() {
       if (formData.auditionText) {
         formDataSubmit.append('sampleText', formData.auditionText);
         console.log('添加试听文本:', formData.auditionText);
+      }
+
+      // 如果有预览图，添加到 FormData
+      console.log('检查预览图:', formData.previewImage, '类型:', typeof formData.previewImage);
+      if (formData.previewImage) {
+        const previewFile = formData.previewImage as File;
+        console.log('准备上传预览图:', previewFile.name, previewFile.type, previewFile.size);
+        formDataSubmit.append('previewImage', previewFile);
+      } else {
+        console.log('没有预览图上传');
       }
 
       // 如果有音频文件，添加到 FormData
@@ -548,18 +560,6 @@ export default function VoiceAdd() {
                 required
               />
             </div>
-            {userRole === 'admin' && (
-              <div className="form-group">
-                <label className="form-label">性别</label>
-                <FormSelect
-                  value={formData.gender}
-                  onChange={(e) => handleInputChange('gender', e.target.value)}
-                >
-                  <option value="female">女性</option>
-                  <option value="male">男性</option>
-                </FormSelect>
-              </div>
-            )}
           </div>
           <div className="form-group">
             <label className="form-label">描述</label>

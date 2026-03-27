@@ -15,7 +15,7 @@ export default function VideoLibraryManage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0';
+  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const [library, setLibrary] = useState<BaseLibrary | null>(null);
   const [loading, setLoading] = useState(true);
 

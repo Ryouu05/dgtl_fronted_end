@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { GetQAKnowledge } from '@/api/knowledge';
+import { GetQAKnowledge, GetQAKnowledgeItemList, SaveQAItem, UpdateQAItem, RemoveQAItem } from '@/api/knowledge';
 import './QaDetail.scss';
 
 interface QaPair {
-  id: number;
+  id: string;
   question: string;
   answer: string;
 }
@@ -29,21 +29,28 @@ export default function QaDetail() {
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
-  // 从API获取知识库详情
+  // 从API获取知识库详情和问答列表
   useEffect(() => {
-    const fetchKbDetail = async () => {
+    const fetchData = async () => {
       if (!id) return;
 
       setLoading(true);
       try {
-        console.log('===== 获取问答知识库详情 =====');
+        console.log('===== 获取问答知识库详情和问答列表 =====');
         console.log('知识库ID:', id);
 
-        const res = await GetQAKnowledge({ id }) as any;
-        console.log('知识库详情响应:', res);
+        // 同时获取知识库详情和问答列表
+        const [kbRes, itemsRes] = await Promise.all([
+          GetQAKnowledge({ id }) as any,
+          GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any
+        ]);
 
-        if (res?.code === 200 && res?.result) {
-          const data = res.result;
+        console.log('知识库详情响应:', kbRes);
+        console.log('问答列表响应:', itemsRes);
+
+        // 处理知识库详情
+        if (kbRes?.code === 200 && kbRes?.result) {
+          const data = kbRes.result;
           const kbDetail: QaKnowledge = {
             id: data.id || data.Id || '',
             name: data.name || data.Name || '',
@@ -57,36 +64,54 @@ export default function QaDetail() {
           console.log('知识库详情:', kbDetail);
           setKb(kbDetail);
         } else {
-          console.error('获取知识库详情失败:', res?.message);
+          console.error('获取知识库详情失败:', kbRes?.message);
+          console.error('完整响应:', kbRes);
+          setKb(null); // 设置为null，触发"知识库不存在"提示
+        }
+
+        // 处理问答列表
+        if (itemsRes?.code === 200 && itemsRes?.result) {
+          let items = itemsRes.result.records || itemsRes.result.list || itemsRes.result || [];
+          if (!Array.isArray(items)) {
+            console.warn('问答列表不是数组，转为空数组:', items);
+            items = [];
+          }
+
+          const qaList: QaPair[] = items.map((item: any) => ({
+            id: item.id || item.Id || '',
+            question: item.question || item.Question || '',
+            answer: item.answer || item.Answer || ''
+          }));
+
+          console.log('问答列表:', qaList);
+          setQaPairs(qaList);
+        } else {
+          console.error('获取问答列表失败:', itemsRes?.message);
+          setQaPairs([]);
         }
       } catch (error) {
-        console.error('获取知识库详情异常:', error);
+        console.error('获取数据异常:', error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchKbDetail();
+    fetchData();
   }, [id]);
 
-  // 模拟问答对数据（TODO: 从API获取）
-  const [qaPairs, setQaPairs] = useState<QaPair[]>([
-    { id: 1, question: '你们的工作时间是什么？', answer: '我们的工作时间为周一至周五 9:00-18:00。' },
-    { id: 2, question: '如何联系客服？', answer: '您可以通过在线聊天、电话 400-xxx-xxxx 或邮件 support@example.com 联系我们。' },
-    { id: 3, question: '产品支持哪些平台？', answer: '目前支持 Web、iOS 和 Android 平台。' },
-    { id: 4, question: '如何修改密码？', answer: '请进入"个人设置"页面，点击"修改密码"按钮即可。' },
-    { id: 5, question: '忘记密码怎么办？', answer: '请在登录页面点击"忘记密码"，通过绑定的手机号重置密码。' },
-  ]);
+  // 问答列表
+  const [qaPairs, setQaPairs] = useState<QaPair[]>([]);
 
   // 编辑弹窗状态
   const [showModal, setShowModal] = useState(false);
   const [editingPair, setEditingPair] = useState<QaPair | null>(null);
   const [modalQuestion, setModalQuestion] = useState('');
   const [modalAnswer, setModalAnswer] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // 删除确认弹窗
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deletePairId, setDeletePairId] = useState<number | null>(null);
+  const [deletePairId, setDeletePairId] = useState<string | null>(null);
 
   const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToastMessage(message);
@@ -118,43 +143,121 @@ export default function QaDetail() {
   };
 
   // 保存问答
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!modalQuestion.trim() || !modalAnswer.trim()) {
       showToastMessage('请填写完整的问题和答案', 'error');
       return;
     }
 
-    if (editingPair) {
-      setQaPairs(prev => prev.map(p =>
-        p.id === editingPair.id ? { ...p, question: modalQuestion, answer: modalAnswer } : p
-      ));
-      showToastMessage('问答修改成功', 'success');
-    } else {
-      const newPair: QaPair = {
-        id: Date.now(),
-        question: modalQuestion,
-        answer: modalAnswer,
-      };
-      setQaPairs(prev => [...prev, newPair]);
-      showToastMessage('问答添加成功', 'success');
-    }
+    if (!id) return;
 
-    setShowModal(false);
+    setSaving(true);
+    try {
+      if (editingPair) {
+        // 更新问答
+        console.log('===== 更新问答 =====');
+        const res = await UpdateQAItem({
+          id: editingPair.id,
+          kbId: id,
+          question: modalQuestion,
+          answer: modalAnswer
+        }) as any;
+
+        if (res?.code === 200) {
+          // 更新本地列表
+          setQaPairs(prev => prev.map(p =>
+            p.id === editingPair.id ? { ...p, question: modalQuestion, answer: modalAnswer } : p
+          ));
+          showToastMessage('问答修改成功', 'success');
+          setShowModal(false);
+        } else {
+          showToastMessage(res?.message || '修改失败', 'error');
+        }
+      } else {
+        // 新增问答
+        console.log('===== 新增问答 =====');
+        const res = await SaveQAItem({
+          kbId: id,
+          question: modalQuestion,
+          answer: modalAnswer
+        }) as any;
+
+        if (res?.code === 200) {
+          // 重新加载列表
+          const itemsRes = await GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any;
+          if (itemsRes?.code === 200 && itemsRes?.result) {
+            let items = itemsRes.result.records || itemsRes.result.list || itemsRes.result || [];
+            if (!Array.isArray(items)) {
+              items = [];
+            }
+
+            const qaList: QaPair[] = items.map((item: any) => ({
+              id: item.id || item.Id || '',
+              question: item.question || item.Question || '',
+              answer: item.answer || item.Answer || ''
+            }));
+
+            setQaPairs(qaList);
+          }
+          showToastMessage('问答添加成功', 'success');
+          setShowModal(false);
+        } else {
+          showToastMessage(res?.message || '添加失败', 'error');
+        }
+      }
+    } catch (error) {
+      console.error('保存问答失败:', error);
+      showToastMessage('保存失败，请重试', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // 删除问答
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeletePairId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    if (deletePairId !== null) {
-      setQaPairs(prev => prev.filter(p => p.id !== deletePairId));
-      showToastMessage('问答删除成功', 'success');
+  const confirmDelete = async () => {
+    if (!deletePairId) return;
+
+    try {
+      console.log('===== 删除问答 =====');
+      console.log('问答ID:', deletePairId);
+
+      const res = await RemoveQAItem({ id: deletePairId }) as any;
+
+      if (res?.code === 200) {
+        // 重新加载列表
+        if (id) {
+          const itemsRes = await GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any;
+          if (itemsRes?.code === 200 && itemsRes?.result) {
+            let items = itemsRes.result.records || itemsRes.result.list || itemsRes.result || [];
+            if (!Array.isArray(items)) {
+              items = [];
+            }
+
+            const qaList: QaPair[] = items.map((item: any) => ({
+              id: item.id || item.Id || '',
+              question: item.question || item.Question || '',
+              answer: item.answer || item.Answer || ''
+            }));
+
+            setQaPairs(qaList);
+          }
+        }
+        showToastMessage('问答删除成功', 'success');
+      } else {
+        showToastMessage(res?.message || '删除失败', 'error');
+      }
+    } catch (error) {
+      console.error('删除问答失败:', error);
+      showToastMessage('删除失败，请重试', 'error');
+    } finally {
+      setShowDeleteModal(false);
+      setDeletePairId(null);
     }
-    setShowDeleteModal(false);
-    setDeletePairId(null);
   };
 
   if (loading) {
@@ -300,8 +403,16 @@ export default function QaDetail() {
               </div>
             </div>
             <div className="modal-buttons">
-              <button className="btn-cancel" onClick={() => setShowModal(false)}>取消</button>
-              <button className="btn-save" onClick={handleSave}>保存</button>
+              <button className="btn-cancel" onClick={() => setShowModal(false)} disabled={saving}>取消</button>
+              <button className="btn-save" onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i> 保存中...
+                  </>
+                ) : (
+                  '保存'
+                )}
+              </button>
             </div>
           </div>
         </div>
