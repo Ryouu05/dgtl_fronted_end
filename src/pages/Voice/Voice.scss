@@ -48,6 +48,14 @@
         justify-content: center;
         margin-bottom: 16px;
 
+        .voice-preview-image {
+          width: 80px;
+          height: 80px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid rgba(96, 93, 255, 0.2);
+        }
+
         .voice-icon {
           width: 64px;
           height: 64px;
@@ -118,6 +126,31 @@
           }
           margin: 0;
           line-height: 1.5;
+          margin-bottom: 12px;
+        }
+
+        .voice-audition {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 12px;
+          background: rgba(96, 93, 255, 0.1);
+          border-radius: 8px;
+          margin-bottom: 12px;
+          border-left: 3px solid #605DFF;
+
+          i {
+            color: #605DFF;
+            font-size: 12px;
+          }
+
+          span {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 13px;
+            font-style: italic;
+            line-height: 1.4;
+            flex: 1;
+          }
         }
       }
 

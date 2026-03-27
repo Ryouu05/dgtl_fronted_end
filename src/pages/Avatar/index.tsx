@@ -32,6 +32,12 @@ export default function AvatarList() {
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
 
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '数字人管理' : '我的数字人';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的数字人角色'
+    : '管理我的数字人角色';
+
   const showToastMessage = (message: string, type: ToastType = 'info') => {
     setToastMessage(message);
     setToastType(type);
@@ -188,8 +194,8 @@ export default function AvatarList() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-title-group">
-          <h1 className="page-title">数字人管理</h1>
-          <p className="page-subtitle">{userRole === 'admin' ? '管理系统和用户创建的数字人角色' : '管理您的数字人角色'}</p>
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">{pageSubtitle}</p>
         </div>
         <Link to="/avatar/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增数字人

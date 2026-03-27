@@ -1323,3 +1323,63 @@ $success-color: #22c55e;
       border-bottom-color: rgba(0, 0, 0, 0.1);
     }
   }
+
+// ==================== 去除背景选项样式 ====================
+.remove-background-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    [data-theme="light"] & {
+      border-color: rgba(0, 0, 0, 0.1);
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    &:hover {
+      border-color: rgba(96, 93, 255, 0.3);
+      background: rgba(96, 93, 255, 0.05);
+    }
+
+    &.active {
+      border-color: #605DFF;
+      background: rgba(96, 93, 255, 0.1);
+    }
+
+    input[type="radio"] {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      accent-color: #605DFF;
+      cursor: pointer;
+    }
+
+    .radio-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: oklch(var(--bc));
+      min-width: 40px;
+    }
+
+    .radio-desc {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      line-height: 1.5;
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+    }
+  }
+}
+

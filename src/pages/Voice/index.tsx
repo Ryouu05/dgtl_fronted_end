@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
-import { GetVoiceList, RemoveVoice } from '@/api/voice';
+import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
 import './Voice.scss';
 
 interface Voice {
@@ -13,6 +13,9 @@ interface Voice {
   status: number; // 1=启用, 2=禁用
   isSystem?: boolean;
   createTime?: number;
+  audioUrl?: string; // 试听音频URL
+  auditionText?: string; // 试听文本
+  previewUrl?: string; // 预览图URL
 }
 
 export default function VoiceList() {
@@ -27,12 +30,24 @@ export default function VoiceList() {
   const [loading, setLoading] = useState(false);
 
   // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
+  let userRole = localStorage.getItem('userRole') || 'user';
+  // 处理数字角色（0=用户, 1=管理员）
+  if (userRole === '0' || userRole === 0) {
+    userRole = 'user';
+  } else if (userRole === '1' || userRole === 1) {
+    userRole = 'admin';
+  }
 
   // 根据角色确定标签名称
   const tabLabels = userRole === 'admin'
     ? { system: '系统声音', mine: '用户声音' }
     : { system: '公共声音', mine: '我的声音' };
+
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '声音管理' : '我的声音';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的数字人声音'
+    : '管理我的数字人声音';
 
   // 加载声音列表
   useEffect(() => {
@@ -42,10 +57,82 @@ export default function VoiceList() {
   const fetchVoices = async () => {
     setLoading(true);
     try {
+      console.log('===== 获取声音列表 =====');
+      console.log('当前标签:', currentTab);
+      console.log('用户角色:', userRole);
+      console.log('用户角色类型:', typeof userRole);
+
       const res = await GetVoiceList({ tab: currentTab }) as any;
+      console.log('声音列表响应:', res);
+      console.log('响应码:', res?.code);
+      console.log('完整result对象:', JSON.stringify(res?.result, null, 2));
+
       if (res?.code === 200 && res?.result) {
-        const records = res.result.records || res.result.list || [];
-        setVoiceData(records);
+        // 尝试多种可能的数据路径
+        let rawList = res.result.records || res.result.list || res.result.data || [];
+        // 确保rawList是数组，如果不是则使用空数组
+        if (!Array.isArray(rawList)) {
+          console.log('rawList不是数组，使用空数组');
+          rawList = [];
+        }
+        console.log('原始记录数量:', rawList.length);
+        console.log('rawList类型:', Array.isArray(rawList) ? '数组' : typeof rawList);
+        console.log('rawList内容:', JSON.stringify(rawList, null, 2));
+
+        const processedList = rawList.map((item: any) => {
+          // 详细日志：检查所有可能的字段
+          console.log('===== 原始声音数据 =====');
+          console.log('完整对象:', JSON.stringify(item, null, 2));
+          console.log('所有字段名:', Object.keys(item));
+          console.log('previewUrl相关:', {
+            previewUrl: item.previewUrl,
+            PreviewUrl: item.PreviewUrl,
+            preview_url: item.preview_url,
+            avatar: item.avatar,
+            Avatar: item.Avatar,
+            icon: item.icon,
+            Icon: item.Icon
+          });
+          console.log('isSystem相关:', {
+            isSystem: item.isSystem,
+            IsSystem: item.IsSystem,
+            is_system: item.is_system,
+            userId: item.userId,
+            UserId: item.UserId
+          });
+
+          // 处理各种可能的字段名
+          const voice = {
+            id: item.id || item.Id || '',
+            name: item.name || item.Name || '',
+            gender: item.gender === 2 || item.gender === '男' || item.Gender === 2 ? '男' : '女',
+            description: item.description || item.Description || '',
+            status: item.status || item.Status || 1,
+            isSystem: item.isSystem === true || item.isSystem === 1 || item.IsSystem === true || item.IsSystem === 1,
+            createTime: item.createTime || item.CreateTime || item.create_at || Date.now(),
+            audioUrl: item.audioUrl || item.AudioUrl || '',
+            auditionText: item.auditionText || item.AuditionText || '',
+            // 尝试更多可能的预览图字段名
+            previewUrl: item.previewUrl || item.PreviewUrl || item.preview_url || item.avatar || item.Avatar || item.icon || item.Icon || ''
+          };
+
+          console.log('处理后的声音:', voice);
+          return voice;
+        });
+
+        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        const filteredList = processedList.filter((item) => {
+          if (currentTab === 'system') {
+            return item.isSystem === true;
+          } else {
+            return item.isSystem === false;
+          }
+        });
+
+        console.log('筛选后记录数量:', filteredList.length);
+        console.log('筛选后列表:', filteredList);
+
+        setVoiceData(filteredList);
       }
     } catch (error) {
       console.error('获取声音列表失败:', error);
@@ -54,9 +141,54 @@ export default function VoiceList() {
     }
   };
 
-  const handlePlay = (voice: Voice) => {
-    setSelectedVoice(voice);
-    setShowAudioModal(true);
+  const handlePlay = async (voice: Voice) => {
+    try {
+      console.log('===== 试听声音 =====');
+      console.log('声音ID:', voice.id);
+      console.log('声音名称:', voice.name);
+
+      const res = await PlayVoice({ id: voice.id }) as any;
+      console.log('试听完整响应:', res);
+      console.log('响应码:', res?.code);
+      console.log('响应结果:', res?.result);
+
+      // 尝试从不同的路径获取音频URL
+      let audioUrl = null;
+      if (res?.code === 200) {
+        // 尝试多种可能的响应格式
+        if (res?.result?.url) {
+          audioUrl = res.result.url;
+        } else if (res?.result?.Url) {
+          audioUrl = res.result.Url;
+        } else if (res?.result?.audioUrl) {
+          audioUrl = res.result.audioUrl;
+        } else if (typeof res?.result === 'string') {
+          audioUrl = res.result;
+        } else if (res?.data?.url) {
+          audioUrl = res.data.url;
+        }
+
+        console.log('解析的音频URL:', audioUrl);
+
+        if (audioUrl) {
+          // 设置音频URL并显示弹窗
+          setSelectedVoice({
+            ...voice,
+            audioUrl
+          });
+          setShowAudioModal(true);
+        } else {
+          console.error('无法从响应中提取音频URL');
+          alert('试听失败：未返回音频地址');
+        }
+      } else {
+        console.error('试听响应码异常:', res?.code);
+        alert(res?.message || '试听失败，请重试');
+      }
+    } catch (error) {
+      console.error('试听异常:', error);
+      alert('试听失败，请重试');
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -76,23 +208,47 @@ export default function VoiceList() {
     }
   };
 
-  const handleToggleStatus = (id: number) => {
-    // 切换启用/禁用状态（仅管理员可操作）
-    const targetArray = currentTab === 'system' ? systemVoices : myVoices;
-    const item = targetArray.find(v => v.id === id);
-    if (item) {
-      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
-      // 这里可以添加实际的API调用和toast提示
-      console.log(`声音 ${id} 状态已更新为: ${item.status}`);
+  const handleToggleStatus = async (id: string) => {
+    try {
+      const voice = voiceData.find(v => v.id === id);
+      if (!voice) return;
+
+      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
+      const newStatus = voice.status === 1 ? 2 : 1;
+
+      console.log(`切换声音状态: ${id} from ${voice.status} to ${newStatus}`);
+
+      const res = await ToggleVoiceStatus({ id, status: newStatus }) as any;
+      console.log('切换状态响应:', res);
+
+      if (res?.code === 200) {
+        // 更新本地状态
+        setVoiceData(prev => prev.map(v =>
+          v.id === id ? { ...v, status: newStatus } : v
+        ));
+      } else {
+        alert(res?.message || '操作失败');
+      }
+    } catch (error) {
+      console.error('切换状态失败:', error);
+      alert('操作失败');
     }
   };
 
   const renderVoiceCard = (voice: Voice) => (
     <div key={voice.id} className="voice-card">
       <div className="voice-icon-wrapper">
-        <div className={`voice-icon ${voice.gender === '女' ? 'female' : 'male'}`}>
-          <i className={`fas fa-${voice.gender === '女' ? 'venus' : 'mars'}`}></i>
-        </div>
+        {voice.previewUrl ? (
+          <img
+            src={voice.previewUrl}
+            alt={voice.name}
+            className="voice-preview-image"
+          />
+        ) : (
+          <div className={`voice-icon ${voice.gender === '女' ? 'female' : 'male'}`}>
+            <i className={`fas fa-${voice.gender === '女' ? 'venus' : 'mars'}`}></i>
+          </div>
+        )}
       </div>
       <div className="voice-details">
         <div className="voice-title-row">
@@ -102,6 +258,15 @@ export default function VoiceList() {
           </span>
         </div>
         <p className="voice-desc">{voice.description || '暂无描述'}</p>
+
+        {/* 显示试听文本 */}
+        {voice.auditionText && (
+          <div className="voice-audition">
+            <i className="fas fa-quote-left"></i>
+            <span>{voice.auditionText}</span>
+          </div>
+        )}
+
         <div className="voice-card-actions">
           <button onClick={() => handlePlay(voice)} className="action-btn play-btn">
             <i className="fas fa-play"></i> 试听
@@ -111,10 +276,10 @@ export default function VoiceList() {
             {userRole === 'admin' && (
               <button
                 onClick={() => handleToggleStatus(voice.id)}
-                className={`action-btn icon-btn toggle-btn ${voice.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
-                title={voice.status === 'enabled' ? '点击禁用' : '点击启用'}
+                className={`action-btn icon-btn toggle-btn ${voice.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
+                title={voice.status === 1 ? '点击禁用' : '点击启用'}
               >
-                <i className={`fas fa-${voice.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                <i className={`fas fa-${voice.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
             <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
@@ -139,10 +304,10 @@ export default function VoiceList() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-title-group">
-          <h1 className="page-title">声音管理</h1>
-          <p className="page-subtitle">{userRole === 'admin' ? '管理系统和用户创建的数字人声音' : '管理您的数字人声音'}</p>
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">{pageSubtitle}</p>
         </div>
-        <Link to="/voice/add" className="btn-primary">
+        <Link to={`/voice/add?from=${currentTab}`} className="btn-primary">
           <i className="fas fa-plus"></i> 新增声音
         </Link>
       </div>
@@ -237,31 +402,43 @@ export default function VoiceList() {
               </button>
             </div>
             <div className="modal-body">
-              <div className="audio-player-wrapper">
-                <div className="audio-waveform">
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
-                  <div className="wave-bar"></div>
+              {(selectedVoice as any).audioUrl ? (
+                <div className="audio-player-wrapper">
+                  <audio
+                    src={(selectedVoice as any).audioUrl}
+                    controls
+                    autoPlay
+                    className="tts-audio"
+                    style={{ width: '100%' }}
+                  />
                 </div>
-                <div className="audio-controls">
-                  <button className="audio-control-btn">
-                    <i className="fas fa-play"></i>
-                  </button>
-                  <div className="audio-progress">
-                    <div className="audio-progress-bar"></div>
+              ) : (
+                <div className="audio-player-wrapper">
+                  <div className="audio-waveform">
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
+                    <div className="wave-bar"></div>
                   </div>
-                  <span className="audio-time">0:00 / 0:30</span>
+                  <div className="audio-controls">
+                    <button className="audio-control-btn">
+                      <i className="fas fa-play"></i>
+                    </button>
+                    <div className="audio-progress">
+                      <div className="audio-progress-bar"></div>
+                    </div>
+                    <span className="audio-time">0:00 / 0:30</span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

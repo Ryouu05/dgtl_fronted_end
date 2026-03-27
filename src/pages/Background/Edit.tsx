@@ -75,7 +75,6 @@ export default function BackgroundEdit() {
       if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
         const formDataUpload = new FormData();
         formDataUpload.append('file', uploadedFiles[0].file);
-        formDataUpload.append('id', id);
 
         const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
         console.log('图片上传响应:', uploadRes);
@@ -84,7 +83,7 @@ export default function BackgroundEdit() {
           // result可能是字符串（URL）或对象（{url: "..."}）
           imageUrl = typeof uploadRes.result === 'string'
             ? uploadRes.result
-            : uploadRes.result?.url;
+            : uploadRes.result?.url || uploadRes.result?.Url;
         }
       }
 
@@ -98,7 +97,7 @@ export default function BackgroundEdit() {
       };
 
       if (imageUrl) {
-        payload.url = imageUrl;
+        payload.imageUrl = imageUrl;
       }
 
       console.log('更新背景数据:', payload);

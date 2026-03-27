@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
+import { GetVoice, UpdateVoice, UploadVoiceAudio } from '@/api/voice';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -20,41 +21,169 @@ export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [getType] = useState<GetType>('upload');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
-    name: '温柔女声',
+    name: '',
     gender: 'female',
-    description: '温柔亲切的女声，适合客服场景',
+    description: '',
     control: '',
-    previewImage: null,
-    auditionText: '您好，很高兴为您服务。'
+    previewImage: null as File | null,
+    auditionText: ''
   });
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [isSystemResource, setIsSystemResource] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
-
-  // 模拟：判断是否为系统资源
-  // TODO: 实际应从API返回的数据中获取 isSystem 字段
-  const isSystemResource = true; // 示例：假设当前编辑的是系统资源
 
   // 判断是否为只读模式：普通用户编辑系统资源时启用
   const isReadOnly = userRole === 'user' && isSystemResource;
 
   useEffect(() => {
-    // 模拟加载声音数据
-    console.log('加载声音 ID:', id);
-    // 这里应该调用实际的API获取数据
-    // 实际应从API返回中获取 isSystem 字段
+    if (id) {
+      loadVoiceData(id);
+    }
   }, [id]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const loadVoiceData = async (voiceId: string) => {
+    setLoading(true);
+    try {
+      console.log('===== 加载声音数据 =====');
+      console.log('声音ID:', voiceId);
+
+      const res = await GetVoice({ id: voiceId }) as any;
+      console.log('完整响应:', res);
+      console.log('响应码:', res?.code);
+      console.log('响应消息:', res?.message);
+
+      if (res?.code === 200) {
+        // 尝试多种可能的数据路径
+        const data = res?.result || res?.data;
+        console.log('结果数据:', data);
+
+        if (!data) {
+          console.error('响应中没有数据');
+          alert('未找到声音数据');
+          return;
+        }
+
+        console.log('解析字段:');
+        console.log('- id:', data.id);
+        console.log('- name:', data.name);
+        console.log('- gender:', data.gender, `(类型: ${typeof data.gender})`);
+        console.log('- description:', data.description);
+        console.log('- control:', data.control);
+        console.log('- auditionText:', data.auditionText || data.audition_text || data.auditiontext);
+        console.log('- isSystem:', data.isSystem || data.is_system || data.IsSystem);
+        console.log('- status:', data.status);
+        console.log('- userId:', data.userId || data.user_id);
+        console.log('所有字段名:', Object.keys(data));
+        console.log('预览图相关字段:', {
+          previewUrl: data.previewUrl,
+          PreviewUrl: data.PreviewUrl,
+          preview_url: data.preview_url,
+          avatar: data.avatar,
+          Avatar: data.Avatar,
+          icon: data.icon,
+          Icon: data.Icon,
+          image: data.image,
+          Image: data.Image
+        });
+
+        const formData = {
+          name: data.name || '',
+          gender: data.gender === 2 ? 'male' : 'female',
+          description: data.description || '',
+          control: data.control || '',
+          previewImage: null,
+          auditionText: data.auditionText || data.audition_text || data.auditiontext || ''
+        };
+
+        console.log('设置表单数据:', formData);
+        setFormData(formData);
+
+        // 如果有预览图URL，设置到文件列表中显示
+        const previewUrl = data.previewUrl || data.PreviewUrl || '';
+        if (previewUrl) {
+          setUploadedFiles([{ url: previewUrl, name: '预览图', size: 0 }]);
+          console.log('设置预览图:', previewUrl);
+        }
+
+        const isSystem = data.isSystem === true || data.isSystem === 1 ||
+                         data.is_system === true || data.is_system === 1 ||
+                         data.IsSystem === true || data.IsSystem === 1;
+        setIsSystemResource(isSystem);
+        console.log('是否为系统资源:', isSystem);
+      } else {
+        console.error('获取声音数据失败:', res?.code, res?.message);
+        alert(res?.message || '获取声音数据失败');
+      }
+    } catch (error) {
+      console.error('加载声音数据异常:', error);
+      alert('加载声音数据失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('更新声音数据:', formData);
-    // 这里应该调用实际的API
-    navigate('/voice');
+
+    if (!id) {
+      alert('声音ID不存在');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // 准备数据
+      const payload: Record<string, unknown> = {
+        id,
+        name: formData.name,
+        gender: formData.gender === 'male' ? 2 : 1,
+        description: formData.description,
+        control: formData.control,
+        auditionText: formData.auditionText
+      };
+
+      // 如果上传了新的预览图，先上传图片
+      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
+        const formDataUpload = new FormData();
+        formDataUpload.append('id', id); // 添加 voiceId
+        formDataUpload.append('file', uploadedFiles[0].file);
+
+        const uploadRes = await UploadVoiceAudio(formDataUpload) as any;
+        console.log('图片上传响应:', uploadRes);
+
+        if (uploadRes?.code === 200 && uploadRes?.result) {
+          const imageUrl = typeof uploadRes.result === 'string'
+            ? uploadRes.result
+            : uploadRes.result?.url || uploadRes.result?.Url;
+          if (imageUrl) {
+            payload.previewUrl = imageUrl;
+          }
+        }
+      }
+
+      console.log('更新声音数据:', payload);
+      const res = await UpdateVoice(payload) as any;
+
+      if (res?.code === 200) {
+        alert('保存成功');
+        navigate('/voice?t=' + Date.now());
+      } else {
+        alert(res?.message || '保存失败');
+      }
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      alert(error.message || '保存失败');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -79,6 +208,17 @@ export default function VoiceEdit() {
   const changeSampleText = () => {
     setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
   };
+
+  if (loading) {
+    return (
+      <div className="voice-add-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="voice-add-page">
@@ -177,9 +317,18 @@ export default function VoiceEdit() {
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button type="submit" className="btn-submit">
-            <i className="fas fa-save"></i>
-            保存修改
+          <button type="submit" className="btn-submit" disabled={saving}>
+            {saving ? (
+              <>
+                <i className="fas fa-spinner fa-spin"></i>
+                保存中...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-save"></i>
+                保存修改
+              </>
+            )}
           </button>
           <Link to="/voice" className="btn-cancel">
             取消

@@ -16,3 +16,13 @@ export const UpdateApplication = (data: Params) => post('/Application/update', d
 export const RemoveApplication = (data: { id: string }) => post('/Application/remove', data);
 export const GenerateAppSecret = (data: { id: string }) =>
   post('/Application/generateSecret', data);
+
+// 文件上传接口
+export const UploadAppIcon = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
+  post('/Application/uploadIcon', data, undefined, onUploadProgress);
+
+export const UploadDemoVideo = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
+  post('/Application/uploadVideo', data, undefined, onUploadProgress);
+
+export const UploadWechatQr = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
+  post('/Application/uploadQr', data, undefined, onUploadProgress);

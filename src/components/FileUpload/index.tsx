@@ -7,7 +7,9 @@ import './index.scss';
 export interface FileInfo {
   name: string;
   size: number;
-  file: File;
+  file?: File;
+  /** 已上传文件的URL（用于显示已保存的图片） */
+  url?: string;
 }
 
 /**
@@ -84,9 +86,17 @@ export default function FileUpload({
 
   const previewUrls = useMemo(
     () =>
-      files.map((fileInfo) =>
-        fileInfo.file.type.startsWith('image/') ? URL.createObjectURL(fileInfo.file) : ''
-      ),
+      files.map((fileInfo) => {
+        // 如果有 url 属性（已上传的文件），直接使用
+        if (fileInfo.url) {
+          return fileInfo.url;
+        }
+        // 否则从 File 对象创建预览URL
+        if (fileInfo.file && fileInfo.file.type.startsWith('image/')) {
+          return URL.createObjectURL(fileInfo.file);
+        }
+        return '';
+      }),
     [files]
   );
 
@@ -95,13 +105,18 @@ export default function FileUpload({
 
   useEffect(() => {
     return () => {
-      previewUrls.forEach((url) => {
-        if (url) {
-          URL.revokeObjectURL(url);
+      // 只释放从 File 对象创建的 URL，不释放外部传入的 URL
+      previewUrls.forEach((url, index) => {
+        if (url && !files[index]?.url) {
+          try {
+            URL.revokeObjectURL(url);
+          } catch (e) {
+            // 忽略错误
+          }
         }
       });
     };
-  }, [previewUrls]);
+  }, [previewUrls, files]);
 
   /**
    * 格式化文件大小
@@ -118,31 +133,30 @@ export default function FileUpload({
   const validateFileType = (file: File): boolean => {
     if (accept === '*') return true;
 
-    // 处理带通配符的 MIME 类型（如 'image/*'）
-    if (accept.includes('/*')) {
-      const mimeType = accept.split('/*')[0];
-      return file.type.startsWith(mimeType);
-    }
-
-    // 处理具体的 MIME 类型（如 'video/webm', 'image/jpeg'）
-    if (!accept.includes(',') && !accept.startsWith('.')) {
-      return file.type === accept || file.type.includes(accept);
-    }
-
-    // 处理扩展名（如 '.pdf,.doc', '.webm'）
+    // 处理扩展名（如 '.pdf,.doc', '.webm', '.mp3'）
     const extensions = accept.split(',').map(ext => ext.trim().toLowerCase());
     const fileName = file.name.toLowerCase();
 
-    // 检查 MIME 类型匹配
+    // 先检查扩展名匹配（优先级更高，因为更准确）
     for (const ext of extensions) {
       if (ext.startsWith('.')) {
         // 扩展名匹配
         if (fileName.endsWith(ext)) {
           return true;
         }
+      } else if (ext.includes('/*')) {
+        // 带通配符的 MIME 类型（如 'image/*', 'audio/*'）
+        const mimeType = ext.split('/*')[0];
+        if (file.type.startsWith(mimeType)) {
+          return true;
+        }
       } else {
-        // MIME 类型匹配
-        if (file.type === ext || file.type.includes(ext)) {
+        // 具体的 MIME 类型（如 'video/webm', 'image/jpeg', 'audio/mpeg'）
+        // 或者非标准类型如 'audio/mp3'，需要特殊处理
+        const mimeCheck = ext === 'audio/mp3'
+          ? file.type === 'audio/mpeg' || file.type === 'audio/mp3'
+          : file.type === ext || file.type.includes(ext);
+        if (mimeCheck) {
           return true;
         }
       }
@@ -197,7 +211,7 @@ export default function FileUpload({
 
     // 图片数量限制校验（替换模式不报错，直接替换）
     if (typeof maxImageCount === 'number' && maxImageCount !== 1) {
-      const currentImageCount = files.filter((item) => item.file.type.startsWith('image/')).length;
+      const currentImageCount = files.filter((item) => item.file && item.file.type.startsWith('image/')).length;
       const newImageCount = validFiles.filter((item) => item.type.startsWith('image/')).length;
 
       if (currentImageCount + newImageCount > maxImageCount) {
@@ -217,7 +231,7 @@ export default function FileUpload({
     const newFileInfos: FileInfo[] = validFiles.map(file => ({
       name: file.name,
       size: file.size,
-      file,
+      file: file,
     }));
 
     // 合并文件列表
@@ -325,7 +339,7 @@ export default function FileUpload({
           </div>
           {files.map((fileInfo, index) => {
             const previewUrl = previewUrls[index];
-            const shouldShowPreview = showImagePreview && fileInfo.file.type.startsWith('image/') && Boolean(previewUrl);
+            const shouldShowPreview = showImagePreview && fileInfo.file && fileInfo.file.type.startsWith('image/') && Boolean(previewUrl);
 
             return (
             <div key={index} className="file-item">

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { GetDocKnowledgeList } from '@/api/knowledge';
+import { GetDocKnowledgeList, RemoveDocKnowledge } from '@/api/knowledge';
 import './Doc.scss';
 
 interface DocKnowledge {
@@ -10,9 +10,12 @@ interface DocKnowledge {
   docCount: number;
   status: 'enabled' | 'disabled';
   updateTime: string;
+  userId?: string | null;
+  isSystem?: boolean;
 }
 
 export default function DocKnowledge() {
+  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -20,22 +23,63 @@ export default function DocKnowledge() {
   const [knowledgeList, setKnowledgeList] = useState<DocKnowledge[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
+  // 根据角色确定标签名称
+  const tabLabels = userRole === 'admin'
+    ? { system: '系统知识库', mine: '用户知识库' }
+    : { system: '公共知识库', mine: '我的知识库' };
+
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '文档知识库管理' : '我的文档知识库';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的文档知识库'
+    : '管理我的文档知识库';
+
   // 加载文档知识库列表
   const fetchKnowledgeList = async () => {
     setLoading(true);
     try {
-      const res = await GetDocKnowledgeList() as any;
+      const res = await GetDocKnowledgeList({ tab: currentTab }) as any;
       console.log('文档知识库列表:', res);
-      
-      if (res?.code === 200 && res?.result?.records) {
-        const list = res.result.records.map((item: any) => ({
-          id: item.id,
-          name: item.name,
-          docCount: item.fileCount || 0,
-          status: item.status === 1 ? 'enabled' : 'disabled',
-          updateTime: item.updateTime || item.createTime || '-'
-        }));
-        setKnowledgeList(list);
+
+      if (res?.code === 200) {
+        // 确保 records 是数组
+        let records = res?.result?.records || res?.result?.list || res?.result || [];
+        if (!Array.isArray(records)) {
+          console.warn('records 不是数组，转为空数组:', records);
+          records = [];
+        }
+
+        const list = records.map((item: any) => {
+          // 处理嵌套的 BaseEntity 结构
+          const id = item.Id || item.id || item.baseEntity?.id || '';
+          const name = item.Name || item.name || item.baseEntity?.name || '';
+          const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+
+          return {
+            id: id,
+            name: name,
+            docCount: item.FileCount || item.fileCount || 0,
+            status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
+            updateTime: createTime || '-',
+            userId: item.UserId || item.userId || null,
+            isSystem: !item.UserId && !item.userId // 没有 userId 就是系统资源
+          };
+        });
+
+        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        const filteredList = list.filter((item) => {
+          if (currentTab === 'system') {
+            return item.isSystem === true;
+          } else {
+            return item.isSystem === false;
+          }
+        });
+
+        console.log('筛选后列表:', filteredList);
+        setKnowledgeList(filteredList);
       }
     } catch (error) {
       console.error('获取文档知识库列表失败:', error);
@@ -46,7 +90,7 @@ export default function DocKnowledge() {
 
   useEffect(() => {
     fetchKnowledgeList();
-  }, []);
+  }, [currentTab]);
 
   // 页面可见性变化时刷新
   useEffect(() => {
@@ -68,14 +112,29 @@ export default function DocKnowledge() {
     });
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteKbId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    setShowDeleteModal(false);
-    setDeleteKbId(null);
+  const confirmDelete = async () => {
+    if (!deleteKbId) return;
+
+    try {
+      const res = await RemoveDocKnowledge({ id: deleteKbId }) as any;
+      if (res?.code === 200) {
+        console.log('删除成功');
+        // 刷新列表
+        await fetchKnowledgeList();
+      } else {
+        console.error('删除失败:', res?.message);
+      }
+    } catch (error) {
+      console.error('删除失败:', error);
+    } finally {
+      setShowDeleteModal(false);
+      setDeleteKbId(null);
+    }
   };
 
   return (
@@ -88,13 +147,29 @@ export default function DocKnowledge() {
             <span>返回</span>
           </Link>
           <div className="header-title-group">
-            <h1 className="page-title">文档知识库</h1>
-            <p className="page-subtitle">管理文档类型的知识库</p>
+            <h1 className="page-title">{pageTitle}</h1>
+            <p className="page-subtitle">{pageSubtitle}</p>
           </div>
         </div>
         <Link to="/knowledge/add?type=doc" className="btn-primary">
           <i className="fas fa-plus"></i> 新增知识库
         </Link>
+      </div>
+
+      {/* 标签页切换 */}
+      <div className="tab-container">
+        <button
+          className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
+          onClick={() => setCurrentTab('system')}
+        >
+          {tabLabels.system}
+        </button>
+        <button
+          className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
+          onClick={() => setCurrentTab('mine')}
+        >
+          {tabLabels.mine}
+        </button>
       </div>
 
       {/* 操作栏 */}

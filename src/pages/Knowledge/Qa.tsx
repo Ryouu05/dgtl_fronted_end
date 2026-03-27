@@ -1,34 +1,110 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import { GetQAKnowledgeList, RemoveQAKnowledge } from '@/api/knowledge';
 import './Qa.scss';
 
 interface QaKnowledge {
-  id: number;
+  id: string;
   name: string;
   qaCount: number;
   status: 'enabled' | 'disabled';
   updateTime: string;
+  userId?: string | null;
+  isSystem?: boolean;
 }
 
 export default function QaKnowledge() {
+  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteKbId, setDeleteKbId] = useState<number | null>(null);
+  const [deleteKbId, setDeleteKbId] = useState<string | null>(null);
+  const [knowledgeList, setKnowledgeList] = useState<QaKnowledge[]>([]);
+  const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
 
-  const qaKnowledgeList: QaKnowledge[] = [
-    { id: 1, name: '常见问题知识库', qaCount: 86, status: 'enabled', updateTime: '2026-03-14' },
-    { id: 2, name: '产品问答知识库', qaCount: 156, status: 'enabled', updateTime: '2026-03-12' },
-    { id: 3, name: '服务咨询知识库', qaCount: 42, status: 'disabled', updateTime: '2026-03-09' },
-    { id: 4, name: '技术支持知识库', qaCount: 68, status: 'enabled', updateTime: '2026-03-07' },
-  ];
+  // 根据角色确定标签名称
+  const tabLabels = userRole === 'admin'
+    ? { system: '系统知识库', mine: '用户知识库' }
+    : { system: '公共知识库', mine: '我的知识库' };
+
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '问答知识库管理' : '我的问答知识库';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的问答知识库'
+    : '管理我的问答知识库';
+
+  // 加载问答知识库列表
+  const fetchKnowledgeList = async () => {
+    setLoading(true);
+    try {
+      const res = await GetQAKnowledgeList({ tab: currentTab }) as any;
+      console.log('问答知识库列表:', res);
+
+      if (res?.code === 200) {
+        // 确保 records 是数组
+        let records = res?.result?.records || res?.result?.list || res?.result || [];
+        if (!Array.isArray(records)) {
+          console.warn('records 不是数组，转为空数组:', records);
+          records = [];
+        }
+
+        const list = records.map((item: any) => {
+          // 处理嵌套的 BaseEntity 结构
+          const id = item.Id || item.id || item.baseEntity?.id || '';
+          const name = item.Name || item.name || item.baseEntity?.name || '';
+          const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+
+          return {
+            id: id,
+            name: name,
+            qaCount: item.ItemCount || item.itemCount || 0,
+            status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
+            updateTime: createTime || '-',
+            userId: item.UserId || item.userId || null,
+            isSystem: !item.UserId && !item.userId // 没有 userId 就是系统资源
+          };
+        });
+
+        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        const filteredList = list.filter((item) => {
+          if (currentTab === 'system') {
+            return item.isSystem === true;
+          } else {
+            return item.isSystem === false;
+          }
+        });
+
+        console.log('筛选后列表:', filteredList);
+        setKnowledgeList(filteredList);
+      }
+    } catch (error) {
+      console.error('获取问答知识库列表失败:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchKnowledgeList();
+  }, [currentTab]);
+
+  // 页面可见性变化时刷新
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchKnowledgeList();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   const getFilteredKnowledge = (): QaKnowledge[] => {
-    return qaKnowledgeList.filter(kb => {
+    return knowledgeList.filter(kb => {
       const matchKeyword = !searchKeyword ||
         kb.name.toLowerCase().includes(searchKeyword.toLowerCase());
       const matchStatus = !statusFilter || kb.status === statusFilter;
@@ -36,14 +112,29 @@ export default function QaKnowledge() {
     });
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteKbId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    setShowDeleteModal(false);
-    setDeleteKbId(null);
+  const confirmDelete = async () => {
+    if (!deleteKbId) return;
+
+    try {
+      const res = await RemoveQAKnowledge({ id: deleteKbId }) as any;
+      if (res?.code === 200) {
+        console.log('删除成功');
+        // 刷新列表
+        await fetchKnowledgeList();
+      } else {
+        console.error('删除失败:', res?.message);
+      }
+    } catch (error) {
+      console.error('删除失败:', error);
+    } finally {
+      setShowDeleteModal(false);
+      setDeleteKbId(null);
+    }
   };
 
   const handleToggleStatus = (id: number) => {
@@ -66,13 +157,29 @@ export default function QaKnowledge() {
             <span>返回</span>
           </Link>
           <div className="header-title-group">
-            <h1 className="page-title">问答知识库</h1>
-            <p className="page-subtitle">管理问答对类型的知识库</p>
+            <h1 className="page-title">{pageTitle}</h1>
+            <p className="page-subtitle">{pageSubtitle}</p>
           </div>
         </div>
         <Link to="/knowledge/add?type=qa" className="btn-primary">
           <i className="fas fa-plus"></i> 新增知识库
         </Link>
+      </div>
+
+      {/* 标签页切换 */}
+      <div className="tab-container">
+        <button
+          className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
+          onClick={() => setCurrentTab('system')}
+        >
+          {tabLabels.system}
+        </button>
+        <button
+          className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
+          onClick={() => setCurrentTab('mine')}
+        >
+          {tabLabels.mine}
+        </button>
       </div>
 
       {/* 操作栏 */}
@@ -112,8 +219,14 @@ export default function QaKnowledge() {
       </div>
 
       {/* 知识库卡片网格 */}
-      <div className="kb-grid">
-        {getFilteredKnowledge().map(kb => (
+      {loading ? (
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      ) : (
+        <div className="kb-grid">
+          {getFilteredKnowledge().map(kb => (
           <div key={kb.id} className="kb-card">
             <div className="kb-card-header">
               <div className="kb-icon">
@@ -176,7 +289,8 @@ export default function QaKnowledge() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* 删除确认弹窗 */}
       {showDeleteModal && (

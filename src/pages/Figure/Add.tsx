@@ -41,6 +41,7 @@ interface FormData {
   aiPrompt: string;
   imageFile: File | null;
   autoGenerateVideo: boolean;
+  removeBackground: boolean; // 是否去除背景
 }
 
 // 扩展表单数据，包含视频上传相关
@@ -70,20 +71,21 @@ export default function FigureAdd() {
     aiPrompt: '',
     imageFile: null,
     autoGenerateVideo: true,
+    removeBackground: false, // 默认不去除背景
     createType: 'ai',
     isGenerating: false,
     aiGenerated: false,
     aiTasks: [
-      { actionType: ActionType.IDLE, actionName: '待机动作', progress: 0, status: 'pending' },
-      { actionType: ActionType.GREETING, actionName: '打招呼动作', progress: 0, status: 'pending' },
-      { actionType: ActionType.EXPLAINING, actionName: '讲解动作', progress: 0, status: 'pending' },
-      { actionType: ActionType.CUSTOM, actionName: '特定动作', progress: 0, status: 'pending' }
+      { actionType: ActionType.IDLE, actionName: '待机', progress: 0, status: 'pending' },
+      { actionType: ActionType.GREETING, actionName: '问候', progress: 0, status: 'pending' },
+      { actionType: ActionType.EXPLAINING, actionName: '讲解', progress: 0, status: 'pending' },
+      { actionType: ActionType.CUSTOM, actionName: '自定义', progress: 0, status: 'pending' }
     ],
     aiVideoTriggers: {
       [ActionType.IDLE]: '',
-      [ActionType.GREETING]: '你好,打个招呼,哈喽,您好',
-      [ActionType.EXPLAINING]: '讲解,介绍,说明,解释',
-      [ActionType.CUSTOM]: '跳个舞,来一段,表演一下'
+      [ActionType.GREETING]: '你好|哈喽|您好|打招呼',
+      [ActionType.EXPLAINING]: '讲解|介绍|说明|解释',
+      [ActionType.CUSTOM]: '跳个舞|来一段|表演一下'
     },
     uploadVideos: {}
   });
@@ -578,6 +580,18 @@ export default function FigureAdd() {
             </div>
 
             <div className="form-group">
+              <label className="form-label">风格</label>
+              <FormSelect
+                value={formData.style}
+                onChange={(e) => updateField('style', e.target.value)}
+              >
+                <option value="modern">现代风格</option>
+                <option value="ancient">古风风格</option>
+                <option value="cartoon">卡通风格</option>
+              </FormSelect>
+            </div>
+
+            <div className="form-group">
               <label className="form-label">描述</label>
               <textarea
                 className="form-textarea"
@@ -690,6 +704,35 @@ export default function FigureAdd() {
                       </div>
                     )}
                   </div>
+
+                  {/* 去除背景选项 */}
+                  {formData.imageFile && (
+                    <div className="form-group" style={{ marginTop: '16px' }}>
+                      <label className="form-label">去除背景</label>
+                      <div className="remove-background-options">
+                        <label className={`radio-option ${!formData.removeBackground ? 'active' : ''}`}>
+                          <input
+                            type="radio"
+                            name="removeBackground"
+                            checked={!formData.removeBackground}
+                            onChange={() => updateField('removeBackground', false)}
+                          />
+                          <span className="radio-label">否</span>
+                          <span className="radio-desc">数字人使用原图背景，更换背景功能受限</span>
+                        </label>
+                        <label className={`radio-option ${formData.removeBackground ? 'active' : ''}`}>
+                          <input
+                            type="radio"
+                            name="removeBackground"
+                            checked={formData.removeBackground}
+                            onChange={() => updateField('removeBackground', true)}
+                          />
+                          <span className="radio-label">是</span>
+                          <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
+                        </label>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* AI描述输入 */}
@@ -736,6 +779,35 @@ export default function FigureAdd() {
                       </div>
                     )}
                   </div>
+
+                  {/* 去除背景选项 */}
+                  {formData.imageFile && (
+                    <div className="form-group" style={{ marginTop: '16px' }}>
+                      <label className="form-label">去除背景</label>
+                      <div className="remove-background-options">
+                        <label className={`radio-option ${!formData.removeBackground ? 'active' : ''}`}>
+                          <input
+                            type="radio"
+                            name="removeBackground"
+                            checked={!formData.removeBackground}
+                            onChange={() => updateField('removeBackground', false)}
+                          />
+                          <span className="radio-label">否</span>
+                          <span className="radio-desc">数字人使用原图背景，更换背景功能受限</span>
+                        </label>
+                        <label className={`radio-option ${formData.removeBackground ? 'active' : ''}`}>
+                          <input
+                            type="radio"
+                            name="removeBackground"
+                            checked={formData.removeBackground}
+                            onChange={() => updateField('removeBackground', true)}
+                          />
+                          <span className="radio-label">是</span>
+                          <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
+                        </label>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* 4种动作视频上传区域 */}
@@ -798,7 +870,7 @@ export default function FigureAdd() {
                                 <input
                                   type="text"
                                   className="form-input"
-                                  placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                                  placeholder="多个触发词用竖线分隔，如：你好|哈喽|您好"
                                   value={video.triggers.join(',')}
                                   onChange={(e) => {
                                     const newTriggers = e.target.value.split(',').map(t => t.trim()).filter(t => t);
@@ -947,12 +1019,6 @@ export default function FigureAdd() {
                   </p>
                   <p className="preview-type">
                     <span className="type-badge">{formData.createType === 'ai' ? 'AI生成' : '上传文件'}</span>
-                    {formData.createType === 'ai' && (
-                      <span className="style-badge">
-                        {formData.style === 'modern' ? '现代风格' :
-                         formData.style === 'ancient' ? '古风风格' : '卡通风格'}
-                      </span>
-                    )}
                   </p>
                 </div>
               </div>

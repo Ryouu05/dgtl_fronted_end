@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { GetFigure, UpdateFigure } from '@/api/figure';
+import { GetFigure, UpdateFigure, UploadFigureImage } from '@/api/figure';
 import './Edit.scss';
 
 interface ActionVideo {
@@ -22,6 +22,7 @@ interface Figure {
   description: string;
   status: number; // 1=启用, 2=禁用
   previewUrl?: string;
+  createType?: 'ai' | 'upload'; // 创建方式
 }
 
 export default function FigureEdit() {
@@ -32,6 +33,9 @@ export default function FigureEdit() {
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
   const [figureData, setFigureData] = useState<Figure | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [removeBackground, setRemoveBackground] = useState(false); // 是否去除背景
+  const [showReuploadModal, setShowReuploadModal] = useState(false); // 是否显示重新上传弹窗
 
   const [formData, setFormData] = useState({
     name: '',
@@ -64,7 +68,10 @@ export default function FigureEdit() {
         const data = res.result;
         console.log('后端返回的原始数据:', data);
         console.log('gender字段值:', data.gender, '类型:', typeof data.gender);
-        setFigureData(data);
+        setFigureData({
+          ...data,
+          createType: data.createType || 'ai' // 默认为AI生成方式
+        });
         // 处理gender字段：可能是数字(1/2)、字符串("男"/"女")或字符串数字("1"/"2")
         const genderValue = data.gender;
         let isMale = false;
@@ -178,6 +185,78 @@ export default function FigureEdit() {
     e.target.value = '';
   };
 
+  // 重新上传形象图片
+  const handleReUploadImage = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToastMessage('仅支持图片格式', 'error');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showToastMessage('图片大小不能超过5MB', 'error');
+      return;
+    }
+
+    setUploadingImage(true);
+    setShowReuploadModal(false);
+    try {
+      console.log('开始重新上传形象图片...');
+      console.log('去除背景:', removeBackground);
+      const formData = new FormData();
+      formData.append('file', file);
+      if (removeBackground) {
+        formData.append('removeBackground', '1');
+      }
+
+      const uploadResponse = await UploadFigureImage(formData) as any;
+      console.log('图片上传响应:', uploadResponse);
+
+      if (uploadResponse?.code === 200 && uploadResponse?.result) {
+        const imageUrl = typeof uploadResponse.result === 'string'
+          ? uploadResponse.result
+          : uploadResponse.result.url;
+
+        // 更新预览URL
+        if (figureData) {
+          setFigureData({
+            ...figureData,
+            previewUrl: imageUrl
+          });
+        }
+
+        showToastMessage('形象图片重新上传成功', 'success');
+      } else {
+        showToastMessage('图片上传失败', 'error');
+      }
+    } catch (error) {
+      console.error('重新上传图片失败:', error);
+      showToastMessage('图片上传失败', 'error');
+    } finally {
+      setUploadingImage(false);
+      setRemoveBackground(false); // 重置去除背景选项
+    }
+  };
+
+  // 处理文件选择
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setShowReuploadModal(true);
+      // 暂存文件引用，稍后使用
+      (e.target as any).tempFile = file;
+    }
+  };
+
+  // 确认重新上传
+  const confirmReupload = () => {
+    const input = document.querySelector('.btn-reupload-image input[type="file"]') as HTMLInputElement;
+    const file = (input as any).tempFile;
+    if (file) {
+      handleReUploadImage(file);
+      input.value = '';
+    }
+  };
+
   return (
     <div className="figure-edit-page">
       {/* Toast 提示 */}
@@ -197,7 +276,23 @@ export default function FigureEdit() {
         {/* 左侧预览 */}
         <div className="figure-edit-sidebar">
           <div className="preview-card">
-            <h3 className="preview-card-title">形象预览</h3>
+            <div className="preview-card-header">
+              <h3 className="preview-card-title">形象预览</h3>
+              {/* AI生成方式的形象显示重新上传按钮 */}
+              {figureData?.createType === 'ai' && (
+                <label className="btn-reupload-image" title="重新上传形象图片">
+                  <i className={`fas ${uploadingImage ? 'fa-spinner fa-spin' : 'fa-upload'}`}></i>
+                  {uploadingImage ? '上传中...' : '重新上传'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    disabled={uploadingImage}
+                    className="hidden-input"
+                  />
+                </label>
+              )}
+            </div>
             <div className="preview-image">
               {figureData?.previewUrl ? (
                 <img
@@ -373,6 +468,63 @@ export default function FigureEdit() {
           </form>
         </div>
       </div>
+
+      {/* 重新上传弹窗 */}
+      {showReuploadModal && (
+        <div className="modal-backdrop" onClick={() => setShowReuploadModal(false)}>
+          <div className="modal-box reupload-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">重新上传形象图片</h3>
+              <button onClick={() => setShowReuploadModal(false)} className="modal-close">
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label className="form-label">去除背景</label>
+                <div className="remove-background-options">
+                  <label className={`radio-option ${!removeBackground ? 'active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="removeBackground"
+                      checked={!removeBackground}
+                      onChange={() => setRemoveBackground(false)}
+                    />
+                    <span className="radio-label">否</span>
+                    <span className="radio-desc">数字人使用原图背景，更换背景功能受限</span>
+                  </label>
+                  <label className={`radio-option ${removeBackground ? 'active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="removeBackground"
+                      checked={removeBackground}
+                      onChange={() => setRemoveBackground(true)}
+                    />
+                    <span className="radio-label">是</span>
+                    <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button onClick={() => setShowReuploadModal(false)} className="btn-cancel">
+                取消
+              </button>
+              <button onClick={confirmReupload} className="btn-primary" disabled={uploadingImage}>
+                {uploadingImage ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i> 上传中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-upload"></i> 确认上传
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

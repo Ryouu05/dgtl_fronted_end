@@ -49,6 +49,12 @@ export default function FigureList() {
     ? { system: '系统形象', mine: '用户形象' }
     : { system: '公共形象', mine: '我的形象' };
 
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '形象管理' : '我的形象';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的数字人形象'
+    : '管理我的数字人形象';
+
   const fetchFigures = useCallback(async () => {
     // 防止并发请求
     if (isFetchingRef.current) {
@@ -184,8 +190,8 @@ export default function FigureList() {
     <div className="figure-page">
       <div className="page-header">
         <div className="header-title-group">
-          <h1 className="page-title">形象管理</h1>
-          <p className="page-subtitle">管理数字人的形象资源</p>
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">{pageSubtitle}</p>
         </div>
         <div className="header-actions">
           <Link to="/figure/add" className="btn-primary">

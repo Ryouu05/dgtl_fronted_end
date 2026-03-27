@@ -40,6 +40,12 @@ export default function BackgroundList() {
     ? { system: '系统背景', mine: '用户背景' }
     : { system: '公共背景', mine: '我的背景' };
 
+  // 根据角色确定页面标题和副标题
+  const pageTitle = userRole === 'admin' ? '背景管理' : '我的背景';
+  const pageSubtitle = userRole === 'admin'
+    ? '管理系统和用户创建的数字人背景'
+    : '管理我的数字人背景';
+
   // 加载背景列表
   useEffect(() => {
     fetchBackgrounds();
@@ -193,8 +199,8 @@ export default function BackgroundList() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-title-group">
-          <h1 className="page-title">背景管理</h1>
-          <p className="page-subtitle">管理系统和用户创建的数字人背景</p>
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">{pageSubtitle}</p>
         </div>
         <Link to="/background/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增背景

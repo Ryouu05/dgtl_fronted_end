@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { GetQAKnowledge } from '@/api/knowledge';
 import './QaDetail.scss';
 
 interface QaPair {
@@ -9,31 +10,66 @@ interface QaPair {
 }
 
 interface QaKnowledge {
-  id: number;
+  id: string;
   name: string;
   qaCount: number;
   status: 'enabled' | 'disabled';
   updateTime: string;
+  description?: string;
+  isSystem?: boolean;
 }
-
-// 模拟知识库数据（暂时复制，后续改用接口获取）
-const qaKnowledgeList: QaKnowledge[] = [
-  { id: 1, name: '常见问题知识库', qaCount: 86, status: 'enabled', updateTime: '2026-03-14' },
-  { id: 2, name: '产品问答知识库', qaCount: 156, status: 'enabled', updateTime: '2026-03-12' },
-  { id: 3, name: '服务咨询知识库', qaCount: 42, status: 'disabled', updateTime: '2026-03-09' },
-  { id: 4, name: '技术支持知识库', qaCount: 68, status: 'enabled', updateTime: '2026-03-07' },
-];
 
 export default function QaDetail() {
   const { id } = useParams<{ id: string }>();
-  const kb = qaKnowledgeList.find(k => k.id === Number(id));
+  const [kb, setKb] = useState<QaKnowledge | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const [searchKeyword, setSearchKeyword] = useState('');
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
-  // 模拟问答对数据
+  // 从API获取知识库详情
+  useEffect(() => {
+    const fetchKbDetail = async () => {
+      if (!id) return;
+
+      setLoading(true);
+      try {
+        console.log('===== 获取问答知识库详情 =====');
+        console.log('知识库ID:', id);
+
+        const res = await GetQAKnowledge({ id }) as any;
+        console.log('知识库详情响应:', res);
+
+        if (res?.code === 200 && res?.result) {
+          const data = res.result;
+          const kbDetail: QaKnowledge = {
+            id: data.id || data.Id || '',
+            name: data.name || data.Name || '',
+            qaCount: data.ItemCount || data.itemCount || 0,
+            status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
+            updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
+            description: data.description || data.Description || '',
+            isSystem: data.isSystem === true || data.isSystem === 1
+          };
+
+          console.log('知识库详情:', kbDetail);
+          setKb(kbDetail);
+        } else {
+          console.error('获取知识库详情失败:', res?.message);
+        }
+      } catch (error) {
+        console.error('获取知识库详情异常:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchKbDetail();
+  }, [id]);
+
+  // 模拟问答对数据（TODO: 从API获取）
   const [qaPairs, setQaPairs] = useState<QaPair[]>([
     { id: 1, question: '你们的工作时间是什么？', answer: '我们的工作时间为周一至周五 9:00-18:00。' },
     { id: 2, question: '如何联系客服？', answer: '您可以通过在线聊天、电话 400-xxx-xxxx 或邮件 support@example.com 联系我们。' },
@@ -120,6 +156,17 @@ export default function QaDetail() {
     setShowDeleteModal(false);
     setDeletePairId(null);
   };
+
+  if (loading) {
+    return (
+      <div className="qa-detail-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!kb) {
     return (

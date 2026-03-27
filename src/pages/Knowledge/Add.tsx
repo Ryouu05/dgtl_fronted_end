@@ -20,10 +20,11 @@ export default function KnowledgeAdd() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get('type') as KbType | null;
+  const fromParam = searchParams.get('from') || 'system';
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
   const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
   const [qaFiles, setQaFiles] = useState<File[]>([]);
-  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
+  const [ownerType, setOwnerType] = useState<'system' | 'user'>(fromParam === 'mine' ? 'user' : 'system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -81,6 +82,11 @@ export default function KnowledgeAdd() {
     setLoading(true);
 
     try {
+      console.log('===== 开始保存知识库 =====');
+      console.log('知识库类型:', kbType);
+      console.log('资源所有者类型:', ownerType);
+      console.log('选中用户ID:', selectedUserId);
+
       // 构建保存数据
       const payload: Record<string, unknown> = {
         name: formData.name,
@@ -89,15 +95,20 @@ export default function KnowledgeAdd() {
 
       // 资源所有者信息
       if (ownerType === 'system') {
-        // 公共资源：userId 为空字符串
+        // 公共资源：isSystem = 1, userId 为空字符串
+        payload.isSystem = 1;
         payload.userId = '';
+        console.log('✓ 创建公共知识库：isSystem = 1, userId = ""');
       } else if (ownerType === 'user') {
+        // 私人资源：isSystem = 0
+        payload.isSystem = 0;
         if (!selectedUserId) {
           alert('请选择用户');
           setLoading(false);
           return;
         }
         payload.userId = selectedUserId;
+        console.log('✓ 创建私人知识库：isSystem = 0, userId =', selectedUserId);
       }
 
       let kbId = '';
@@ -174,7 +185,7 @@ export default function KnowledgeAdd() {
       }
 
       alert('保存成功');
-      navigate(kbType === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
+      navigate(kbType === 'doc' ? `/knowledge/doc?from=${fromParam}` : `/knowledge/qa?from=${fromParam}`);
     } catch (error: any) {
       console.error('保存失败:', error);
       alert(error.message || '保存失败，请稍后重试');

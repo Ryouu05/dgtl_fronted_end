@@ -57,6 +57,28 @@ export default function ContentManagement() {
           </div>
           <i className="fas fa-chevron-right config-arrow"></i>
         </Link>
+
+        <Link to="/content/operation-log" className="config-card">
+          <div className="config-icon operation-log">
+            <i className="fas fa-history"></i>
+          </div>
+          <div className="config-content">
+            <h3 className="config-title">操作日志</h3>
+            <p className="config-desc">查看系统操作记录和统计分析</p>
+          </div>
+          <i className="fas fa-chevron-right config-arrow"></i>
+        </Link>
+
+        <Link to="/content/user-quota" className="config-card">
+          <div className="config-icon user-quota">
+            <i className="fas fa-gift"></i>
+          </div>
+          <div className="config-content">
+            <h3 className="config-title">新用户额度</h3>
+            <p className="config-desc">配置新用户注册后的免费使用额度</p>
+          </div>
+          <i className="fas fa-chevron-right config-arrow"></i>
+        </Link>
       </div>
     </div>
   );

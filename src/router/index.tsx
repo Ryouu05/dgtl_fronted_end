@@ -32,6 +32,8 @@ import AiConfig from '@/pages/Content/AiConfig';
 import AgreementManagement from '@/pages/Content/Agreement';
 import AppInfo from '@/pages/Content/AppInfo';
 import ScriptManagement from '@/pages/Content/Script';
+import OperationLog from '@/pages/Content/OperationLog';
+import UserQuota from '@/pages/Content/UserQuota';
 import UserManagement from '@/pages/User';
 import UserAdd from '@/pages/User/Add';
 import UserEdit from '@/pages/User/Edit';
@@ -274,6 +276,22 @@ const router = createHashRouter([
         element: (
           <MainLayout>
             <ScriptManagement />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'content/operation-log',
+        element: (
+          <MainLayout>
+            <OperationLog />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'content/user-quota',
+        element: (
+          <MainLayout>
+            <UserQuota />
           </MainLayout>
         )
       },

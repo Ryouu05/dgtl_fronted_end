@@ -5,8 +5,13 @@ import path from "path";
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [tailwindcss(), react()],
-    base: './', // 使用相对路径，适配动态部署路径,
+    plugins: [
+        tailwindcss(),
+        react({
+            babel: false
+        })
+    ],
+    base: './', // 使用相对路径，适配动态部署路径
     resolve: {
         alias: {
             '@': path.resolve(__dirname, 'src')

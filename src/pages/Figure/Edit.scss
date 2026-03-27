@@ -833,3 +833,163 @@
     }
   }
 }
+
+// ==================== 预览卡片标题 ====================
+.preview-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+// ==================== 重新上传按钮 ====================
+.btn-reupload-image {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(96, 93, 255, 0.3);
+  background: rgba(96, 93, 255, 0.1);
+  color: #605DFF;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(96, 93, 255, 0.15);
+    border-color: #605DFF;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .hidden-input {
+    display: none;
+  }
+}
+
+// ==================== 去除背景选项样式 ====================
+.remove-background-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    [data-theme="light"] & {
+      border-color: rgba(0, 0, 0, 0.1);
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    &:hover {
+      border-color: rgba(96, 93, 255, 0.3);
+      background: rgba(96, 93, 255, 0.05);
+    }
+
+    &.active {
+      border-color: #605DFF;
+      background: rgba(96, 93, 255, 0.1);
+    }
+
+    input[type="radio"] {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      accent-color: #605DFF;
+      cursor: pointer;
+    }
+
+    .radio-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: oklch(var(--bc));
+      min-width: 40px;
+    }
+
+    .radio-desc {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      line-height: 1.5;
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+    }
+  }
+}
+
+
+// ==================== 重新上传弹窗 ====================
+.reupload-modal {
+  max-width: 500px;
+
+  .modal-body {
+    padding: 24px;
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+    [data-theme="light"] & {
+      border-top-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-cancel {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: oklch(var(--bc));
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    .btn-primary {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #605DFF;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      &:hover:not(:disabled) {
+        background: #5048ff;
+        transform: translateY(-1px);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+

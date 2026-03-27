@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
 import './Knowledge.scss';
 
 interface KnowledgeItem {
-  id: string;
+  id: number;
   name: string;
   type: 'doc' | 'qa';
   contentCount: number;
@@ -14,105 +13,34 @@ interface KnowledgeItem {
   isSystem: boolean;
 }
 
+// 模拟数据（后续改用接口获取）
+const systemKnowledgeList: KnowledgeItem[] = [
+  { id: 1, name: '产品介绍知识库', type: 'doc', contentCount: 8, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-15', isSystem: true },
+  { id: 2, name: '公司政策知识库', type: 'doc', contentCount: 12, contentUnit: '份文档', status: 'disabled', updateTime: '2026-03-10', isSystem: true },
+  { id: 3, name: '技术文档知识库', type: 'doc', contentCount: 24, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-08', isSystem: true },
+  { id: 4, name: '常见问题知识库', type: 'qa', contentCount: 86, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-14', isSystem: true },
+  { id: 5, name: '产品问答知识库', type: 'qa', contentCount: 156, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-12', isSystem: true },
+  { id: 6, name: '技术支持知识库', type: 'qa', contentCount: 68, contentUnit: '条问答', status: 'enabled', updateTime: '2026-03-07', isSystem: true },
+];
+
+const myKnowledgeList: KnowledgeItem[] = [
+  { id: 7, name: '培训资料知识库', type: 'doc', contentCount: 16, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-05', isSystem: false },
+  { id: 8, name: '内部文档知识库', type: 'doc', contentCount: 5, contentUnit: '份文档', status: 'enabled', updateTime: '2026-03-03', isSystem: false },
+  { id: 9, name: '服务咨询知识库', type: 'qa', contentCount: 42, contentUnit: '条问答', status: 'disabled', updateTime: '2026-03-09', isSystem: false },
+];
+
 export default function KnowledgeList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
-  const [knowledgeList, setKnowledgeList] = useState<KnowledgeItem[]>([]);
-  const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
-  const userId = localStorage.getItem('userId') || '';
 
   // 根据角色确定标签名称
   const tabLabels = userRole === 'admin'
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 
-  // 加载知识库列表
-  const fetchKnowledgeList = async () => {
-    setLoading(true);
-    try {
-      const [docRes, qaRes] = await Promise.all([
-        GetDocKnowledgeList() as any,
-        GetQAKnowledgeList() as any
-      ]);
-
-      const docList: KnowledgeItem[] = [];
-      const qaList: KnowledgeItem[] = [];
-
-      console.log('文档知识库返回:', docRes);
-      console.log('问答知识库返回:', qaRes);
-
-      if (docRes?.code === 200 && docRes?.result?.records) {
-        docRes.result.records.forEach((item: any) => {
-          docList.push({
-            id: item.id,
-            name: item.name,
-            type: 'doc',
-            contentCount: item.fileCount || 0,
-            contentUnit: '份文档',
-            status: item.status === 1 ? 'enabled' : 'disabled',
-            updateTime: item.updateTime || item.createTime || new Date().toISOString().split('T')[0],
-            isSystem: item.isSystem === true || !item.userId
-          });
-        });
-      }
-
-      if (qaRes?.code === 200 && qaRes?.result?.records) {
-        qaRes.result.records.forEach((item: any) => {
-          qaList.push({
-            id: item.id,
-            name: item.name,
-            type: 'qa',
-            contentCount: item.itemCount || 0,
-            contentUnit: '条问答',
-            status: item.status === 1 ? 'enabled' : 'disabled',
-            updateTime: item.updateTime || item.createTime || new Date().toISOString().split('T')[0],
-            isSystem: item.isSystem === true || !item.userId
-          });
-        });
-      }
-
-      const allList = [...docList, ...qaList];
-      console.log('知识库总数:', allList.length);
-      console.log('系统知识库:', allList.filter(i => i.isSystem).length);
-      console.log('我的知识库:', allList.filter(i => !i.isSystem).length);
-      setKnowledgeList(allList);
-    } catch (error) {
-      console.error('获取知识库列表失败:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchKnowledgeList();
-  }, []);
-
-  // 页面可见性变化时刷新（从创建页面返回时）
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        console.log('页面可见，刷新知识库列表');
-        fetchKnowledgeList();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
-
-  // 根据当前tab筛选数据
-  const currentList = knowledgeList.filter(item => {
-    if (currentTab === 'system') {
-      return item.isSystem;
-    } else {
-      // 我的知识库：非系统知识库
-      return !item.isSystem;
-    }
-  });
-
-  console.log('当前tab:', currentTab, '筛选后数量:', currentList.length);
-  console.log('currentList内容:', currentList.map(i => ({ name: i.name, isSystem: i.isSystem })));
+  const currentList = currentTab === 'system' ? systemKnowledgeList : myKnowledgeList;
 
   // 按类型统计
   const docList = currentList.filter(k => k.type === 'doc');
@@ -124,7 +52,7 @@ export default function KnowledgeList() {
 
   // 最近更新（按时间倒序取前5条）
   const recentList = [...currentList]
-    .sort((a, b) => String(b.updateTime).localeCompare(String(a.updateTime)))
+    .sort((a, b) => b.updateTime.localeCompare(a.updateTime))
     .slice(0, 5);
 
   return (
@@ -158,7 +86,7 @@ export default function KnowledgeList() {
 
       {/* 知识库类型选择 */}
       <div className="kb-type-selector">
-        <Link to="/knowledge/doc" className="kb-type-card">
+        <Link to={`/knowledge/doc?from=${currentTab}`} className="kb-type-card">
           <div className="kb-type-icon doc-type">
             <i className="fas fa-file-alt"></i>
           </div>
@@ -178,7 +106,7 @@ export default function KnowledgeList() {
           </div>
         </Link>
 
-        <Link to="/knowledge/qa" className="kb-type-card">
+        <Link to={`/knowledge/qa?from=${currentTab}`} className="kb-type-card">
           <div className="kb-type-icon qa-type">
             <i className="fas fa-comments"></i>
           </div>

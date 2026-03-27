@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { GetApplication, GetApplicationList, SaveApplication, UpdateApplication } from '@/api/application';
+import FileUpload, { type FileInfo } from '@/components/FileUpload';
+import { GetApplication, GetApplicationList, SaveApplication, UpdateApplication, UploadAppIcon, UploadDemoVideo, UploadWechatQr } from '@/api/application';
 import './AppInfo.scss';
 
 export default function AppInfo() {
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
@@ -13,13 +15,29 @@ export default function AppInfo() {
     id: '',
     appName: '琥珀AI数字人',
     appVersion: '1.0.0',
-    companyName: '琥珀科技',
-    companyWebsite: 'https://example.com',
-    supportEmail: 'support@example.com',
-    supportPhone: '400-123-4567',
-    appIcon: null as File | null
+    clientLink: 'https://example.com/client',
+    appIconUrl: '',
+    demoVideoUrl: '',
+    wechatQrUrl: ''
   });
 
+  const [appIcon, setAppIcon] = useState<File | null>(null);
+  const [demoVideo, setDemoVideo] = useState<File | null>(null);
+  const [wechatQr, setWechatQr] = useState<File | null>(null);
+  const [copySuccess, setCopySuccess] = useState(false);
+  const [isVideoDragging, setIsVideoDragging] = useState(false);
+  const [appIconFiles, setAppIconFiles] = useState<FileInfo[]>([]);
+  const [wechatQrFiles, setWechatQrFiles] = useState<FileInfo[]>([]);
+
+  // 视频预览URL
+  const demoVideoUrl = useMemo(() => {
+    if (demoVideo) {
+      return URL.createObjectURL(demoVideo);
+    }
+    return appInfo.demoVideoUrl || '';
+  }, [demoVideo, appInfo.demoVideoUrl]);
+
+  // 加载应用信息
   useEffect(() => {
     loadAppInfo();
   }, []);
@@ -32,90 +50,234 @@ export default function AppInfo() {
   };
 
   const loadAppInfo = async () => {
+    setLoading(true);
     try {
-      console.log('开始加载应用信息...');
-
-      // 先查询列表，获取第一条记录
+      console.log('===== 开始加载应用信息 =====');
       const listRes = await GetApplicationList({ page: 1, pageSize: 1 }) as any;
       console.log('应用信息列表响应:', listRes);
 
       if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
-        // 有记录，加载第一条
-        const firstRecord = listRes.result.records[0];
-        console.log('找到已保存的应用信息:', firstRecord);
+        const record = listRes.result.records[0];
+        console.log('应用信息记录:', record);
+        console.log('解析字段:');
+        console.log('- id:', record.id);
+        console.log('- appName:', record.appName);
+        console.log('- appVersion:', record.appVersion);
+        console.log('- callbackUrl:', record.callbackUrl);
+        console.log('- clientLink:', record.clientLink);
+        console.log('- appLogo:', record.appLogo);
+        console.log('- appIconUrl:', record.appIconUrl);
+        console.log('- demoVideoUrl:', record.demoVideoUrl);
+        console.log('- wechatQrUrl:', record.wechatQrUrl);
 
-        setAppInfo({
-          id: firstRecord.id || '',
-          appName: firstRecord.name || firstRecord.appName || '琥珀AI数字人',
-          appVersion: firstRecord.appVersion || '1.0.0',
-          companyName: firstRecord.companyName || '琥珀科技',
-          companyWebsite: firstRecord.companyWebsite || 'https://example.com',
-          supportEmail: firstRecord.supportEmail || 'support@example.com',
-          supportPhone: firstRecord.supportPhone || '400-123-4567',
-          appIcon: null
-        });
+        const appIconUrl = record.appLogo || record.appIconUrl || '';
+        const demoVideoUrl = record.demoVideoUrl || '';
+        const wechatQrUrl = record.wechatQrUrl || '';
+
+        const appInfoData = {
+          id: record.id || '',
+          appName: record.appName || '琥珀AI数字人',
+          appVersion: record.appVersion || '1.0.0',
+          clientLink: record.callbackUrl || record.clientLink || 'https://example.com/client',
+          appIconUrl,
+          demoVideoUrl,
+          wechatQrUrl
+        };
+
+        console.log('设置应用信息:', appInfoData);
+        setAppInfo(appInfoData);
+
+        // 设置图片预览（从URL创建FileInfo对象）
+        if (appIconUrl) {
+          setAppIconFiles([{ url: appIconUrl, name: '应用图标', size: 0 }]);
+          console.log('设置应用图标预览:', appIconUrl);
+        }
+
+        if (wechatQrUrl) {
+          setWechatQrFiles([{ url: wechatQrUrl, name: '微信二维码', size: 0 }]);
+          console.log('设置微信二维码预览:', wechatQrUrl);
+        }
       } else {
-        console.log('没有找到已保存的应用信息，使用默认值');
+        console.log('没有找到应用信息记录，使用默认值');
       }
     } catch (error) {
       console.error('加载应用信息失败:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleSave = async () => {
-    // 验证应用名称最小长度
     if (!appInfo.appName.trim()) {
       showToastMessage('请输入应用名称', 'error');
-      setLoading(false);
       return;
     }
 
     if (appInfo.appName.trim().length < 5) {
       showToastMessage('应用名称至少需要5个字符', 'error');
-      setLoading(false);
       return;
     }
 
-    setLoading(true);
+    setSaving(true);
     try {
-      const payload = {
-        name: appInfo.appName,  // 后端字段是 name，不是 appName
+      console.log('===== 开始保存应用信息 =====');
+      console.log('当前状态:', {
+        hasAppIcon: !!appIcon,
+        hasDemoVideo: !!demoVideo,
+        hasWechatQr: !!wechatQr,
+        currentUrls: {
+          appIconUrl: appInfo.appIconUrl,
+          demoVideoUrl: appInfo.demoVideoUrl,
+          wechatQrUrl: appInfo.wechatQrUrl
+        }
+      });
+
+      // 上传文件（如果有）
+      let appIconUrl = appInfo.appIconUrl;
+      let demoVideoUrl = appInfo.demoVideoUrl;
+      let wechatQrUrl = appInfo.wechatQrUrl;
+
+      // 上传应用图标
+      if (appIcon) {
+        console.log('正在上传应用图标...');
+        const formData = new FormData();
+        formData.append('file', appIcon);
+        const uploadRes = await UploadAppIcon(formData) as any;
+        console.log('应用图标上传响应:', uploadRes);
+
+        if (uploadRes?.code === 200) {
+          // 尝试从多种可能的字段名中提取URL
+          const result = uploadRes.result;
+          if (typeof result === 'string') {
+            appIconUrl = result;
+          } else if (result) {
+            appIconUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
+          }
+          console.log('应用图标上传成功:', appIconUrl);
+
+          if (!appIconUrl) {
+            console.error('无法从响应中提取URL:', result);
+            showToastMessage('应用图标上传失败：未返回文件地址', 'error');
+            setSaving(false);
+            return;
+          }
+        } else {
+          console.error('应用图标上传失败:', uploadRes?.message);
+          showToastMessage('应用图标上传失败', 'error');
+          setSaving(false);
+          return;
+        }
+      }
+
+      // 上传演示视频
+      if (demoVideo) {
+        console.log('正在上传演示视频...');
+        const formData = new FormData();
+        formData.append('file', demoVideo);
+        const uploadRes = await UploadDemoVideo(formData) as any;
+        console.log('演示视频上传响应:', uploadRes);
+
+        if (uploadRes?.code === 200) {
+          // 尝试从多种可能的字段名中提取URL
+          const result = uploadRes.result;
+          if (typeof result === 'string') {
+            demoVideoUrl = result;
+          } else if (result) {
+            demoVideoUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
+          }
+          console.log('演示视频上传成功:', demoVideoUrl);
+
+          if (!demoVideoUrl) {
+            console.error('无法从响应中提取URL:', result);
+            showToastMessage('演示视频上传失败：未返回文件地址', 'error');
+            setSaving(false);
+            return;
+          }
+        } else {
+          console.error('演示视频上传失败:', uploadRes?.message);
+          showToastMessage('演示视频上传失败', 'error');
+          setSaving(false);
+          return;
+        }
+      }
+
+      // 上传微信二维码
+      if (wechatQr) {
+        console.log('正在上传微信二维码...');
+        const formData = new FormData();
+        formData.append('file', wechatQr);
+        const uploadRes = await UploadWechatQr(formData) as any;
+        console.log('微信二维码上传响应:', uploadRes);
+
+        if (uploadRes?.code === 200) {
+          // 尝试从多种可能的字段名中提取URL
+          const result = uploadRes.result;
+          if (typeof result === 'string') {
+            wechatQrUrl = result;
+          } else if (result) {
+            wechatQrUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
+          }
+          console.log('微信二维码上传成功:', wechatQrUrl);
+
+          if (!wechatQrUrl) {
+            console.error('无法从响应中提取URL:', result);
+            showToastMessage('微信二维码上传失败：未返回文件地址', 'error');
+            setSaving(false);
+            return;
+          }
+        } else {
+          console.error('微信二维码上传失败:', uploadRes?.message);
+          showToastMessage('微信二维码上传失败', 'error');
+          setSaving(false);
+          return;
+        }
+      }
+
+      // 保存应用信息（匹配后端 DTO 字段名）
+      const payload: Record<string, unknown> = {
+        appName: appInfo.appName,
         appVersion: appInfo.appVersion,
-        companyName: appInfo.companyName,
-        companyWebsite: appInfo.companyWebsite,
-        supportEmail: appInfo.supportEmail,
-        supportPhone: appInfo.supportPhone
+        callbackUrl: appInfo.clientLink,
+        appLogo: appIconUrl,
+        demoVideoUrl,
+        wechatQrUrl
       };
 
-      console.log('开始保存应用信息，当前ID:', appInfo.id);
-      console.log('保存数据:', payload);
+      console.log('准备保存的应用信息:', payload);
 
       let response;
       if (appInfo.id) {
         console.log('更新应用信息，ID:', appInfo.id);
         response = await UpdateApplication({ id: appInfo.id, ...payload }) as any;
       } else {
-        console.log('创建新应用信息');
+        console.log('保存新应用信息');
         response = await SaveApplication(payload) as any;
       }
 
-      console.log('应用信息保存响应:', response);
+      console.log('保存响应:', response);
 
       if (response.code === 200) {
+        console.log('✓ 保存成功！');
         showToastMessage('应用信息保存成功！', 'success');
-        if (!appInfo.id && response.result?.id) {
-          console.log('保存成功，设置ID:', response.result.id);
-          setAppInfo(prev => ({ ...prev, id: response.result.id }));
-        }
+
+        // 清空待上传的文件对象（但不包括已上传的URL预览）
+        setAppIcon(null);
+        setDemoVideo(null);
+        setWechatQr(null);
+
+        // 保存成功后重新加载应用信息，确保显示的是最新数据
+        // 这会重新设置 appIconFiles 和 wechatQrFiles（包含URL）
+        console.log('重新加载应用信息...');
+        await loadAppInfo();
       } else {
-        console.error('保存失败，响应码:', response.code, '消息:', response.message);
+        console.error('保存失败:', response.message);
         showToastMessage(response.message || '保存失败', 'error');
       }
     } catch (error: any) {
-      console.error('保存应用信息异常:', error);
-      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+      console.error('保存异常:', error);
+      showToastMessage(error.message || '保存失败', 'error');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -123,15 +285,70 @@ export default function AppInfo() {
     setAppInfo(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (file: File | null) => {
-    setAppInfo(prev => ({ ...prev, appIcon: file }));
+  const copyClientLink = async () => {
+    try {
+      await navigator.clipboard.writeText(appInfo.clientLink);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 1500);
+    } catch (error) {
+      console.error('复制失败:', error);
+    }
   };
+
+  const handleVideoUpload = (files: FileList | null) => {
+    if (!files || files.length === 0) {
+      return;
+    }
+    const file = files[0];
+    setDemoVideo(file);
+  };
+
+  const handleVideoDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsVideoDragging(true);
+  };
+
+  const handleVideoDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsVideoDragging(false);
+  };
+
+  const handleVideoDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsVideoDragging(false);
+    handleVideoUpload(e.dataTransfer.files);
+  };
+
+  const handleAppIconFilesChange = (files: FileInfo[]) => {
+    setAppIconFiles(files);
+    setAppIcon(files[0]?.file ?? null);
+  };
+
+  const handleWechatQrFilesChange = (files: FileInfo[]) => {
+    setWechatQrFiles(files);
+    setWechatQr(files[0]?.file ?? null);
+  };
+
+  if (loading) {
+    return (
+      <div className="app-info-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-info-page">
       {showToast && (
         <div className={`toast toast-${toastType}`}>{toastMessage}</div>
       )}
+
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -140,14 +357,14 @@ export default function AppInfo() {
           </Link>
           <div className="header-title-group">
             <h1 className="page-title">应用信息</h1>
-            <p className="page-subtitle">配置应用的基本信息</p>
+            <p className="page-subtitle">配置应用基础资料、展示素材与体验入口</p>
           </div>
         </div>
       </div>
 
       <div className="config-form">
         {/* 基本信息 */}
-        <div className="form-section">
+        <section className="form-section">
           <div className="section-title">基本信息</div>
           <div className="form-row">
             <div className="form-group">
@@ -168,7 +385,7 @@ export default function AppInfo() {
               )}
             </div>
             <div className="form-group">
-              <label className="form-label">应用版本</label>
+              <label className="form-label">版本号</label>
               <input
                 type="text"
                 className="form-input"
@@ -178,78 +395,108 @@ export default function AppInfo() {
               />
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">公司名称</label>
-            <input
-              type="text"
-              className="form-input"
-              value={appInfo.companyName}
-              onChange={(e) => handleInputChange('companyName', e.target.value)}
-              placeholder="请输入公司名称"
-            />
-          </div>
-        </div>
-
-        {/* 联系信息 */}
-        <div className="form-section">
-          <div className="section-title">联系信息</div>
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label">公司网站</label>
-              <input
-                type="url"
-                className="form-input"
-                value={appInfo.companyWebsite}
-                onChange={(e) => handleInputChange('companyWebsite', e.target.value)}
-                placeholder="请输入公司网站"
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">支持邮箱</label>
-              <input
-                type="email"
-                className="form-input"
-                value={appInfo.supportEmail}
-                onChange={(e) => handleInputChange('supportEmail', e.target.value)}
-                placeholder="请输入客服邮箱"
-              />
-            </div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">客服电话</label>
-            <input
-              type="tel"
-              className="form-input"
-              value={appInfo.supportPhone}
-              onChange={(e) => handleInputChange('supportPhone', e.target.value)}
-              placeholder="请输入客服电话"
-            />
-          </div>
-        </div>
+        </section>
 
         {/* 应用图标 */}
-        <div className="form-section">
+        <section className="form-section">
           <div className="section-title">应用图标</div>
-          <div className="icon-upload-area">
-            <div className="icon-preview">
-              <i className="fas fa-gem"></i>
-            </div>
-            <div className="upload-controls">
+          <div className="upload-controls">
+            <FileUpload
+              accept="image/*"
+              maxFiles={1}
+              maxImageCount={1}
+              maxSize={5 * 1024 * 1024}
+              files={appIconFiles}
+              onFilesChange={handleAppIconFilesChange}
+              uploadText="拖拽图片到此处或点击上传"
+              uploadHint="支持 JPG、PNG、WEBP 格式，建议尺寸 512x512px"
+              icon={<i className="fas fa-image"></i>}
+              showImagePreview
+            />
+          </div>
+        </section>
+
+        {/* 体验链接 */}
+        <section className="form-section">
+          <div className="section-title">体验链接</div>
+          <div className="form-group">
+            <label className="form-label">客户端访问链接</label>
+            <div className="link-input-group">
               <input
-                type="file"
-                accept="image/*"
-                className="file-input"
-                onChange={(e) => handleFileUpload(e.target.files?.[0] || null)}
+                type="text"
+                className="form-input"
+                value={appInfo.clientLink}
+                onChange={(e) => handleInputChange('clientLink', e.target.value)}
+                placeholder="请输入客户端访问链接"
               />
-              <p className="upload-hint">建议尺寸：512x512px，支持 PNG、JPG 格式</p>
+              <button className="btn-copy" onClick={copyClientLink} type="button">
+                <i className="fas fa-copy"></i>
+                {copySuccess ? '已复制' : '复制'}
+              </button>
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* 演示视频 */}
+        <section className="form-section">
+          <div className="section-title">演示视频</div>
+          <div className="form-group">
+            <label className="form-label">上传演示视频</label>
+            <div
+              className={`upload-area ${isVideoDragging ? 'dragging' : ''}`}
+              onDragOver={handleVideoDragOver}
+              onDragLeave={handleVideoDragLeave}
+              onDrop={handleVideoDrop}
+            >
+              <div className="upload-icon">
+                <i className="fas fa-cloud-upload-alt"></i>
+              </div>
+              <p className="upload-text">拖拽视频到此处或点击上传</p>
+              <p className="upload-hint">支持 MP4/WEBM/OGG 格式，建议大小不超过100MB</p>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/ogg"
+                className="file-input"
+                onChange={(e) => handleVideoUpload(e.target.files)}
+              />
+            </div>
+          </div>
+
+          <div className="video-preview">
+            {demoVideoUrl ? (
+              <video src={demoVideoUrl} controls preload="metadata" />
+            ) : (
+              <div className="video-placeholder">
+                <i className="fas fa-video"></i>
+                <p>演示视频预览区域</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 企业微信二维码 */}
+        <section className="form-section">
+          <div className="section-title">企业微信二维码</div>
+          <div className="upload-controls">
+            <FileUpload
+              accept="image/*"
+              maxFiles={1}
+              maxImageCount={1}
+              maxSize={5 * 1024 * 1024}
+              files={wechatQrFiles}
+              onFilesChange={handleWechatQrFilesChange}
+              uploadText="拖拽图片到此处或点击上传"
+              uploadHint="用户可通过扫码添加企业微信咨询"
+              icon={<i className="fas fa-qrcode"></i>}
+              showImagePreview
+            />
+          </div>
+        </section>
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit" disabled={loading}>
-            {loading ? (
+          <button onClick={handleSave} className="btn-submit" disabled={saving}>
+            {saving ? (
               <>
                 <i className="fas fa-spinner fa-spin"></i>
                 保存中...
@@ -261,6 +508,7 @@ export default function AppInfo() {
               </>
             )}
           </button>
+          <Link to="/content" className="btn-cancel">取消</Link>
         </div>
       </div>
     </div>

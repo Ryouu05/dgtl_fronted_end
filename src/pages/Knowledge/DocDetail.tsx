@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { GetDocKnowledge, GetDocKnowledgeFileList, UploadDocKnowledgeFile, RemoveDocKnowledgeFile } from '@/api/knowledge';
 import './DocDetail.scss';
 
 interface DocFile {
-  id: number;
+  id: string;
   name: string;
   size: string;
   type: string;
@@ -12,42 +13,103 @@ interface DocFile {
 }
 
 interface DocKnowledge {
-  id: number;
+  id: string;
   name: string;
   docCount: number;
   status: 'enabled' | 'disabled';
   updateTime: string;
+  description?: string;
+  isSystem?: boolean;
 }
-
-// 模拟知识库数据（暂时复制，后续改用接口获取）
-const docKnowledgeList: DocKnowledge[] = [
-  { id: 5, name: '产品介绍知识库', docCount: 8, status: 'enabled', updateTime: '2026-03-15' },
-  { id: 6, name: '公司政策知识库', docCount: 12, status: 'disabled', updateTime: '2026-03-10' },
-  { id: 7, name: '技术文档知识库', docCount: 24, status: 'enabled', updateTime: '2026-03-08' },
-  { id: 8, name: '培训资料知识库', docCount: 16, status: 'enabled', updateTime: '2026-03-05' },
-];
 
 export default function DocDetail() {
   const { id } = useParams<{ id: string }>();
-  const kb = docKnowledgeList.find(k => k.id === Number(id));
-
+  const [kb, setKb] = useState<DocKnowledge | null>(null);
+  const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
-  // 模拟文档列表
-  const [docs, setDocs] = useState<DocFile[]>([
-    { id: 1, name: '产品功能说明书.pdf', size: '2.4MB', type: 'PDF', uploadTime: '2026-03-15', status: 'completed' },
-    { id: 2, name: '使用手册V2.0.docx', size: '1.8MB', type: 'DOCX', uploadTime: '2026-03-14', status: 'completed' },
-    { id: 3, name: '常见问题汇总.txt', size: '156KB', type: 'TXT', uploadTime: '2026-03-12', status: 'completed' },
-    { id: 4, name: '技术架构文档.md', size: '89KB', type: 'MD', uploadTime: '2026-03-10', status: 'completed' },
-    { id: 5, name: '更新日志.pdf', size: '520KB', type: 'PDF', uploadTime: '2026-03-08', status: 'parsing' },
-  ]);
+  // 从API获取知识库详情
+  useEffect(() => {
+    const fetchKbDetail = async () => {
+      if (!id) return;
+
+      setLoading(true);
+      try {
+        console.log('===== 获取文档知识库详情 =====');
+        console.log('知识库ID:', id);
+
+        const [kbRes, filesRes] = await Promise.all([
+          GetDocKnowledge({ id }) as any,
+          GetDocKnowledgeFileList({ id }) as any
+        ]);
+
+        console.log('知识库详情响应:', kbRes);
+        console.log('文件列表响应:', filesRes);
+
+        if (kbRes?.code === 200 && kbRes?.result) {
+          const data = kbRes.result;
+          const kbDetail: DocKnowledge = {
+            id: data.id || data.Id || '',
+            name: data.name || data.Name || '',
+            docCount: data.FileCount || data.fileCount || 0,
+            status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
+            updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
+            description: data.description || data.Description || '',
+            isSystem: data.isSystem === true || data.isSystem === 1
+          };
+
+          console.log('知识库详情:', kbDetail);
+          setKb(kbDetail);
+        } else {
+          console.error('获取知识库详情失败:', kbRes?.message);
+        }
+
+        // 处理文件列表
+        if (filesRes?.code === 200 && filesRes?.result) {
+          const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+          const formattedFiles = fileList.map((file: any) => ({
+            id: file.id || file.Id || '',
+            name: file.name || file.Name || file.originalName || '',
+            size: file.size || file.Size || '0KB',
+            type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+            uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
+            status: file.status === 'parsing' ? 'parsing' : 'completed'
+          }));
+          setDocs(formattedFiles);
+          console.log('文档列表:', formattedFiles);
+        }
+      } catch (error) {
+        console.error('获取知识库详情异常:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchKbDetail();
+  }, [id]);
+
+  // 从文件名获取类型
+  const getFileTypeFromName = (fileName: string): string => {
+    const ext = fileName.split('.').pop()?.toLowerCase() || '';
+    const typeMap: Record<string, string> = {
+      'pdf': 'PDF',
+      'doc': 'DOC',
+      'docx': 'DOCX',
+      'txt': 'TXT',
+      'md': 'MD'
+    };
+    return typeMap[ext] || 'FILE';
+  };
+
+  // 文档列表
+  const [docs, setDocs] = useState<DocFile[]>([]);
 
   // 删除确认弹窗
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteDocId, setDeleteDocId] = useState<number | null>(null);
+  const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
 
   const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToastMessage(message);
@@ -62,58 +124,130 @@ export default function DocDetail() {
   });
 
   // 上传文档
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files) return;
+    if (!files || !id) return;
 
     const allowedTypes = ['.pdf', '.doc', '.docx', '.txt', '.md'];
 
-    Array.from(files).forEach(file => {
+    for (const file of Array.from(files)) {
       const ext = '.' + file.name.split('.').pop()?.toLowerCase();
       if (!allowedTypes.includes(ext)) {
         showToastMessage(`不支持的文件格式: ${file.name}`, 'error');
-        return;
+        continue;
       }
 
       if (file.size > 10 * 1024 * 1024) {
         showToastMessage(`文件超过10MB: ${file.name}`, 'error');
-        return;
+        continue;
       }
 
-      const formatSize = (bytes: number): string => {
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
-        return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-      };
+      try {
+        // 创建FormData
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('knowledgeId', id);
 
-      const newDoc: DocFile = {
-        id: Date.now() + Math.random(),
-        name: file.name,
-        size: formatSize(file.size),
-        type: ext.replace('.', '').toUpperCase(),
-        uploadTime: new Date().toISOString().split('T')[0],
-        status: 'parsing',
-      };
+        console.log('===== 开始上传文档 =====');
+        console.log('文件名:', file.name);
+        console.log('文件大小:', file.size);
 
-      setDocs(prev => [...prev, newDoc]);
-      showToastMessage(`${file.name} 上传成功`, 'success');
-    });
+        // 调用上传API
+        const res = await UploadDocKnowledgeFile(formData, (progressEvent) => {
+          if (progressEvent.lengthComputable) {
+            const percentComplete = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            console.log(`上传进度: ${percentComplete}%`);
+          }
+        }) as any;
+
+        console.log('上传响应:', res);
+
+        if (res?.code === 200) {
+          showToastMessage(`${file.name} 上传成功`, 'success');
+
+          // 重新加载文件列表
+          const filesRes = await GetDocKnowledgeFileList({ id }) as any;
+          if (filesRes?.code === 200 && filesRes?.result) {
+            const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+            const formattedFiles = fileList.map((file: any) => ({
+              id: file.id || file.Id || '',
+              name: file.name || file.Name || file.originalName || '',
+              size: file.size || file.Size || '0KB',
+              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
+              status: file.status === 'parsing' ? 'parsing' : 'completed'
+            }));
+            setDocs(formattedFiles);
+          }
+
+          // 更新知识库详情
+          const kbRes = await GetDocKnowledge({ id }) as any;
+          if (kbRes?.code === 200 && kbRes?.result) {
+            const data = kbRes.result;
+            setKb(prev => prev ? { ...prev, docCount: data.FileCount || data.fileCount || 0 } : null);
+          }
+        } else {
+          showToastMessage(`${file.name} 上传失败: ${res?.message || '未知错误'}`, 'error');
+        }
+      } catch (error: any) {
+        console.error('上传文档异常:', error);
+        showToastMessage(`${file.name} 上传失败: ${error.message || '网络错误'}`, 'error');
+      }
+    }
 
     e.target.value = '';
   };
 
   // 删除文档
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     setDeleteDocId(id);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    if (deleteDocId !== null) {
-      setDocs(prev => prev.filter(d => d.id !== deleteDocId));
-      showToastMessage('文档删除成功', 'success');
+  const confirmDelete = async () => {
+    if (deleteDocId === null || !id) return;
+
+    try {
+      console.log('===== 删除文档 =====');
+      console.log('文档ID:', deleteDocId);
+
+      const res = await RemoveDocKnowledgeFile({ id, fileId: deleteDocId }) as any;
+      console.log('删除响应:', res);
+
+      if (res?.code === 200) {
+        showToastMessage('文档删除成功', 'success');
+
+        // 重新加载文件列表
+        const filesRes = await GetDocKnowledgeFileList({ id }) as any;
+        if (filesRes?.code === 200 && filesRes?.result) {
+          const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+          const formattedFiles = fileList.map((file: any) => ({
+            id: file.id || file.Id || '',
+            name: file.name || file.Name || file.originalName || '',
+            size: file.size || file.Size || '0KB',
+            type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+            uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
+            status: file.status === 'parsing' ? 'parsing' : 'completed'
+          }));
+          setDocs(formattedFiles);
+        }
+
+        // 更新知识库详情
+        const kbRes = await GetDocKnowledge({ id }) as any;
+        if (kbRes?.code === 200 && kbRes?.result) {
+          const data = kbRes.result;
+          setKb(prev => prev ? { ...prev, docCount: data.FileCount || data.fileCount || 0 } : null);
+        }
+      } else {
+        showToastMessage(`删除失败: ${res?.message || '未知错误'}`, 'error');
+      }
+    } catch (error: any) {
+      console.error('删除文档异常:', error);
+      showToastMessage(`删除失败: ${error.message || '网络错误'}`, 'error');
+    } finally {
+      setShowDeleteModal(false);
+      setDeleteDocId(null);
     }
-    setShowDeleteModal(false);
-    setDeleteDocId(null);
   };
 
   // 文件类型图标
@@ -127,6 +261,17 @@ export default function DocDetail() {
       default: return 'fa-file';
     }
   };
+
+  if (loading) {
+    return (
+      <div className="doc-detail-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!kb) {
     return (

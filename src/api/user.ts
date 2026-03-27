@@ -30,8 +30,8 @@ export const RemoveUser = (data: { id: string }) =>
   post('/UserInfo/remove', data);
 
 /** 切换用户状态（管理员） */
-export const ToggleUserStatus = (data: { id: string }) =>
-  post('/UserInfo/toggleStatus', data);
+export const ToggleUserStatus = (data: { id: string; status: number }) =>
+  post('/UserInfo/toggle', data);
 
 /** 修改密码（管理员） */
 export const UpdatePassword = (data: { id: string; password: string }) =>
