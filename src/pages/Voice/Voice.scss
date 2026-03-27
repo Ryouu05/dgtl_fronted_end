@@ -4,38 +4,7 @@
   //max-width: 1400px;
   margin: 0 auto;
 
-  .tab-container {
-    display: flex;
-    gap: 4px;
-    background: rgba(255, 255, 255, 0.05);
-    padding: 6px;
-    border-radius: 12px;
-    margin-bottom: 24px;
-
-    .tab-button {
-      flex: 1;
-      padding: 12px 24px;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 14px;
-      font-weight: 500;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-
-      &:hover {
-        color: rgba(255, 255, 255, 0.9);
-        background: rgba(255, 255, 255, 0.05);
-      }
-
-      &.active {
-        background: #605DFF;
-        color: #ffffff;
-        font-weight: 600;
-      }
-    }
-  }
+  // tab-container 和 tab-button 样式已移至 unified.scss
 
   // 声音卡片网格
   .voice-grid {
@@ -45,14 +14,30 @@
 
     .voice-card {
       background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
       border-radius: 16px;
       padding: 20px;
       transition: all 0.2s ease;
       cursor: pointer;
 
+      [data-theme="dark"] & {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      [data-theme="light"] & {
+        border: 1px solid #e5e5e5;
+      }
+
       &:hover {
-        background: rgba(255, 255, 255, 0.05);
+        [data-theme="dark"] & {
+          background: rgba(255, 255, 255, 0.05);
+        }
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.03);
+        }
         border-color: rgba(96, 93, 255, 0.3);
         transform: translateY(-2px);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -98,7 +83,7 @@
           .voice-name {
             font-size: 16px;
             font-weight: 600;
-            color: #ffffff;
+            color: oklch(var(--bc));
             margin: 0;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -127,6 +112,10 @@
         .voice-desc {
           font-size: 13px;
           color: rgba(255, 255, 255, 0.6);
+          // 亮色模式
+          [data-theme="light"] & {
+            color: rgba(0, 0, 0, 0.6);
+          }
           margin: 0;
           line-height: 1.5;
         }

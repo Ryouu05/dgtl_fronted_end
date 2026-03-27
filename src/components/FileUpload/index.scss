@@ -1,17 +1,23 @@
 // 通用文件上传组件样式
 .file-upload-wrapper {
   width: 100%;
+  margin-bottom: 16px;
 
   // 上传区域
   .upload-area {
-    border: 2px dashed rgba(255, 255, 255, 0.2);
     border-radius: 12px;
     padding: 40px 20px;
     text-align: center;
-    background: rgba(255, 255, 255, 0.02);
     transition: all 0.2s ease;
     cursor: pointer;
     position: relative;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
 
     &:hover {
       border-color: #605DFF;
@@ -34,13 +40,40 @@
       }
     }
 
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    &.has-preview {
+      padding: 0;
+      overflow: hidden;
+      min-height: 220px;
+
+      .upload-preview-image {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        display: block;
+      }
+
+      .upload-preview-mask {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.36);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .upload-preview-text {
+        margin: 0;
+        color: oklch(var(--bc));
+        font-size: 13px;
+        font-weight: 500;
+      }
 
       &:hover {
-        border-color: rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.02);
+        .upload-preview-mask {
+          opacity: 1;
+        }
       }
     }
 
@@ -53,15 +86,25 @@
 
     .upload-text {
       font-size: 15px;
-      color: rgba(255, 255, 255, 0.8);
       margin: 0 0 8px 0;
       transition: color 0.2s ease;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.8);
+      }
+
     }
 
     .upload-hint {
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.5);
       margin: 0 0 12px 0;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.5);
+      }
+
     }
 
     .upload-extra-tip {
@@ -99,14 +142,24 @@
 
     .files-list-header {
       padding: 12px 16px;
-      background: rgba(255, 255, 255, 0.05);
       border-radius: 8px;
       margin-bottom: 12px;
 
+      // 暗色模式
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+
       .files-count {
         font-size: 13px;
-        color: rgba(255, 255, 255, 0.6);
         font-weight: 500;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.6);
+        }
+
       }
     }
 
@@ -116,14 +169,31 @@
       justify-content: space-between;
       padding: 12px 16px;
       background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
       border-radius: 10px;
       margin-bottom: 8px;
       transition: all 0.2s ease;
 
+      [data-theme="dark"] & {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      [data-theme="light"] & {
+        border: 1px solid #e5e5e5;
+      }
+
       &:hover {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.15);
+        [data-theme="dark"] & {
+          background: rgba(255, 255, 255, 0.05);
+          border-color: rgba(255, 255, 255, 0.15);
+        }
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.05);
+          border-color: rgba(0, 0, 0, 0.15);
+        }
         transform: translateX(2px);
       }
 
@@ -144,6 +214,25 @@
           flex-shrink: 0;
         }
 
+        .file-preview-image {
+          width: 40px;
+          height: 40px;
+          border-radius: 8px;
+          object-fit: cover;
+          flex-shrink: 0;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          // 亮色模式
+          [data-theme="light"] & {
+            border: rgba(0, 0, 0, 0.06);
+          }
+
+          // 暗色模式
+          [data-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.03);
+          }
+
+        }
+
         .file-details {
           display: flex;
           flex-direction: column;
@@ -153,16 +242,26 @@
 
           .file-name {
             font-size: 14px;
-            color: rgba(255, 255, 255, 0.9);
             font-weight: 500;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+
+            // 暗色模式
+            [data-theme="dark"] & {
+              color: rgba(255, 255, 255, 0.9);
+            }
+
           }
 
           .file-size {
             font-size: 12px;
-            color: rgba(255, 255, 255, 0.5);
+
+            // 暗色模式
+            [data-theme="dark"] & {
+              color: rgba(255, 255, 255, 0.5);
+            }
+
           }
         }
       }
@@ -205,6 +304,14 @@
   .file-upload-wrapper {
     .upload-area {
       padding: 32px 16px;
+
+      &.has-preview {
+        min-height: 180px;
+
+        .upload-preview-image {
+          height: 180px;
+        }
+      }
 
       .upload-icon {
         font-size: 40px;

@@ -12,15 +12,26 @@
 
   .form-section {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 24px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .section-title {
     font-size: 16px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -53,6 +64,10 @@
   .form-select {
     &:hover {
       border-color: rgba(255, 255, 255, 0.2);
+      // 亮色模式
+      [data-theme="light"] & {
+        border-color: rgba(0, 0, 0, 0.1);
+      }
     }
 
     &:focus {
@@ -63,7 +78,7 @@
   .form-select {
     option {
       background: #1C2739;
-      color: #ffffff;
+      color: oklch(var(--bc));
     }
   }
 
@@ -74,6 +89,10 @@
     gap: 12px;
     padding: 16px;
     background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 12px;
   }
 
@@ -86,9 +105,14 @@
     border-radius: 8px;
     transition: background-color 0.2s ease;
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
+    // 暗色模式
+    [data-theme="dark"] & {
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
     }
+
+
   }
 
   .permission-checkbox {
@@ -111,6 +135,10 @@
   .permission-label {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.9);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.9);
+    }
   }
 
 

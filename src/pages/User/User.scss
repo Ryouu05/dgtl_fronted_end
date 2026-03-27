@@ -8,9 +8,20 @@
   // 表格容器
   .table-container {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     overflow: hidden;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
 
     .user-table {
       width: 100%;
@@ -18,6 +29,10 @@
 
       thead {
         background: rgba(255, 255, 255, 0.03);
+        // 亮色模式
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.02);
+        }
 
         th {
           padding: 16px;
@@ -25,6 +40,10 @@
           font-size: 13px;
           font-weight: 600;
           color: rgba(255, 255, 255, 0.7);
+          // 亮色模式
+          [data-theme="light"] & {
+            color: rgba(0, 0, 0, 0.7);
+          }
           text-transform: uppercase;
           letter-spacing: 0.5px;
           border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -35,6 +54,10 @@
         padding: 16px;
         font-size: 14px;
         color: rgba(255, 255, 255, 0.9);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.9);
+        }
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       }
 
@@ -44,6 +67,10 @@
 
           &:hover {
             background: rgba(255, 255, 255, 0.02);
+            // 亮色模式
+            [data-theme="light"] & {
+              background: rgba(0, 0, 0, 0.01);
+            }
           }
 
           &:last-child {
@@ -96,12 +123,16 @@
 
           .user-name {
             font-weight: 600;
-            color: #ffffff;
+            color: oklch(var(--bc));
           }
 
           .user-username {
             font-size: 12px;
             color: rgba(255, 255, 255, 0.5);
+            // 亮色模式
+            [data-theme="light"] & {
+              color: rgba(0, 0, 0, 0.5);
+            }
           }
         }
       }
@@ -144,6 +175,10 @@
 
       .table-text-secondary {
         color: rgba(255, 255, 255, 0.5);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.5);
+        }
         font-size: 13px;
       }
 
@@ -181,9 +216,21 @@
         width: 32px;
         height: 32px;
         border: 1px solid rgba(255, 255, 255, 0.1);
+        // 亮色模式
+        [data-theme="light"] & {
+          border: rgba(0, 0, 0, 0.05);
+        }
         background: rgba(255, 255, 255, 0.05);
+        // 亮色模式
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.03);
+        }
         border-radius: 6px;
         color: rgba(255, 255, 255, 0.6);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.6);
+        }
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -192,7 +239,11 @@
 
         &:hover:not(:disabled) {
           background: rgba(255, 255, 255, 0.1);
-          color: #ffffff;
+          // 亮色模式
+          [data-theme="light"] & {
+            background: rgba(0, 0, 0, 0.05);
+          }
+          color: oklch(var(--bc));
         }
 
         &:disabled {
@@ -204,6 +255,10 @@
       .page-info {
         font-size: 13px;
         color: rgba(255, 255, 255, 0.6);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.6);
+        }
         padding: 0 8px;
       }
     }

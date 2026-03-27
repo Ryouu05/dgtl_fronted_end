@@ -266,7 +266,7 @@ export default function Dashboard() {
       {/* 页面标题 */}
       <div className="dashboard-header">
         <h1 className="dashboard-title">数据概览</h1>
-        <p className="dashboard-subtitle">系统数据总览，所有数据实时刷新</p>
+        <p className="dashboard-subtitle">管理系统数据统计与状态监测</p>
         <div className="dashboard-meta">
           <i className="fas fa-sync-alt"></i>
           <span>最后刷新：{lastRefreshTime}</span>

@@ -17,6 +17,9 @@ export default function QaKnowledge() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteKbId, setDeleteKbId] = useState<number | null>(null);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
   const qaKnowledgeList: QaKnowledge[] = [
     { id: 1, name: '常见问题知识库', qaCount: 86, status: 'enabled', updateTime: '2026-03-14' },
     { id: 2, name: '产品问答知识库', qaCount: 156, status: 'enabled', updateTime: '2026-03-12' },
@@ -41,6 +44,16 @@ export default function QaKnowledge() {
   const confirmDelete = () => {
     setShowDeleteModal(false);
     setDeleteKbId(null);
+  };
+
+  const handleToggleStatus = (id: number) => {
+    // 切换启用/禁用状态（仅管理员可操作）
+    const item = qaKnowledgeList.find(kb => kb.id === id);
+    if (item) {
+      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
+      // 这里可以添加实际的API调用和toast提示
+      console.log(`问答知识库 ${id} 状态已更新为: ${item.status}`);
+    }
   };
 
   return (
@@ -140,6 +153,16 @@ export default function QaKnowledge() {
                 <i className="fas fa-list-ul"></i> 查看问答
               </Link>
               <div className="action-group">
+                {/* 管理员专属：启用/禁用切换按钮 */}
+                {userRole === 'admin' && (
+                  <button
+                    onClick={() => handleToggleStatus(kb.id)}
+                    className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                    title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
+                  >
+                    <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                  </button>
+                )}
                 <Link to={`/knowledge/edit/${kb.id}`} className="action-btn icon-btn">
                   <i className="fas fa-edit"></i>
                 </Link>

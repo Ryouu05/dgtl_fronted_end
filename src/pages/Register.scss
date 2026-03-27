@@ -92,6 +92,10 @@
         height: 4px;
         margin: 0 auto 32px;
         background: rgba(255, 255, 255, 0.2);
+        // 亮色模式
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.1);
+        }
         border-radius: 2px;
         overflow: hidden;
         position: relative;
@@ -146,6 +150,10 @@
       padding: 40px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
       border: 1px solid rgba(255, 255, 255, 0.1);
+      // 亮色模式
+      [data-theme="light"] & {
+        border: rgba(0, 0, 0, 0.05);
+      }
       margin-bottom: 0;
 
       // 自定义滚动条样式
@@ -154,8 +162,13 @@
       }
 
       &::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
         border-radius: 3px;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          background: rgba(255, 255, 255, 0.05);
+        }
+
       }
 
       &::-webkit-scrollbar-thumb {
@@ -194,33 +207,69 @@
 
           .form-label {
             color: rgba(255, 255, 255, 0.8);
+            // 亮色模式
+            [data-theme="light"] & {
+              color: rgba(0, 0, 0, 0.8);
+            }
             font-size: 14px;
             font-weight: 500;
           }
 
           .form-input {
             padding: 14px 16px;
-            background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
+            // 亮色模式
+            [data-theme="light"] & {
+              border: rgba(0, 0, 0, 0.05);
+            }
             border-radius: 10px;
             color: white;
             font-size: 15px;
             transition: all 0.3s ease;
             outline: none;
 
-            &::placeholder {
-              color: rgba(255, 255, 255, 0.4);
+            // 暗色模式
+            [data-theme="dark"] & {
+              background: rgba(255, 255, 255, 0.05);
+
+              &::placeholder {
+                color: rgba(255, 255, 255, 0.4);
+              }
+
+              &:hover {
+                border-color: rgba(96, 93, 255, 0.5);
+                background: rgba(255, 255, 255, 0.08);
+              }
+
+              &:focus {
+                border-color: #605DFF;
+                box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+                background: rgba(255, 255, 255, 0.08);
+                // 亮色模式
+                [data-theme="light"] & {
+                  background: rgba(0, 0, 0, 0.04);
+                }
+              }
             }
 
-            &:hover {
-              border-color: rgba(96, 93, 255, 0.5);
-              background: rgba(255, 255, 255, 0.08);
-            }
+            // 亮色模式
+            [data-theme="light"] & {
+              background: rgba(255, 255, 255, 0.8);
 
-            &:focus {
-              border-color: #605DFF;
-              box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
-              background: rgba(255, 255, 255, 0.08);
+              &::placeholder {
+                color: rgba(0, 0, 0, 0.4);
+              }
+
+              &:hover {
+                border-color: rgba(96, 93, 255, 0.5);
+                background: rgba(255, 255, 255, 1);
+              }
+
+              &:focus {
+                border-color: #605DFF;
+                box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+                background: rgba(255, 255, 255, 1);
+              }
             }
           }
 
@@ -229,6 +278,10 @@
             align-items: flex-start;
             gap: 8px;
             color: rgba(255, 255, 255, 0.7);
+            // 亮色模式
+            [data-theme="light"] & {
+              color: rgba(0, 0, 0, 0.7);
+            }
             font-size: 14px;
             cursor: pointer;
             user-select: none;

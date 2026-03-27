@@ -1,36 +1,7 @@
 // ==================== 页面基础 ====================
 .avatar-page {
   background-color: #1C2739;
-
-  // ==================== 标签页 ====================
-  .tab-container {
-    gap: 8px;
-    margin-bottom: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .tab-button {
-    flex: 1;
-    padding: 12px 24px;
-    border: none;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(255, 255, 255, 0.9);
-    }
-
-    &.active {
-      background: #605DFF;
-      color: #ffffff;
-    }
-  }
+  min-height: 100vh;
 
   // ==================== 卡片网格 ====================
   .card-grid {
@@ -42,13 +13,24 @@
   // ==================== 卡片样式 ====================
   .avatar-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     overflow: hidden;
     transition: all 0.3s ease;
     cursor: pointer;
     display: flex;
     flex-direction: column;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
 
     &:hover {
       transform: translateY(-4px);
@@ -98,7 +80,7 @@
     .avatar-name {
       font-size: 16px;
       font-weight: 600;
-      color: #ffffff;
+      color: oklch(var(--bc));
       margin: 0;
       flex: 1;
       white-space: nowrap;
@@ -119,6 +101,10 @@
     .avatar-desc {
       font-size: 13px;
       color: rgba(255, 255, 255, 0.6);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
       margin: 0;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -145,6 +131,10 @@
     .meta-item {
       font-size: 12px;
       color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
       display: flex;
       align-items: center;
       gap: 6px;
@@ -157,6 +147,10 @@
     .avatar-stats {
       font-size: 12px;
       color: rgba(255, 255, 255, 0.4);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.4);
+      }
       display: flex;
       align-items: center;
       gap: 6px;

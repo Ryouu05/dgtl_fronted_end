@@ -12,15 +12,26 @@
 
   .form-section {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 24px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .section-title {
     font-size: 16px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -46,106 +57,306 @@
     font-size: 14px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.9);
+    }
     margin-bottom: 8px;
   }
 
   .form-input {
     width: 100%;
     padding: 12px 16px;
-    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     border-radius: 10px;
-    color: #ffffff;
     font-size: 14px;
     outline: none;
     transition: all 0.2s ease;
     font-family: inherit;
 
-    &:hover {
-      border-color: rgba(255, 255, 255, 0.2);
+    // 暗色模式
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+
+      &:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      &:focus {
+        border-color: #605DFF;
+        box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+      }
+
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
     }
 
-    &:focus {
-      border-color: #605DFF;
-      box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(255, 255, 255, 0.8);
+      color: #1C2739;
+
+      &:hover {
+        border-color: rgba(96, 93, 255, 0.3);
+      }
+
+      &:focus {
+        border-color: #605DFF;
+        box-shadow: 0 0 0 3px rgba(96, 93, 255, 0.1);
+      }
+
+      &::placeholder {
+        color: rgba(0, 0, 0, 0.4);
+      }
     }
-
-    &::placeholder {
-      color: rgba(255, 255, 255, 0.4);
-    }
-  }
-
-  // 应用图标上传
-  .icon-upload-area {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-  }
-
-  .icon-preview {
-    width: 120px;
-    height: 120px;
-    border-radius: 24px;
-    background: linear-gradient(135deg, #605DFF 0%, #ec4899 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 48px;
-    color: #ffffff;
-    flex-shrink: 0;
-    box-shadow: 0 8px 24px rgba(96, 93, 255, 0.3);
   }
 
   .upload-controls {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    min-width: 0;
   }
 
-  .file-input {
-    position: unset;
-    width: 100%;
-    max-width: 300px;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    color: #ffffff;
-    font-size: 13px;
+  .upload-area {
+    border: 2px dashed rgba(255, 255, 255, 0.2);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.1);
+    }
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    transition: all 0.2s ease;
     cursor: pointer;
+    position: relative;
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.2);
+      border-color: #605DFF;
+      background: rgba(96, 93, 255, 0.02);
+    }
+
+    &.dragging {
+      border-color: #605DFF;
+      background: rgba(96, 93, 255, 0.1);
+      transform: scale(1.02);
+      box-shadow: 0 8px 24px rgba(96, 93, 255, 0.2);
+
+      .upload-icon {
+        color: #605DFF;
+        transform: scale(1.1);
+      }
+
+      .upload-text {
+        color: #605DFF;
+      }
     }
   }
 
-  .upload-hint {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0;
+  .upload-icon {
+    font-size: 48px;
+    color: rgba(96, 93, 255, 0.5);
+    margin-bottom: 16px;
+    transition: all 0.2s ease;
   }
 
-  // 操作按钮
+  .upload-text {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
+    margin: 0 0 8px 0;
+    transition: color 0.2s ease;
+  }
+
+  .upload-hint {
+    margin: 0 0 16px 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.55);
+    }
+  }
+
+  .file-input {
+    width: 100%;
+    max-width: 360px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.88);
+
+      &:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+    }
+
+  }
+
+  .upload-area .file-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    padding: 0;
+    opacity: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .link-input-group {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+
+    .form-input {
+      flex: 1;
+    }
+  }
+
+  .btn-copy {
+    min-width: 92px;
+    padding: 0 14px;
+    border: 1px solid rgba(96, 93, 255, 0.5);
+    background: rgba(96, 93, 255, 0.12);
+    color: #605dff;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: #605dff;
+      background: rgba(96, 93, 255, 0.2);
+    }
+  }
+
+  .video-preview {
+    margin-top: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.02);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.01);
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16 / 9;
+      background: #101826;
+    }
+  }
+
+  .video-placeholder {
+    aspect-ratio: 16 / 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.35);
+    gap: 8px;
+
+    i {
+      font-size: 36px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 13px;
+    }
+  }
+
   .form-actions {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     justify-content: flex-end;
   }
 
   @media (max-width: 768px) {
-
     .form-row {
       grid-template-columns: 1fr;
-    }
-
-    .icon-upload-area {
-      flex-direction: column;
-      align-items: center;
     }
 
     .upload-controls {
       width: 100%;
     }
+
+    .file-input {
+      max-width: none;
+    }
+
+    .link-input-group {
+      flex-direction: column;
+
+      .btn-copy {
+        min-height: 40px;
+      }
+    }
+
+    .form-actions {
+      flex-direction: column-reverse;
+
+      .btn-submit,
+      .btn-cancel {
+        width: 100%;
+      }
+    }
+  }
+
+  // 字符计数样式
+  .char-count {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.4);
+    }
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  // 错误提示样式
+  .field-error {
+    font-size: 12px;
+    color: #ef4444;
+    margin-top: 4px;
+  }
+
+  // 必填项标记
+  .required {
+    color: #ef4444;
+    margin-left: 2px;
   }
 }

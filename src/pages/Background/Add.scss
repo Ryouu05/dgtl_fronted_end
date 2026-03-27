@@ -12,8 +12,6 @@
     height: 40px;
     border-radius: 10px;
     border: none;
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.8);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -21,16 +19,26 @@
     text-decoration: none;
     transition: all 0.2s ease;
 
+    // 暗色模式
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.8);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      color: oklch(var(--bc));
     }
   }
 
   .page-title {
     font-size: 24px;
     font-weight: 700;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0;
   }
 
@@ -43,9 +51,20 @@
 
   .form-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 24px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .form-group {

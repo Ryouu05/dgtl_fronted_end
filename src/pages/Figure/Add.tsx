@@ -223,9 +223,13 @@ export default function FigureAdd() {
           console.log('响应代码:', uploadResponse?.code);
           console.log('响应结果:', uploadResponse?.result);
 
-          if (uploadResponse?.code === 200 && uploadResponse?.result?.url) {
+          if (uploadResponse?.code === 200 && uploadResponse?.result) {
+            // result可能是字符串（URL）或对象（{url: "..."}）
+            const rawUrl = typeof uploadResponse.result === 'string'
+              ? uploadResponse.result
+              : uploadResponse.result.url;
             // 替换后端返回的URL中的IP地址，确保使用当前配置的后端地址
-            imageUrl = uploadResponse.result.url.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
+            imageUrl = rawUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
             console.log('图片上传成功，URL:', imageUrl);
           } else {
             // 图片上传失败，但继续创建形象（不带图片）

@@ -1,0 +1,98 @@
+/**
+ * QuickActionButton - 快捷操作按钮组件样式
+ *
+ * @description 支持暗色/亮色主题切换
+ * @author 浮浮酱
+ * @date 2026-03-25
+ */
+
+.quick-action-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    background: #1C2739;
+
+    &:hover {
+      background: rgba(96, 93, 255, 0.1);
+      border-color: #605DFF;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.2);
+    }
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+
+    &:hover {
+      background: rgba(96, 93, 255, 0.05);
+      border-color: #605DFF;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.15);
+    }
+  }
+}
+
+.quick-action-icon {
+  font-size: 32px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+
+  .quick-action-button:hover & {
+    transform: scale(1.1);
+  }
+}
+
+.quick-action-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #605DFF;
+  text-align: center;
+}
+
+// ==================== 响应式设计 ====================
+
+// 中屏（768px-1023px）
+@media (max-width: 1023px) {
+  .quick-action-button {
+    padding: 14px 10px;
+    gap: 6px;
+  }
+
+  .quick-action-icon {
+    font-size: 28px;
+  }
+
+  .quick-action-label {
+    font-size: 11px;
+  }
+}
+
+// 小屏（<768px）
+@media (max-width: 767px) {
+  .quick-action-button {
+    padding: 12px 8px;
+    gap: 4px;
+  }
+
+  .quick-action-icon {
+    font-size: 24px;
+  }
+
+  .quick-action-label {
+    font-size: 10px;
+  }
+}

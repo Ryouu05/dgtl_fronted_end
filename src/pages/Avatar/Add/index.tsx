@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import Toast from '@/components/Toast';
 import { SaveDigitalHuman } from '@/api/digitalHuman';
 import { GetUserList } from '@/api/user';
 import { GetFigureList } from '@/api/figure';
@@ -31,11 +32,9 @@ interface FormData {
 
 export default function AvatarAdd() {
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 4;
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info' | 'warning'>('success');
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -126,44 +125,75 @@ export default function AvatarAdd() {
 
   const showToastMessage = (
     message: string,
-    type: 'success' | 'error' | 'info' = 'success'
+    type: 'success' | 'error' | 'info' | 'warning' = 'success'
   ) => {
     setToastMessage(message);
     setToastType(type);
     setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
+    // 注意：不再需要在这里设置 setTimeout
+    // Toast 组件内部通过 useEffect 管理定时器
+  };
+
+  const validateField = (field: keyof FormData, value: any) => {
+    switch (field) {
+      case 'name':
+        if (!value.trim()) {
+          showToastMessage('请输入数字人名称', 'error');
+          return false;
+        }
+        break;
+      case 'figure':
+      case 'background':
+      case 'voice':
+        if (!value) {
+          const fieldNames = {
+            figure: '形象',
+            background: '背景',
+            voice: '声音'
+          };
+          showToastMessage(`请选择${fieldNames[field]}`, 'error');
+          return false;
+        }
+        break;
+    }
+    return true;
+  };
+
+  const validateAll = (): boolean => {
+    // 验证名称
+    if (!formData.name.trim()) {
+      showToastMessage('请输入数字人名称', 'error');
+      const nameInput = document.getElementById('name-input');
+      if (nameInput) {
+        nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nameInput.focus();
+      }
+      return false;
+    }
+
+    // 验证形象、背景、声音
+    if (!formData.figure || !formData.background || !formData.voice) {
+      showToastMessage('请完整选择形象、背景和声音', 'error');
+      const appearanceSection = document.getElementById('appearance-section');
+      if (appearanceSection) {
+        appearanceSection.scrollIntoView({ behavior: 'smooth' });
+      }
+      return false;
+    }
+
+    return true;
   };
 
   const updateField = (field: keyof FormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const validateStep = (step: number): boolean => {
-    if (step === 1) {
-      if (!formData.name.trim()) {
-        showToastMessage('请输入数字人名称', 'error');
-        return false;
-      }
-    } else if (step === 2) {
-      if (!formData.figure || !formData.background || !formData.voice) {
-        showToastMessage('请完整选择形象、背景和声音', 'error');
-        return false;
-      }
-    }
-    return true;
-  };
-
-  const changeStep = (direction: number) => {
-    const newStep = currentStep + direction;
-    if (direction > 0 && !validateStep(currentStep)) {
+  const handleSubmit = async () => {
+    // 添加统一验证
+    if (!validateAll()) {
       return;
     }
-    if (newStep >= 1 && newStep <= totalSteps) {
-      setCurrentStep(newStep);
-    }
-  };
 
-  const handleSubmit = async () => {
     setLoading(true);
     try {
       // 转换数组为JSON字符串
@@ -230,7 +260,6 @@ export default function AvatarAdd() {
     const voice = voices.find(v => v.id === value);
     return voice?.name || '请选择声音';
   };
-
   const toggleKnowledgeBase = (kb: string) => {
     setFormData(prev => ({
       ...prev,
@@ -264,9 +293,13 @@ export default function AvatarAdd() {
   return (
     <div className="avatar-add-page">
       {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
+      <Toast
+        message={toastMessage}
+        type={toastType}
+        show={showToast}
+        duration={3000}
+        onClose={() => setShowToast(false)}
+      />
 
       {/* 页面标题 */}
       <div className="page-header">
@@ -278,7 +311,8 @@ export default function AvatarAdd() {
         </div>
       </div>
 
-      {/* 进度步骤 */}
+      {/* 进度步骤 - 已注释，改为单页表单 */}
+      {/*
       <div className="steps-container">
         <div className={`step-item ${currentStep >= 1 ? 'active' : ''}`}>
           <div className="step-number">1</div>
@@ -300,24 +334,26 @@ export default function AvatarAdd() {
           <div className="step-label">确认</div>
         </div>
       </div>
+      */}
 
       {/* 表单内容 */}
       <div className="form-container">
-        {/* 步骤1: 基本信息 */}
-        {currentStep === 1 && (
-          <div className="step-content">
-            <h2 className="section-title">基本信息</h2>
+        {/* 区块1：基本信息 */}
+        <div className="form-section">
+          <h2 className="section-title">基本信息</h2>
 
             <div className="form-group">
               <label className="form-label">
                 名称 <span className="required">*</span>
               </label>
               <input
+                id="name-input"
                 type="text"
                 className="form-input"
                 placeholder="请输入数字人名称（不超过10字）"
                 value={formData.name}
                 onChange={(e) => updateField('name', e.target.value)}
+                onBlur={() => validateField('name', formData.name)}
                 maxLength={10}
               />
               <div className="char-count">{formData.name.length}/10</div>
@@ -406,31 +442,61 @@ export default function AvatarAdd() {
                 </FormSelect>
               </div>
             )}
+        </div>
+
+        {/* 区块2：形象声音 */}
+        <div className="form-section" id="appearance-section">
+          <h2 className="section-title">形象与声音</h2>
+
+          <div className="form-group">
+            <label className="form-label">
+              选择形象 <span className="required">*</span>
+            </label>
+            <FormSelect
+              value={formData.figure}
+              onChange={(e) => updateField('figure', e.target.value)}
+            >
+              <option value="">请选择形象</option>
+              {figures.map(figure => (
+                <option key={figure.id} value={figure.id}>
+                  {figure.name}
+                </option>
+              ))}
+            </FormSelect>
           </div>
-        )}
 
-        {/* 步骤2: 形象声音 */}
-        {currentStep === 2 && (
-          <div className="step-content">
-            <h2 className="section-title">形象与声音</h2>
+          <div className="form-group">
+            <label className="form-label">
+              选择背景 <span className="required">*</span>
+            </label>
+            <FormSelect
+              value={formData.background}
+              onChange={(e) => updateField('background', e.target.value)}
+            >
+              <option value="">请选择背景</option>
+              <option value="1">纯白背景</option>
+              <option value="2">科技蓝背景</option>
+              <option value="3">现代办公室</option>
+            </FormSelect>
+          </div>
 
+          <div className="form-group">
+            <label className="form-label">
+              选择声音 <span className="required">*</span>
+            </label>
+            <FormSelect
+              value={formData.voice}
+              onChange={(e) => updateField('voice', e.target.value)}
+            >
+              <option value="">请选择声音</option>
+              <option value="1">温柔女声</option>
+              <option value="2">磁性男声</option>
+              <option value="3">沉稳男声</option>
+            </FormSelect>
+          </div>
+
+          <div className="form-row">
             <div className="form-group">
-              <label className="form-label">
-                选择形象 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={formData.figure}
-                onChange={(e) => updateField('figure', e.target.value)}
-              >
-                <option value="">请选择形象</option>
-                {figures.map(figure => (
-                  <option key={figure.id} value={figure.id}>
-                    {figure.name}
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-
             <div className="form-group">
               <label className="form-label">
                 选择背景 <span className="required">*</span>
@@ -491,42 +557,43 @@ export default function AvatarAdd() {
                   <span className="slider-value">{formData.voiceSpeed.toFixed(1)}x</span>
                   <span>2.0x</span>
                 </div>
+                <span className="slider-value">{formData.voiceSpeed.toFixed(1)}x</span>
+                <span>2.0x</span>
               </div>
+            </div>
 
-              <div className="form-group">
-                <div className="form-label-row">
-                  <label className="form-label">音高</label>
-                  <button
-                    className="reset-btn"
-                    onClick={() => updateField('voicePitch', 1.0)}
-                    title="重置为默认值"
-                  >
-                    <i className="fas fa-undo"></i>
-                  </button>
-                </div>
-                <input
-                  type="range"
-                  className="form-slider"
-                  min="0.5"
-                  max="2.0"
-                  step="0.1"
-                  value={formData.voicePitch}
-                  onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
-                />
-                <div className="slider-labels">
-                  <span>0.5x</span>
-                  <span className="slider-value">{formData.voicePitch.toFixed(1)}x</span>
-                  <span>2.0x</span>
-                </div>
+            <div className="form-group">
+              <div className="form-label-row">
+                <label className="form-label">音高</label>
+                <button
+                  className="reset-btn"
+                  onClick={() => updateField('voicePitch', 1.0)}
+                  title="重置为默认值"
+                >
+                  <i className="fas fa-undo"></i>
+                </button>
+              </div>
+              <input
+                type="range"
+                className="form-slider"
+                min="0.5"
+                max="2.0"
+                step="0.1"
+                value={formData.voicePitch}
+                onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
+              />
+              <div className="slider-labels">
+                <span>0.5x</span>
+                <span className="slider-value">{formData.voicePitch.toFixed(1)}x</span>
+                <span>2.0x</span>
               </div>
             </div>
           </div>
-        )}
+        </div>
 
-        {/* 步骤3: 知识库 */}
-        {currentStep === 3 && (
-          <div className="step-content">
-            <h2 className="section-title">知识库配置</h2>
+        {/* 区块3：知识库 */}
+        <div className="form-section">
+          <h2 className="section-title">知识库配置</h2>
 
             <div className="form-group">
               <label className="form-label">关联知识库</label>
@@ -635,102 +702,36 @@ export default function AvatarAdd() {
                 )}
               </div>
             </div>
-          </div>
-        )}
+        </div>
+        </div>
 
-        {/* 步骤4: 确认 */}
-        {currentStep === 4 && (
-          <div className="step-content">
-            <h2 className="section-title">确认信息</h2>
-
-            <div className="confirm-section">
-              <div className="confirm-title">基本信息</div>
-              <div className="confirm-content">
-                <div className="confirm-item">
-                  <span className="confirm-label">名称：</span>
-                  <span className="confirm-value">{formData.name || '-'}</span>
-                </div>
-                <div className="confirm-item">
-                  <span className="confirm-label">描述：</span>
-                  <span className="confirm-value">{formData.description || '-'}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="confirm-section">
-              <div className="confirm-title">形象声音</div>
-              <div className="confirm-content">
-                <div className="confirm-item">
-                  <span className="confirm-label">形象：</span>
-                  <span className="confirm-value">{getFigureName(formData.figure)}</span>
-                </div>
-                <div className="confirm-item">
-                  <span className="confirm-label">背景：</span>
-                  <span className="confirm-value">{getBackgroundName(formData.background)}</span>
-                </div>
-                <div className="confirm-item">
-                  <span className="confirm-label">声音：</span>
-                  <span className="confirm-value">{getVoiceName(formData.voice)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="confirm-section">
-              <div className="confirm-title">开场白与等待词</div>
-              <div className="confirm-content">
-                <div className="confirm-item">
-                  <span className="confirm-label">开场白：</span>
-                  <span className="confirm-value">
-                    {formData.openingWords.length > 0 ? formData.openingWords.join('、') : '-'}
-                  </span>
-                </div>
-                <div className="confirm-item">
-                  <span className="confirm-label">等待词：</span>
-                  <span className="confirm-value">
-                    {formData.waitingWords.length > 0 ? formData.waitingWords.join('、') : '-'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="confirm-section">
-              <div className="confirm-title">状态设置</div>
-              <label className="checkbox-item">
-                <input
-                  type="checkbox"
-                  checked={formData.enabled}
-                  onChange={(e) => updateField('enabled', e.target.checked)}
-                />
-                <span>创建后立即启用</span>
-              </label>
-            </div>
-          </div>
-        )}
+        {/* 区块4：状态设置 */}
+        <div className="form-section">
+          <h2 className="section-title">状态设置</h2>
+          <label className="checkbox-item">
+            <input
+              type="checkbox"
+              checked={formData.enabled}
+              onChange={(e) => updateField('enabled', e.target.checked)}
+            />
+            <span>创建后立即启用</span>
+          </label>
+        </div>
 
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
-            className="btn btn-secondary"
-            onClick={() => changeStep(-1)}
-            disabled={currentStep === 1}
+            className="btn btn-cancel"
+            onClick={() => navigate('/avatar')}
           >
-            上一步
+            取消
           </button>
-          {currentStep < totalSteps ? (
-            <button
-              className="btn btn-primary"
-              onClick={() => changeStep(1)}
-            >
-              下一步
-            </button>
-          ) : (
-            <button
-              className="btn btn-success"
-              onClick={handleSubmit}
-            >
-              创建
-            </button>
-          )}
+          <button
+            className="btn btn-success"
+            onClick={handleSubmit}
+          >
+            创建
+          </button>
         </div>
       </div>
     </div>

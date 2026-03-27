@@ -63,6 +63,19 @@ export default function AppInfo() {
   };
 
   const handleSave = async () => {
+    // 验证应用名称最小长度
+    if (!appInfo.appName.trim()) {
+      showToastMessage('请输入应用名称', 'error');
+      setLoading(false);
+      return;
+    }
+
+    if (appInfo.appName.trim().length < 5) {
+      showToastMessage('应用名称至少需要5个字符', 'error');
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const payload = {
@@ -138,14 +151,21 @@ export default function AppInfo() {
           <div className="section-title">基本信息</div>
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">应用名称</label>
+              <label className="form-label">
+                应用名称 <span className="required">*</span>
+              </label>
               <input
                 type="text"
                 className="form-input"
                 value={appInfo.appName}
                 onChange={(e) => handleInputChange('appName', e.target.value)}
-                placeholder="请输入应用名称"
+                placeholder="请输入应用名称（至少5个字符）"
+                minLength={5}
               />
+              <div className="char-count">{appInfo.appName.length}/50</div>
+              {appInfo.appName.length > 0 && appInfo.appName.length < 5 && (
+                <div className="field-error">应用名称至少需要5个字符</div>
+              )}
             </div>
             <div className="form-group">
               <label className="form-label">应用版本</label>

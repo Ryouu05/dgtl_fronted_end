@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
+import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -32,10 +33,21 @@ export default function VoiceEdit() {
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
 
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
+  // 模拟：判断是否为系统资源
+  // TODO: 实际应从API返回的数据中获取 isSystem 字段
+  const isSystemResource = true; // 示例：假设当前编辑的是系统资源
+
+  // 判断是否为只读模式：普通用户编辑系统资源时启用
+  const isReadOnly = userRole === 'user' && isSystemResource;
+
   useEffect(() => {
     // 模拟加载声音数据
     console.log('加载声音 ID:', id);
     // 这里应该调用实际的API获取数据
+    // 实际应从API返回中获取 isSystem 字段
   }, [id]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -77,7 +89,8 @@ export default function VoiceEdit() {
         <h1 className="page-title">编辑声音</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="voice-form">
+      <ReadOnlyWrapper isReadOnly={isReadOnly}>
+        <form onSubmit={handleSubmit} className="voice-form">
         {/* 预览图 */}
         <div className="form-section">
           <div className="section-title">预览图</div>
@@ -173,6 +186,7 @@ export default function VoiceEdit() {
           </Link>
         </div>
       </form>
+      </ReadOnlyWrapper>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import './Edit.scss';
 
 interface KnowledgeBase {
@@ -59,7 +60,18 @@ const mockDocFiles: DocFile[] = [
 export default function KnowledgeEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
+
   const kb = allKnowledgeBases.find(k => k.id === Number(id));
+
+  // 模拟：判断是否为系统资源
+  // TODO: 实际应从API返回的数据中获取 isSystem 字段
+  const isSystemResource = true; // 示例：假设当前编辑的是系统资源
+
+  // 判断是否为只读模式：普通用户编辑系统资源时启用
+  const isReadOnly = userRole === 'user' && isSystemResource;
 
   const [formData, setFormData] = useState({
     name: kb?.name ?? '',
@@ -346,7 +358,8 @@ export default function KnowledgeEdit() {
         <h1 className="page-title">编辑知识库</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="kb-form">
+      <ReadOnlyWrapper isReadOnly={isReadOnly}>
+        <form onSubmit={handleSubmit} className="kb-form">
         {/* 知识库类型（只读） */}
         <div className="form-section">
           <div className="section-title">知识库类型</div>
@@ -596,6 +609,7 @@ export default function KnowledgeEdit() {
           </Link>
         </div>
       </form>
+      </ReadOnlyWrapper>
 
       {/* 编辑问答弹窗 */}
       {showEditModal && (

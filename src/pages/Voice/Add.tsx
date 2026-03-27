@@ -19,6 +19,8 @@ const SAMPLE_TEXTS = [
 
 export default function VoiceAdd() {
   const navigate = useNavigate();
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
   const [getType, setGetType] = useState<GetType>('upload');
   const [formData, setFormData] = useState({
     name: '',
@@ -32,6 +34,7 @@ export default function VoiceAdd() {
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [uploadedAudioFiles, setUploadedAudioFiles] = useState<FileInfo[]>([]);
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -46,56 +49,25 @@ export default function VoiceAdd() {
   const [isRecognizing, setIsRecognizing] = useState(false); // ASR识别状态
   const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS试听音频URL
   const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS播放状态
-  const [micAvailable, setMicAvailable] = useState<boolean | null>(null); // 麦克风可用状态
+  const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
 
-  // 页面加载时申请麦克风权限
+  // 检查麦克风权限状态（不主动申请）
   useEffect(() => {
-    const initMicrophone = async () => {
-      // 检查浏览器是否支持 MediaDevices API
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.warn('浏览器不支持 MediaDevices API 或页面未使用 HTTPS');
-        setMicAvailable(false);
-        return;
-      }
-
+    const checkMicPermission = async () => {
       try {
-        console.log('正在申请麦克风权限...');
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        console.log('麦克风权限已获取');
-        setAudioStream(stream);
-        setMicAvailable(true);
-      } catch (err: any) {
-        console.error('麦克风权限申请失败:', err);
-        setMicAvailable(false);
-
-        // 根据错误类型给出提示
-        if (err.name === 'NotAllowedError') {
-          console.warn('用户拒绝了麦克风权限');
-        } else if (err.name === 'NotFoundError') {
-          console.warn('未找到麦克风设备');
+        if (navigator.permissions && navigator.permissions.query) {
+          const result = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+          setMicPermission(result.state);
+          result.addEventListener('change', () => {
+            setMicPermission(result.state);
+          });
         }
+      } catch (err) {
+        console.log('无法查询麦克风权限状态:', err);
       }
     };
-
-    initMicrophone();
-
-    // 加载用户列表
-    loadUserList();
-
-    // 清理函数：组件卸载时释放资源
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-      if (recordedAudioUrl) {
-        URL.revokeObjectURL(recordedAudioUrl);
-      }
-      // 组件卸载时才释放 stream
-      if (audioStream) {
-        audioStream.getTracks().forEach(track => track.stop());
-      }
-    };
+    checkMicPermission();
   }, []);
 
   const loadUserList = async () => {
@@ -156,8 +128,11 @@ export default function VoiceAdd() {
           const uploadRes = await UploadVoiceAudio(formDataUpload) as any;
           console.log('音频上传响应:', uploadRes);
 
-          if (uploadRes?.code === 200 && uploadRes?.result?.url) {
-            audioUrl = uploadRes.result.url;
+          if (uploadRes?.code === 200 && uploadRes?.result) {
+            // result可能是字符串（URL）或对象（{url: "..."}）
+            audioUrl = typeof uploadRes.result === 'string'
+              ? uploadRes.result
+              : uploadRes.result.url;
             console.log('音频上传成功，URL:', audioUrl);
           } else {
             alert('音频上传失败，请重试');
@@ -234,30 +209,19 @@ export default function VoiceAdd() {
 
   const toggleRecord = async () => {
     if (!isRecording) {
-      // 开始录制
-      if (micAvailable === false) {
-        alert('麦克风不可用，请确保页面使用 HTTPS 协议访问，并允许麦克风权限');
-        return;
-      }
-
-      if (!audioStream) {
-        // 尝试重新获取麦克风权限
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            alert('您的浏览器不支持麦克风访问，请使用现代浏览器并确保使用 HTTPS 协议');
-            return;
-          }
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          setAudioStream(stream);
-          setMicAvailable(true);
-        } catch (err) {
-          alert('无法获取麦克风权限，请在浏览器设置中允许访问');
+      // 开始录制 - 在用户点击时申请权限
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          alert('您的浏览器不支持麦克风访问，请使用现代浏览器并确保使用 HTTPS 协议');
           return;
         }
-      }
 
-      try {
-        const recorder = new MediaRecorder(audioStream);
+        // 申请麦克风权限
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        setAudioStream(stream);
+        setMicPermission('granted');
+
+        const recorder = new MediaRecorder(stream);
         const chunks: Blob[] = [];
 
         recorder.ondataavailable = (e) => {
@@ -295,14 +259,26 @@ export default function VoiceAdd() {
             return prev + 1;
           });
         }, 1000);
-      } catch (err) {
-        console.error('开始录制失败:', err);
-        alert('开始录制失败，请重试');
+      } catch (err: any) {
+        console.error('录制失败:', err);
+        if (err.name === 'NotAllowedError') {
+          alert('麦克风权限被拒绝。请在浏览器地址栏中允许麦克风访问权限。');
+          setMicPermission('denied');
+        } else if (err.name === 'NotFoundError') {
+          alert('未找到麦克风设备，请检查设备连接');
+        } else {
+          alert('无法启动录音: ' + err.message);
+        }
       }
     } else {
-      // 停止录制（不释放 stream，保留用于下次录制）
+      // 停止录制
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
+      }
+      // 停止所有音轨
+      if (audioStream) {
+        audioStream.getTracks().forEach(track => track.stop());
+        setAudioStream(null);
       }
       setIsRecording(false);
       if (timerRef.current) {
@@ -463,16 +439,18 @@ export default function VoiceAdd() {
                 required
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">性别</label>
-              <FormSelect
-                value={formData.gender}
-                onChange={(e) => handleInputChange('gender', e.target.value)}
-              >
-                <option value="female">女性</option>
-                <option value="male">男性</option>
-              </FormSelect>
-            </div>
+            {userRole === 'admin' && (
+              <div className="form-group">
+                <label className="form-label">性别</label>
+                <FormSelect
+                  value={formData.gender}
+                  onChange={(e) => handleInputChange('gender', e.target.value)}
+                >
+                  <option value="female">女性</option>
+                  <option value="male">男性</option>
+                </FormSelect>
+              </div>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">描述</label>
@@ -547,51 +525,23 @@ export default function VoiceAdd() {
         {getType === 'upload' && (
           <div className="form-section">
             <div className="section-title">音频上传</div>
-            <div
-              className={`upload-area ${formData.audio ? 'has-file' : ''}`}
-              onClick={() => {
-                if (formData.audio) {
-                  // 点击已上传文件区域不触发 input
-                  return;
-                }
-                audioFileInputRef.current?.click();
+            <FileUpload
+              accept="audio/mp3,audio/wav,audio/mpeg,audio/*"
+              maxFiles={1}
+              maxSize={30 * 1024 * 1024}
+              files={uploadedAudioFiles}
+              onFilesChange={(files) => {
+                setUploadedAudioFiles(files);
+                handleFileUpload('audio', files[0]?.file ?? null);
               }}
-              style={formData.audio ? { cursor: 'default' } : {}}
-            >
-              <div className="upload-icon">
-                <i className={`fas fa-${formData.audio ? 'check-circle' : 'file-audio'}`}></i>
-              </div>
-              <p className="upload-text">
-                {formData.audio ? '音频文件已选择' : '拖拽音频文件到此处或点击上传'}
-              </p>
-              <p className="upload-hint">
-                {formData.audio
-                  ? `${formData.audio.name} (${(formData.audio.size / 1024).toFixed(1)} KB)`
-                  : '支持 MP3、WAV 格式，不超过30MB，时长3-60秒'
-                }
-              </p>
-              {!formData.audio && (
-                <input
-                  ref={audioFileInputRef}
-                  type="file"
-                  accept="audio/mp3,audio/wav,audio/mpeg"
-                  className="file-input"
-                  onChange={(e) => handleFileUpload('audio', e.target.files?.[0] || null)}
-                />
-              )}
-              {formData.audio && (
-                <button
-                  type="button"
-                  className="change-file-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    audioFileInputRef.current?.click();
-                  }}
-                >
-                  更换文件
-                </button>
-              )}
-            </div>
+              onFileDelete={() => {
+                setUploadedAudioFiles([]);
+                handleFileUpload('audio', null);
+              }}
+              uploadText="拖拽音频文件到此处或点击上传"
+              uploadHint="支持 MP3、WAV 格式，不超过30MB，时长3-60秒"
+              icon={<i className="fas fa-file-audio"></i>}
+            />
             <div className="recognition-box">
               <div className="recognition-title">
                 自动识别文本
@@ -619,7 +569,7 @@ export default function VoiceAdd() {
             <div className="section-title">音频录制</div>
 
             {/* 麦克风不可用警告 */}
-            {micAvailable === false && (
+            {micPermission === 'denied' && (
               <div className="mic-warning-box">
                 <i className="fas fa-exclamation-triangle"></i>
                 <div className="mic-warning-content">
@@ -659,16 +609,16 @@ export default function VoiceAdd() {
             <div className="record-section">
               <button
                 type="button"
-                className={`record-btn ${isRecording ? 'recording' : ''} ${micAvailable === false ? 'disabled' : ''}`}
+                className={`record-btn ${isRecording ? 'recording' : ''} ${micPermission === 'denied' ? 'disabled' : ''}`}
                 onClick={toggleRecord}
-                disabled={micAvailable === false}
+                disabled={micPermission === 'denied'}
               >
                 <i className={`fas fa-${isRecording ? 'stop' : 'microphone'}`}></i>
               </button>
               <div className="record-info">
                 <div className="record-status">
-                  {micAvailable === false
-                    ? '麦克风不可用'
+                  {micPermission === 'denied'
+                    ? '麦克风权限被拒绝'
                     : isRecording
                     ? '正在录制...'
                     : '点击麦克风开始录制'}

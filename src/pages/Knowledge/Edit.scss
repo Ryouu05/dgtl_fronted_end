@@ -1,31 +1,5 @@
 // 知识库编辑页面样式（复用 Add.scss 的类名结构）
 .kb-add-page {
-  // Toast
-  .toast {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 10px 20px;
-    border-radius: 6px;
-    color: white;
-    font-weight: 500;
-    font-size: 14px;
-    white-space: nowrap;
-    z-index: 1000;
-    animation: toastSlideDown 0.3s ease-out;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-
-    &-success { background: #10B981; }
-    &-error { background: #EF4444; }
-    &-info { background: #3B82F6; }
-  }
-
-  @keyframes toastSlideDown {
-    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
-    to { opacity: 1; transform: translateX(-50%) translateY(0); }
-  }
-
   // 类型只读展示
   .type-option.active.type-qa {
     border-color: #ec4899;
@@ -37,6 +11,10 @@
     display: block;
     font-size: 13px;
     color: rgba(255, 255, 255, 0.4);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.4);
+    }
     margin-top: 12px;
   }
 
@@ -59,11 +37,19 @@
     font-size: 14px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.9);
+    }
   }
 
   .toggle-hint {
     font-size: 13px;
     color: rgba(255, 255, 255, 0.5);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
   }
 
   .toggle-switch {
@@ -71,6 +57,10 @@
     height: 26px;
     border-radius: 13px;
     background: rgba(255, 255, 255, 0.15);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.08);
+    }
     position: relative;
     cursor: pointer;
     transition: background 0.3s ease;
@@ -116,6 +106,10 @@
       font-size: 13px;
       font-weight: 400;
       color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
     }
   }
 
@@ -151,7 +145,7 @@
 
   .btn-import {
     background: #605DFF;
-    color: #ffffff;
+    color: #ffffff; // 品牌色按钮保持白色;
 
     &:hover {
       background: #5048e8;
@@ -198,6 +192,10 @@
     gap: 12px;
     padding: 10px 16px;
     background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 10px;
     margin-bottom: 8px;
   }
@@ -208,8 +206,24 @@
     gap: 8px;
     font-size: 13px;
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
     cursor: pointer;
     user-select: none;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.05);
+      }
+    }
   }
 
   .qa-checkbox {
@@ -257,6 +271,10 @@
     gap: 12px;
     padding: 14px 16px;
     background: rgba(255, 255, 255, 0.02);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.01);
+    }
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 10px;
     transition: all 0.2s ease;
@@ -264,6 +282,10 @@
     &:hover {
       background: rgba(255, 255, 255, 0.04);
       border-color: rgba(255, 255, 255, 0.12);
+      // 亮色模式
+      [data-theme="light"] & {
+        border-color: rgba(0, 0, 0, 0.06);
+      }
     }
 
     &.selected {
@@ -273,9 +295,45 @@
   }
 
   .qa-item-checkbox {
-    padding-top: 2px;
-    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     cursor: pointer;
+    transition: background-color 0.2s ease;
+    flex-shrink: 0;
+
+    &:hover {
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.05);
+      }
+    }
+
+  }
+  .qa-checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+    appearance: none;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    margin: 0;
+
+    &:checked {
+      background: #605DFF;
+      border-color: #605DFF;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
   }
 
   .qa-item-content {
@@ -315,6 +373,10 @@
   .qa-text {
     font-size: 13px;
     color: rgba(255, 255, 255, 0.8);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+    }
     line-height: 1.5;
     word-break: break-word;
   }
@@ -332,7 +394,15 @@
     border: none;
     border-radius: 7px;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     color: rgba(255, 255, 255, 0.5);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -352,135 +422,6 @@
   }
 
   // =====================
-  // 弹窗
-  // =====================
-  .modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-    animation: fadeIn 0.2s ease;
-  }
-
-  .modal-box {
-    background: #243447;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 560px;
-    width: 100%;
-    animation: slideUp 0.3s ease;
-  }
-
-  .modal-title-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-
-    .modal-title { margin: 0; }
-  }
-
-  .warning-icon {
-    font-size: 24px;
-    color: #f59e0b;
-  }
-
-  .modal-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #ffffff;
-    margin: 0 0 20px 0;
-  }
-
-  .modal-body {
-    margin-bottom: 24px;
-  }
-
-  .modal-text {
-    color: rgba(255, 255, 255, 0.8);
-    margin: 0 0 24px 0;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .modal-buttons {
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-  }
-
-  .btn-modal-cancel {
-    padding: 10px 20px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: transparent;
-    color: rgba(255, 255, 255, 0.8);
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: inherit;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
-    }
-  }
-
-  .btn-modal-save {
-    padding: 10px 20px;
-    border: none;
-    background: #605DFF;
-    color: #ffffff;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: inherit;
-
-    &:hover {
-      background: #4F4CD9;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-
-  .btn-modal-danger {
-    padding: 10px 20px;
-    border: none;
-    background: #ef4444;
-    color: #ffffff;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: inherit;
-
-    &:hover { background: #dc2626; }
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-
-  // =====================
   // 文档管理区域
   // =====================
   .doc-upload-area {
@@ -494,6 +435,10 @@
     gap: 8px;
     padding: 32px 20px;
     border: 2px dashed rgba(255, 255, 255, 0.15);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.08);
+    }
     border-radius: 12px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -513,11 +458,19 @@
   .doc-upload-text {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
   }
 
   .doc-upload-hint {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.4);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.4);
+    }
   }
 
   // 文档列表
@@ -542,6 +495,10 @@
     gap: 14px;
     padding: 14px 16px;
     background: rgba(255, 255, 255, 0.02);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.01);
+    }
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 10px;
     transition: all 0.2s ease;
@@ -577,6 +534,10 @@
     font-size: 13px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.9);
+    }
     margin-bottom: 5px;
     overflow: hidden;
     text-overflow: ellipsis;

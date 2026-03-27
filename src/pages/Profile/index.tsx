@@ -11,6 +11,7 @@ interface UserProfile {
   wechatBound: boolean;
   wechatNickname?: string;
   wechatAvatar?: string;
+  role?: string; // 用户角色
 }
 
 export default function Profile() {
@@ -25,7 +26,8 @@ export default function Profile() {
     phone: '13800138000',
     wechatBound: false,
     wechatNickname: '',
-    wechatAvatar: ''
+    wechatAvatar: '',
+    role: localStorage.getItem('userRole') || 'admin'
   });
 
   // 表单状态
@@ -40,6 +42,14 @@ export default function Profile() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+
+  // 账号注销相关状态
+  const [cancelAccountData, setCancelAccountData] = useState({
+    confirmText: '',
+    agreedToPolicy: false
+  });
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   useEffect(() => {
     setFormData({
@@ -157,11 +167,147 @@ export default function Profile() {
     showToastMessage('微信已解绑', 'success');
   };
 
+  // 注销账号 - 第一步验证
+  const handleCancelAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // 验证确认文本
+    if (cancelAccountData.confirmText !== '确认注销') {
+      showToastMessage('请输入"确认注销"以继续', 'error');
+      return;
+    }
+
+    // 验证协议勾选
+    if (!cancelAccountData.agreedToPolicy) {
+      showToastMessage('请阅读并同意账号注销协议', 'error');
+      return;
+    }
+
+    // 显示二次确认弹窗
+    setShowCancelConfirm(true);
+  };
+
+  // 注销账号 - 最终确认
+  const confirmCancelAccount = () => {
+    setLoading(true);
+
+    // 模拟API调用
+    setTimeout(() => {
+      showToastMessage('账号注销成功，即将退出登录...', 'success');
+      setLoading(false);
+      setShowCancelConfirm(false);
+
+      // 清除本地存储并跳转到登录页
+      setTimeout(() => {
+        localStorage.clear();
+        navigate('/login');
+      }, 2000);
+    }, 1000);
+  };
+
+  // 取消注销
+  const cancelDeleteAccount = () => {
+    setShowCancelConfirm(false);
+    setCancelAccountData({
+      confirmText: '',
+      agreedToPolicy: false
+    });
+  };
+
   return (
     <div className="profile-page">
       {/* Toast 提示 */}
       {showToast && (
         <div className={`toast toast-${toastType}`}>{toastMessage}</div>
+      )}
+
+      {/* 账号注销二次确认弹窗 */}
+      {showCancelConfirm && (
+        <div className="modal-overlay">
+          <div className="cancel-confirm-modal">
+            <div className="modal-header">
+              <i className="fas fa-exclamation-triangle modal-icon"></i>
+              <h2 className="modal-title">最终确认</h2>
+            </div>
+            <div className="modal-body">
+              <p className="modal-message">
+                您确定要注销账号吗？此操作<strong className="highlight">无法撤销</strong>！
+              </p>
+              <p className="modal-sub-message">
+                注销后，账号内的所有数据将被永久删除，包括您创建的数字人、配置信息和历史记录。
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                className="btn-modal-cancel"
+                onClick={cancelDeleteAccount}
+                disabled={loading}
+              >
+                <i className="fas fa-times"></i>
+                再想想
+              </button>
+              <button
+                className="btn-modal-confirm"
+                onClick={confirmCancelAccount}
+                disabled={loading}
+              >
+                <i className="fas fa-check"></i>
+                {loading ? '注销中...' : '确认注销'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 账号注销协议弹窗 */}
+      {showPolicyModal && (
+        <div className="modal-overlay" onClick={() => setShowPolicyModal(false)}>
+          <div className="policy-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="policy-modal-header">
+              <h2 className="policy-modal-title">
+                <i className="fas fa-file-contract"></i>
+                账号注销协议
+              </h2>
+              <button
+                className="policy-modal-close"
+                onClick={() => setShowPolicyModal(false)}
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            <div className="policy-modal-body">
+              <div className="policy-content">
+                <h3>一、注销须知</h3>
+                <p>1. 您可自愿申请注销账号</p>
+                <p>2. 注销后账号将无法恢复，请谨慎操作</p>
+
+                <h3>二、注销后果</h3>
+                <p>1. 账号注销后，您将无法登录使用本系统</p>
+                <p>2. 账号内的所有数据将被永久删除</p>
+                <p>3. 已产生的交易记录无法恢复</p>
+
+                <h3>三、注销流程</h3>
+                <p>1. 用户主动提交注销申请</p>
+                <p>2. 系统验证身份信息</p>
+                <p>3. 确认注销后，账号将于7-15个工作日内完成注销</p>
+
+                <h3>四、特别提醒</h3>
+                <p>1. 请在注销前备份重要数据</p>
+                <p>2. 如有未完成的订单或服务，请先处理完毕</p>
+                <p>3. 注销申请提交后，可在正式注销前撤销</p>
+              </div>
+            </div>
+            <div className="policy-modal-footer">
+              <button
+                className="btn-policy-close"
+                onClick={() => setShowPolicyModal(false)}
+              >
+                <i className="fas fa-check"></i>
+                我已阅读
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 页面标题 */}
@@ -195,6 +341,16 @@ export default function Profile() {
             <i className="fas fa-lock"></i>
             <span>修改密码</span>
           </button>
+          {/* 仅用户端显示账号注销标签 */}
+          {userInfo.role !== 'admin' && (
+            <button
+              className={`tab-button ${activeTab === 'cancel' ? 'active' : ''}`}
+              onClick={() => setActiveTab('cancel')}
+            >
+              <i className="fas fa-user-times"></i>
+              <span>注销账号</span>
+            </button>
+          )}
         </div>
 
         {/* 基本信息 */}
@@ -375,6 +531,94 @@ export default function Profile() {
               </button>
             </div>
           </form>
+      )}
+
+      {/* 注销账号（仅用户端） */}
+      {activeTab === 'cancel' && userInfo.role !== 'admin' && (
+        <form className="profile-form" onSubmit={handleCancelAccount}>
+          {/* 警告提示 */}
+          <div className="cancel-warning-section">
+            <div className="warning-icon">
+              <i className="fas fa-exclamation-triangle"></i>
+            </div>
+            <div className="warning-content">
+              <h3 className="warning-title">危险操作警告</h3>
+              <p className="warning-text">账号注销是不可逆的操作，请谨慎考虑</p>
+            </div>
+          </div>
+
+          {/* 注销后果说明 */}
+          <div className="cancel-consequences">
+            <h4 className="consequences-title">
+              <i className="fas fa-info-circle"></i>
+              注销后，您将失去：
+            </h4>
+            <ul className="consequences-list">
+              <li><i className="fas fa-times-circle"></i>账号的所有数据和记录</li>
+              <li><i className="fas fa-times-circle"></i>已创建的数字人和相关资源</li>
+              <li><i className="fas fa-times-circle"></i>未完成的订单和服务</li>
+              <li><i className="fas fa-times-circle"></i>所有历史记录和配置</li>
+            </ul>
+          </div>
+
+          {/* 确认文本 */}
+          <div className="form-group">
+            <label className="form-label">
+              <i className="fas fa-keyboard"></i>
+              确认注销
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={cancelAccountData.confirmText}
+              onChange={(e) => setCancelAccountData({ ...cancelAccountData, confirmText: e.target.value })}
+              placeholder='请输入"确认注销"'
+              required
+            />
+            <span className="input-hint">请输入"确认注销"以继续</span>
+          </div>
+
+          {/* 协议同意 */}
+          <div className="form-group">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                className="form-checkbox"
+                checked={cancelAccountData.agreedToPolicy}
+                onChange={(e) => setCancelAccountData({ ...cancelAccountData, agreedToPolicy: e.target.checked })}
+                required
+              />
+              <span className="checkbox-text">
+                我已阅读并同意
+                <span
+                  className="policy-link"
+                  onClick={() => setShowPolicyModal(true)}
+                  style={{ cursor: 'pointer', marginLeft: '4px' }}
+                >
+                  《账号注销协议》
+                </span>
+              </span>
+            </label>
+          </div>
+
+          {/* 最终警告 */}
+          <div className="final-warning">
+            <i className="fas fa-exclamation-circle"></i>
+            <span>此操作不可撤销，请再次确认</span>
+          </div>
+
+          {/* 操作按钮 */}
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn-danger"
+              disabled={loading || !cancelAccountData.agreedToPolicy || cancelAccountData.confirmText !== '确认注销'}
+            >
+              <i className="fas fa-user-times"></i>
+              {loading ? '注销中...' : '确认注销账号'}
+            </button>
+          </div>
+        </form>
       )}
       </div>
     </div>

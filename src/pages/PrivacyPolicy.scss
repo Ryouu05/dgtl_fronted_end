@@ -17,6 +17,10 @@
     padding: 48px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
 
     // 自定义滚动条样式
     &::-webkit-scrollbar {
@@ -24,8 +28,13 @@
     }
 
     &::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.05);
       border-radius: 3px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
     }
 
     &::-webkit-scrollbar-thumb {
@@ -100,6 +109,10 @@
       p {
         margin-bottom: 12px;
         color: rgba(255, 255, 255, 0.8);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.8);
+        }
         text-align: justify;
       }
 
@@ -116,12 +129,20 @@
       li {
         margin-bottom: 8px;
         color: rgba(255, 255, 255, 0.8);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.8);
+        }
         line-height: 1.6;
       }
     }
 
     .update-time {
       color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
       font-size: 14px;
       margin-top: 16px;
       padding-top: 16px;

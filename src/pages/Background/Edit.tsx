@@ -80,8 +80,11 @@ export default function BackgroundEdit() {
         const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
         console.log('图片上传响应:', uploadRes);
 
-        if (uploadRes?.code === 200 && uploadRes?.result?.url) {
-          imageUrl = uploadRes.result.url;
+        if (uploadRes?.code === 200 && uploadRes?.result) {
+          // result可能是字符串（URL）或对象（{url: "..."}）
+          imageUrl = typeof uploadRes.result === 'string'
+            ? uploadRes.result
+            : uploadRes.result?.url;
         }
       }
 

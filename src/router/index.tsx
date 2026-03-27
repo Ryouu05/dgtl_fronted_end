@@ -7,6 +7,7 @@ import UserAgreement from '@/pages/UserAgreement';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
 import MainLayout from '../components/layout/MainLayout';
 import Dashboard from '@/pages/Dashboard';
+import Home from '@/pages/Home';
 import AvatarList from '@/pages/Avatar';
 import AvatarAdd from '@/pages/Avatar/Add';
 import AvatarEdit from '@/pages/Avatar/Edit';
@@ -35,6 +36,7 @@ import UserManagement from '@/pages/User';
 import UserAdd from '@/pages/User/Add';
 import UserEdit from '@/pages/User/Edit';
 import Profile from '@/pages/Profile';
+import MessageCenter from '@/pages/Message';
 
 const router = createHashRouter([
   {
@@ -43,7 +45,15 @@ const router = createHashRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/login" replace />
+        element: <Navigate to="/home" replace />
+      },
+      {
+        path: 'home',
+        element: (
+          <MainLayout>
+            <Home />
+          </MainLayout>
+        )
       },
       {
         path: 'login',
@@ -290,6 +300,14 @@ const router = createHashRouter([
         element: (
           <MainLayout>
             <Profile />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'message',
+        element: (
+          <MainLayout>
+            <MessageCenter />
           </MainLayout>
         )
       }

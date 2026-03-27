@@ -1,7 +1,6 @@
 // 形象编辑页面样式
 .figure-edit-page {
   padding: 0;
-  background-color: #1C2739;
   min-height: 100vh;
 
   // Toast 提示
@@ -44,7 +43,15 @@
     border-radius: 10px;
     border: none;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
     font-size: 16px;
     cursor: pointer;
     display: flex;
@@ -54,7 +61,12 @@
     text-decoration: none;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.1);
+      }
       color: rgba(255, 255, 255, 0.9);
     }
   }
@@ -62,7 +74,7 @@
   .figure-edit-title {
     font-size: 24px;
     font-weight: 700;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0;
   }
 
@@ -82,14 +94,25 @@
 
   .preview-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 20px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
 
     &-title {
       font-size: 16px;
       font-weight: 600;
-      color: #ffffff;
+      color: oklch(var(--bc));
       margin: 0 0 16px 0;
     }
   }
@@ -119,6 +142,10 @@
   .preview-info-item {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.6);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
     display: flex;
     align-items: center;
     gap: 4px;
@@ -130,6 +157,10 @@
 
   .info-value {
     color: rgba(255, 255, 255, 0.8);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+    }
   }
 
   .status-badge {
@@ -158,15 +189,26 @@
 
   .edit-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     overflow: hidden;
     margin-bottom: 24px;
 
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
+
     &-title {
       font-size: 18px;
       font-weight: 600;
-      color: #ffffff;
+      color: oklch(var(--bc));
       margin: 0;
       padding: 20px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -191,9 +233,17 @@
     width: 100%;
     padding: 12px 16px;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     border-radius: 10px;
-    color: #ffffff;
+    color: oklch(var(--bc));
     font-size: 14px;
     font-family: inherit;
     outline: none;
@@ -203,6 +253,10 @@
     &:focus {
       border-color: #605DFF;
       background: rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.04);
+      }
     }
   }
 
@@ -216,6 +270,10 @@
     display: block;
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
     margin-top: 6px;
   }
 
@@ -226,6 +284,10 @@
     gap: 12px;
     padding: 12px;
     background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 10px;
     margin-bottom: 12px;
 
@@ -258,13 +320,17 @@
   .video-name {
     font-size: 14px;
     font-weight: 500;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin-bottom: 4px;
   }
 
   .video-meta {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
 
     &.generating {
       color: #f59e0b;
@@ -284,6 +350,10 @@
 
     &::-webkit-progress-bar {
       background: rgba(255, 255, 255, 0.1);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.05);
+      }
     }
 
     &::-webkit-progress-value {
@@ -311,8 +381,16 @@
     margin-top: 8px;
     background: transparent;
     border: 1px dashed rgba(255, 255, 255, 0.2);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.1);
+    }
     border-radius: 10px;
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -365,10 +443,21 @@
     gap: 12px;
     padding: 16px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 12px;
     margin-bottom: 12px;
     transition: all 0.2s ease;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
 
     &:last-child {
       margin-bottom: 0;
@@ -377,6 +466,10 @@
     &:hover {
       border-color: rgba(96, 93, 255, 0.2);
       background: rgba(255, 255, 255, 0.05);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+      }
     }
   }
 
@@ -414,6 +507,10 @@
     gap: 12px;
     padding: 12px;
     background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 10px;
     margin-bottom: 12px;
 
@@ -430,13 +527,17 @@
   .trigger-name {
     font-size: 14px;
     font-weight: 500;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin-bottom: 4px;
   }
 
   .trigger-words {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
   }
 
   .btn-edit-trigger {
@@ -445,7 +546,15 @@
     border-radius: 8px;
     border: none;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -472,8 +581,16 @@
     width: 20px;
     height: 20px;
     border: 2px solid rgba(255, 255, 255, 0.2);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.1);
+    }
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     cursor: pointer;
     appearance: none;
     position: relative;
@@ -493,7 +610,7 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        color: #ffffff;
+        color: #ffffff; // 品牌色按钮保持白色;
         font-size: 12px;
         font-weight: bold;
       }
@@ -503,6 +620,10 @@
   .checkbox-text {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.8);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+    }
   }
 
   // 操作按钮
@@ -530,7 +651,7 @@
 
   .btn-save {
     background: #605DFF;
-    color: #ffffff;
+    color: #ffffff; // 品牌色按钮保持白色;
 
     &:hover {
       background: #4F4CD9;
@@ -541,13 +662,37 @@
 
   .btn-cancel {
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
 
     &:hover {
       background: rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.04);
+      }
       border-color: rgba(255, 255, 255, 0.2);
+      // 亮色模式
+      [data-theme="light"] & {
+        border-color: rgba(0, 0, 0, 0.1);
+      }
       color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
     }
   }
 
@@ -570,6 +715,10 @@
   .modal-content {
     background: #1C2739;
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     border-radius: 16px;
     padding: 24px;
     max-width: 480px;
@@ -579,7 +728,7 @@
     &-title {
       font-size: 18px;
       font-weight: 600;
-      color: #ffffff;
+      color: oklch(var(--bc));
       margin: 0 0 20px 0;
     }
 
@@ -597,9 +746,21 @@
   .btn-secondary {
     padding: 10px 20px;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     border-radius: 10px;
     color: rgba(255, 255, 255, 0.7);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -607,8 +768,20 @@
 
     &:hover {
       background: rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.04);
+      }
       border-color: rgba(255, 255, 255, 0.2);
+      // 亮色模式
+      [data-theme="light"] & {
+        border-color: rgba(0, 0, 0, 0.1);
+      }
       color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
     }
   }
 
@@ -617,7 +790,7 @@
     background: #605DFF;
     border: none;
     border-radius: 10px;
-    color: #ffffff;
+    color: #ffffff; // 品牌色按钮保持白色;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;

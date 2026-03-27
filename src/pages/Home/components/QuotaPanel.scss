@@ -1,0 +1,256 @@
+/**
+ * QuotaPanel - 剩余额度面板组件样式
+ *
+ * @description 支持暗色/亮色主题切换
+ * @author 浮浮酱
+ * @date 2026-03-25
+ */
+
+.quota-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: 12px;
+  background: #243447;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+}
+
+.quota-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: oklch(var(--bc));
+  opacity: 0.6;
+}
+
+// ==================== 面板头部 ====================
+
+.quota-header {
+  margin-bottom: 20px;
+}
+
+.quota-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quota-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: oklch(var(--bc));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quota-subtitle {
+  margin: 0;
+  font-size: 11px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+// ==================== 额度内容 ====================
+
+.quota-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.quota-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quota-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.quota-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: oklch(var(--bc));
+}
+
+.quota-icon {
+  font-size: 16px;
+}
+
+.quota-value {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// 颜色变体
+.quota-value-orange {
+  color: #F97316;
+}
+
+.quota-value-purple {
+  color: #A855F7;
+}
+
+.quota-value-pink {
+  color: #EC4899;
+}
+
+// ==================== 进度条 ====================
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: rgba(0, 0, 0, 0.1);
+  }
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+// 进度条颜色变体
+.progress-fill-orange {
+  background: linear-gradient(90deg, #F97316, #FB923C);
+}
+
+.progress-fill-purple {
+  background: #A855F7;
+}
+
+.progress-fill-pink {
+  background: #EC4899;
+}
+
+// ==================== 额度详情 ====================
+
+.quota-detail {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  gap: 8px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    color: rgba(0, 0, 0, 0.4);
+  }
+}
+
+.quota-breakdown {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quota-remaining {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.quota-remaining-orange {
+  color: #F97316;
+}
+
+.quota-remaining-purple {
+  color: #A855F7;
+}
+
+.quota-remaining-pink {
+  color: #EC4899;
+}
+
+// ==================== 两列网格 ====================
+
+.quota-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+// ==================== 响应式设计 ====================
+
+// 中屏（768px-1023px）
+@media (max-width: 1023px) {
+  .quota-panel {
+    padding: 20px;
+  }
+
+  .quota-grid {
+    gap: 16px;
+  }
+
+  .quota-title {
+    font-size: 16px;
+  }
+}
+
+// 小屏（<768px）
+@media (max-width: 767px) {
+  .quota-panel {
+    padding: 16px;
+  }
+
+  .quota-grid {
+    grid-template-columns: 1fr; // 单列布局
+    gap: 16px;
+  }
+
+  .quota-title {
+    font-size: 15px;
+  }
+
+  .quota-label,
+  .quota-value {
+    font-size: 12px;
+  }
+
+  .quota-breakdown {
+    font-size: 9px;
+  }
+}

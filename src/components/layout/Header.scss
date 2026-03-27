@@ -65,6 +65,10 @@
     align-items: center;
     gap: var(--spacing-sm);
 
+    .message-dropdown {
+      margin-right: 8px;
+    }
+
     // 按钮样式
     .header-button {
       width: 40px;

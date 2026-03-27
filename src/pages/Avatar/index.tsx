@@ -111,6 +111,17 @@ export default function AvatarList() {
     setDeleteAvatarId(null);
   };
 
+  const handleToggleStatus = (id: number) => {
+    // 切换启用/禁用状态（仅管理员可操作）
+    const targetArray = currentTab === 'system' ? systemAvatars : myAvatars;
+    const item = targetArray.find(a => a.id === id);
+    if (item) {
+      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
+      // 这里可以添加实际的API调用和toast提示
+      console.log(`数字人 ${id} 状态已更新为: ${item.status}`);
+    }
+  };
+
   const formatNumber = (num: number): string => {
     if (num >= 10000) {
       return (num / 10000).toFixed(1) + 'w';
@@ -145,6 +156,16 @@ export default function AvatarList() {
           <i className="fas fa-comments"></i> {formatNumber(avatar.interactions)} 次交互
         </div>
         <div className="avatar-card-actions">
+          {/* 管理员专属：启用/禁用切换按钮 */}
+          {userRole === 'admin' && (
+            <button
+              onClick={() => handleToggleStatus(avatar.id)}
+              className={`action-btn toggle-btn ${avatar.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+              title={avatar.status === 'enabled' ? '点击禁用' : '点击启用'}
+            >
+              <i className={`fas fa-${avatar.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+            </button>
+          )}
           <Link to={`/avatar/edit/${avatar.id}`} className="action-btn" title="编辑">
             <i className="fas fa-edit"></i>
           </Link>
@@ -168,7 +189,7 @@ export default function AvatarList() {
       <div className="page-header">
         <div className="header-title-group">
           <h1 className="page-title">数字人管理</h1>
-          <p className="page-subtitle">管理系统和用户创建的数字人形象</p>
+          <p className="page-subtitle">{userRole === 'admin' ? '管理系统和用户创建的数字人角色' : '管理您的数字人角色'}</p>
         </div>
         <Link to="/avatar/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增数字人

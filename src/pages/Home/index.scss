@@ -1,0 +1,294 @@
+/**
+ * HomePage - 用户PC端首页（个人工作台）样式
+ *
+ * @description 支持暗色/亮色主题切换
+ * @author 浮浮酱
+ * @date 2026-03-25
+ */
+
+// 引入 unified.scss（优先使用通用样式）
+@import '@/styles/unified.scss';
+
+.home-page {
+  position: relative;
+  width: 100%;
+  padding: 24px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    background: transparent;
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: transparent;
+  }
+}
+
+// ==================== 页面头部 ====================
+// 复用 unified.scss 中的 .page-header, .page-title, .page-subtitle, .header-actions, .header-left
+
+.refresh-text {
+  font-size: 12px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    color: rgba(0, 0, 0, 0.6);
+  }
+}
+
+.refresh-icon {
+  display: inline-block;
+  transition: transform 0.3s ease;
+
+  &.spinning {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ==================== 数据卡片网格 ====================
+
+.stats-grid-row-1 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stats-grid-row-2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+// ==================== 图表容器 ====================
+
+.chart-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  border-radius: 12px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    background: #243447;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+}
+
+.chart-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chart-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: oklch(var(--bc));
+}
+
+.chart-card-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-card-filters .form-select-wrap {
+  width: 130px;
+  min-width: 130px;
+  flex-shrink: 0;
+}
+
+.chart-container {
+  position: relative;
+  height: 280px;
+}
+
+.trend-chart-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: oklch(var(--bc));
+  opacity: 0.6;
+  font-size: 14px;
+}
+
+// ==================== 快捷操作 ====================
+
+.quick-actions-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  border-radius: 12px;
+
+  // 暗色主题
+  [data-theme="dark"] & {
+    background: #243447;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  // 亮色主题
+  [data-theme="light"] & {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+}
+
+.quick-actions-header {
+  margin-bottom: 16px;
+}
+
+.quick-actions-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: oklch(var(--bc));
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+// ==================== 剩余额度 ====================
+
+.quota-section {
+  margin-bottom: 16px;
+}
+
+// ==================== 响应式设计 ====================
+
+// 中屏（768px-1023px）
+@media (max-width: 1023px) {
+  .home-page {
+    padding: 20px;
+  }
+
+  .stats-grid-row-1 {
+    grid-template-columns: repeat(2, 1fr); // 2列布局
+    gap: 12px;
+  }
+
+  .stats-grid-row-2 {
+    grid-template-columns: repeat(3, 1fr); // 3列布局
+    gap: 12px;
+  }
+
+  .quick-actions {
+    grid-template-columns: repeat(3, 1fr); // 3列布局
+    gap: 12px;
+  }
+
+  .quick-actions-card {
+    padding: 18px;
+  }
+
+  .chart-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-card-filters {
+    width: 100%;
+  }
+
+  .chart-card-filters .form-select-wrap {
+    flex: 1;
+  }
+
+  .chart-card {
+    padding: 18px;
+  }
+
+  .chart-container {
+    height: 240px;
+  }
+}
+
+// 小屏（<768px）
+@media (max-width: 767px) {
+  .home-page {
+    padding: 16px;
+  }
+
+  .stats-grid-row-1 {
+    grid-template-columns: 1fr; // 单列布局
+    gap: 12px;
+  }
+
+  .stats-grid-row-2 {
+    grid-template-columns: 1fr; // 单列布局
+    gap: 12px;
+  }
+
+  .quick-actions {
+    grid-template-columns: repeat(2, 1fr); // 2列布局
+    gap: 12px;
+  }
+
+  .quick-actions-card {
+    padding: 16px;
+  }
+
+  .chart-card {
+    padding: 16px;
+  }
+
+  .chart-card-title {
+    font-size: 14px;
+  }
+
+  .chart-container {
+    height: 200px;
+  }
+}
+
+// 超小屏（<480px）
+@media (max-width: 479px) {
+  .quick-actions-card {
+    padding: 12px;
+  }
+
+  .quick-actions {
+    grid-template-columns: 1fr; // 单列布局
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .refresh-text {
+    font-size: 11px;
+  }
+}

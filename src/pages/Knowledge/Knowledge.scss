@@ -4,35 +4,7 @@
   //max-width: 1400px;
   margin: 0 auto;
 
-  // 标签页切换
-  .tab-container {
-    gap: 4px;
-    margin-bottom: 24px;
-  }
-
-  .tab-button {
-    flex: 1;
-    padding: 12px 24px;
-    border: none;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 14px;
-    font-weight: 500;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover {
-      color: rgba(255, 255, 255, 0.9);
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    &.active {
-      background: #605DFF;
-      color: #ffffff;
-      font-weight: 600;
-    }
-  }
+  // tab-container 和 tab-button 样式已移至 unified.scss
 
   // 知识库类型选择器
   .kb-type-selector {
@@ -44,7 +16,10 @@
 
   .kb-type-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 24px;
     text-decoration: none;
@@ -53,8 +28,21 @@
     flex-direction: column;
     gap: 16px;
 
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
+
     &:hover {
-      background: rgba(255, 255, 255, 0.05);
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+      }
       border-color: rgba(96, 93, 255, 0.3);
       transform: translateY(-2px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -89,13 +77,17 @@
   .kb-type-title {
     font-size: 18px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0 0 8px 0;
   }
 
   .kb-type-desc {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.6);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
     margin: 0;
   }
 
@@ -114,6 +106,10 @@
     .stat-label {
       font-size: 12px;
       color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
     }
 
     .stat-value {
@@ -133,9 +129,20 @@
   // 最近更新
   .recent-updates {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 16px;
     padding: 24px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .section-header {
@@ -149,14 +156,14 @@
   .section-title {
     font-size: 18px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0;
   }
 
   .btn-add {
     padding: 10px 20px;
     background: #605DFF;
-    color: #ffffff;
+    color: #ffffff; // 品牌色按钮保持白色;
     border: none;
     border-radius: 10px;
     font-size: 14px;
@@ -186,6 +193,10 @@
 
     thead {
       background: rgba(255, 255, 255, 0.03);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
 
       th {
         padding: 16px;
@@ -193,6 +204,10 @@
         font-size: 13px;
         font-weight: 600;
         color: rgba(255, 255, 255, 0.7);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.7);
+        }
         text-transform: uppercase;
         letter-spacing: 0.5px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -203,6 +218,10 @@
       padding: 16px;
       font-size: 14px;
       color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
 
@@ -212,6 +231,10 @@
 
         &:hover {
           background: rgba(255, 255, 255, 0.02);
+          // 亮色模式
+          [data-theme="light"] & {
+            background: rgba(0, 0, 0, 0.01);
+          }
         }
 
         &:last-child {

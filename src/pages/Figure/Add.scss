@@ -20,8 +20,17 @@ $success-color: #22c55e;
 // ==================== 页面基础 ====================
 .figure-add-page {
   padding: 20px;
-  background-color: $bg-color;
   min-height: 100vh;
+
+  // 暗色模式背景
+  [data-theme="dark"] & {
+    background-color: #1C2739;
+  }
+
+  // 亮色模式背景
+  [data-theme="light"] & {
+    background-color: #f5f5f5;
+  }
 
   // ==================== 页面容器 ====================
   .page-container {
@@ -36,78 +45,21 @@ $success-color: #22c55e;
     margin: 0;
   }
 
-  // ==================== 进度步骤条 ====================
-  .steps-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 40px;
-    padding: 20px;
-    //background: $bg-white-op-03;
-    //border-radius: 16px;
-    //border: 1px solid $bg-white-op-08;
-  }
-
-  .step-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-
-    &.active {
-      .step-number {
-        background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
-        border-color: $primary-color;
-        color: $text-white;
-        box-shadow: 0 4px 12px rgba(96, 93, 255, 0.4);
-      }
-
-      .step-label {
-        color: $primary-color;
-      }
-    }
-  }
-
-  .step-number {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: $bg-white-op-05;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    color: $text-white-op-5;
-    font-size: 16px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-  }
-
-  .step-label {
-    font-size: 13px;
-    color: $text-white-op-5;
-    font-weight: 500;
-  }
-
-  .step-line {
-    width: 60px;
-    height: 2px;
-    background: $bg-white-op-1;
-    transition: all 0.3s ease;
-
-    &.active {
-      background: linear-gradient(90deg, $primary-color 0%, $secondary-color 100%);
-    }
-  }
-
   // ==================== 表单容器 ====================
   .form-container {
     background: $bg-white-op-03;
-    border: 1px solid $bg-white-op-08;
     border-radius: 16px;
     padding: 32px;
     max-width: 800px;
     margin: 0 auto;
+
+    [data-theme="dark"] & {
+      border: 1px solid $bg-white-op-08;
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .step-content {
@@ -128,7 +80,7 @@ $success-color: #22c55e;
   .section-title {
     font-size: 20px;
     font-weight: 600;
-    color: $text-white;
+    color: oklch(var(--bc));
     margin: 0 0 24px 0;
   }
 
@@ -179,6 +131,10 @@ $success-color: #22c55e;
     &:focus {
       border-color: $primary-color;
       background: rgba(255, 255, 255, 0.08);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.04);
+      }
     }
   }
 
@@ -229,6 +185,10 @@ $success-color: #22c55e;
 
     &:hover {
       color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
       background: $bg-white-op-05;
     }
 
@@ -275,6 +235,10 @@ $success-color: #22c55e;
       border-color: rgba(96, 93, 255, 0.3);
       background: $bg-white-op-05;
       color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
     }
 
     &.active {
@@ -342,6 +306,10 @@ $success-color: #22c55e;
     padding: 40px 20px;
     text-align: center;
     background: rgba(255, 255, 255, 0.02);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.01);
+    }
     transition: all 0.2s ease;
     position: relative;
     cursor: pointer;
@@ -480,6 +448,10 @@ $success-color: #22c55e;
     &:hover {
       border-color: rgba(96, 93, 255, 0.2);
       background: rgba(255, 255, 255, 0.05);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+      }
     }
   }
 
@@ -674,6 +646,10 @@ $success-color: #22c55e;
     &:hover {
       border-color: rgba(96, 93, 255, 0.2);
       background: rgba(255, 255, 255, 0.05);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+      }
     }
   }
 
@@ -754,6 +730,10 @@ $success-color: #22c55e;
 
   .confirm-value {
     color: rgba(255, 255, 255, 0.9);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.9);
+    }
     flex: 1;
   }
 
@@ -838,8 +818,16 @@ $success-color: #22c55e;
 
       &:hover:not(:disabled) {
         background: rgba(255, 255, 255, 0.08);
+        // 亮色模式
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.04);
+        }
         border-color: $text-white-op-1;
         color: rgba(255, 255, 255, 0.9);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.9);
+        }
       }
     }
 
@@ -923,10 +911,6 @@ $success-color: #22c55e;
       font-size: 20px;
     }
 
-    .steps-container {
-      padding: 12px;
-    }
-
     .step-number {
       width: 32px;
       height: 32px;
@@ -968,7 +952,7 @@ $success-color: #22c55e;
   .progress-view-title {
     font-size: 18px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0 0 24px 0;
     text-align: center;
   }
@@ -987,7 +971,7 @@ $success-color: #22c55e;
   .config-view-title {
     font-size: 18px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0 0 24px 0;
     text-align: center;
     display: flex;
@@ -1005,7 +989,7 @@ $success-color: #22c55e;
     height: 28px;
     background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
     border-radius: 50%;
-    color: #ffffff;
+    color: #ffffff; // 绿色渐变按钮保持白色;
     font-size: 14px;
     font-weight: bold;
   }
@@ -1019,15 +1003,30 @@ $success-color: #22c55e;
 
   .generated-video-card {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 12px;
     padding: 20px;
     transition: all 0.3s ease;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .generated-video-card:hover {
     border-color: rgba(96, 93, 255, 0.3);
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(96, 93, 255, 0.15);
   }
@@ -1064,7 +1063,7 @@ $success-color: #22c55e;
   .video-title {
     font-size: 15px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin: 0 0 6px 0;
   }
 
@@ -1111,6 +1110,10 @@ $success-color: #22c55e;
   .summary-text {
     font-size: 14px;
     color: rgba(255, 255, 255, 0.8);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.8);
+    }
     margin: 0;
     display: flex;
     align-items: center;
@@ -1127,9 +1130,20 @@ $success-color: #22c55e;
     gap: 16px;
     padding: 16px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
     border-radius: 12px;
     transition: all 0.3s ease;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
   }
 
   .task-progress-card.task-pending {
@@ -1151,6 +1165,10 @@ $success-color: #22c55e;
     height: 40px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.05);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.03);
+    }
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1176,7 +1194,7 @@ $success-color: #22c55e;
   .task-name {
     font-size: 15px;
     font-weight: 500;
-    color: #ffffff;
+    color: oklch(var(--bc));
     margin-bottom: 4px;
   }
 
@@ -1207,6 +1225,10 @@ $success-color: #22c55e;
 
   .task-progress-bar .progress-bar::-webkit-progress-bar {
     background: rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.05);
+    }
   }
 
   .task-progress-bar .progress-bar::-webkit-progress-value {
@@ -1214,4 +1236,90 @@ $success-color: #22c55e;
     transition: width 0.3s ease;
   }
 
+  // ==================== 区块分隔 ====================
+  .form-section {
+    margin-bottom: 40px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    [data-theme="light"] & {
+      border-bottom-color: rgba(0, 0, 0, 0.1);
+    }
+
+    &:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: oklch(var(--bc));
+    margin: 0 0 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &::before {
+      content: '';
+      width: 4px;
+      height: 18px;
+      background: #605DFF;
+      border-radius: 2px;
+    }
+  }
+
+  .action-videos-section {
+    margin-top: 32px;
+  }
+
+  .action-video-section {
+    margin-bottom: 24px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .action-section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: oklch(var(--bc));
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
 }
+
+  // ==================== 视频组样式 ====================
+  .video-group {
+    margin-bottom: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // ==================== 用户选择器区块 ====================
+  .user-selector-section {
+    margin-bottom: 40px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    [data-theme="light"] & {
+      border-bottom-color: rgba(0, 0, 0, 0.1);
+    }
+  }

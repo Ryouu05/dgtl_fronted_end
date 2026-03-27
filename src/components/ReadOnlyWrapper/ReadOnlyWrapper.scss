@@ -1,0 +1,113 @@
+// ReadOnlyWrapper 样式
+// 当元素处于只读模式时，添加视觉反馈
+
+.read-only-wrapper {
+  // 表单控件只读样式 - 保持指针事件以显示禁用光标
+  input.read-only-mode,
+  textarea.read-only-mode {
+    pointer-events: auto;
+    cursor: not-allowed;
+    opacity: 0.7;
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: oklch(var(--bc) / 0.1);
+
+    &:hover {
+      cursor: not-allowed;
+      border-color: oklch(var(--bc) / 0.15);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: oklch(var(--bc) / 0.1);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    // 防止用户通过某些方式输入
+    &::placeholder {
+      opacity: 0.5;
+    }
+  }
+
+  // 下拉选择框只读样式
+  select.read-only-mode {
+    pointer-events: auto;
+    cursor: not-allowed;
+    opacity: 0.7;
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: oklch(var(--bc) / 0.1);
+    appearance: none;
+
+    &:hover {
+      cursor: not-allowed;
+      border-color: oklch(var(--bc) / 0.15);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: oklch(var(--bc) / 0.1);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  }
+
+  // 文件上传组件 - 显示禁用光标
+  .file-upload.read-only-mode {
+    opacity: 0.7;
+    cursor: not-allowed;
+
+    // 上传区域显示禁用光标
+    .upload-area {
+      cursor: not-allowed;
+
+      &:hover {
+        cursor: not-allowed;
+      }
+    }
+
+    // 隐藏文件输入框
+    .file-input {
+      display: none;
+    }
+
+    // 禁用所有按钮和可交互元素
+    button,
+    .upload-btn,
+    .remove-btn {
+      pointer-events: none;
+      cursor: not-allowed;
+
+      &:hover {
+        cursor: not-allowed;
+      }
+    }
+
+    // 禁用拖拽区域
+    [role='button'],
+    .upload-zone,
+    .drop-zone {
+      pointer-events: none;
+      cursor: not-allowed;
+
+      &:hover {
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  // 链接元素保持可点击（如返回按钮）
+  a:not(.btn-submit):not(.action-btn) {
+    pointer-events: auto;
+  }
+}
+
+// 亮色主题适配
+[data-theme='light'] {
+  .read-only-wrapper {
+    input.read-only-mode,
+    textarea.read-only-mode,
+    select.read-only-mode {
+      background-color: rgba(0, 0, 0, 0.02);
+    }
+  }
+}

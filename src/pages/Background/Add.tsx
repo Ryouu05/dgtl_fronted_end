@@ -62,13 +62,16 @@ export default function BackgroundAdd() {
       const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
       console.log('图片上传响应:', uploadRes);
 
-      if (uploadRes?.code !== 200 || !uploadRes?.result?.url) {
+      if (uploadRes?.code !== 200 || !uploadRes?.result) {
         alert('图片上传失败，请重试');
         setLoading(false);
         return;
       }
 
-      const imageUrl = uploadRes.result.url;
+      // result可能是字符串（URL）或对象（{url: "..."}）
+      const imageUrl = typeof uploadRes.result === 'string'
+        ? uploadRes.result
+        : uploadRes.result?.url;
       console.log('图片上传成功，URL:', imageUrl);
 
       // 构建保存数据

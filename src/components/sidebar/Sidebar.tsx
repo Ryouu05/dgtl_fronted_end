@@ -18,6 +18,7 @@ export default function Sidebar() {
     {
       title: '数据统计',
       items: [
+        { path: '/home', icon: 'fa-home', label: '个人工作台' },
         { path: '/dashboard', icon: 'fa-chart-pie', label: '数据概览' },
       ]
     },

@@ -76,6 +76,17 @@ export default function VoiceList() {
     }
   };
 
+  const handleToggleStatus = (id: number) => {
+    // 切换启用/禁用状态（仅管理员可操作）
+    const targetArray = currentTab === 'system' ? systemVoices : myVoices;
+    const item = targetArray.find(v => v.id === id);
+    if (item) {
+      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
+      // 这里可以添加实际的API调用和toast提示
+      console.log(`声音 ${id} 状态已更新为: ${item.status}`);
+    }
+  };
+
   const renderVoiceCard = (voice: Voice) => (
     <div key={voice.id} className="voice-card">
       <div className="voice-icon-wrapper">
@@ -96,6 +107,16 @@ export default function VoiceList() {
             <i className="fas fa-play"></i> 试听
           </button>
           <div className="action-group">
+            {/* 管理员专属：启用/禁用切换按钮 */}
+            {userRole === 'admin' && (
+              <button
+                onClick={() => handleToggleStatus(voice.id)}
+                className={`action-btn icon-btn toggle-btn ${voice.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                title={voice.status === 'enabled' ? '点击禁用' : '点击启用'}
+              >
+                <i className={`fas fa-${voice.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+              </button>
+            )}
             <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
               <i className="fas fa-edit"></i>
             </Link>
@@ -119,7 +140,7 @@ export default function VoiceList() {
       <div className="page-header">
         <div className="header-title-group">
           <h1 className="page-title">声音管理</h1>
-          <p className="page-subtitle">管理系统和用户创建的数字人声音</p>
+          <p className="page-subtitle">{userRole === 'admin' ? '管理系统和用户创建的数字人声音' : '管理您的数字人声音'}</p>
         </div>
         <Link to="/voice/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增声音

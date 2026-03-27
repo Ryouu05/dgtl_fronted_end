@@ -16,9 +16,13 @@
     padding: 24px;
     border-radius: 16px;
     border: 1px solid rgba(255, 255, 255, 0.1);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.05);
+    }
     background: #243447;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    color: #ffffff;
+    color: oklch(var(--bc));
   }
 
   .confirm-modal__title-row {
@@ -32,14 +36,19 @@
     margin: 0;
     font-size: 18px;
     font-weight: 600;
-    color: #ffffff;
+    color: oklch(var(--bc));
   }
 
   .confirm-modal__text {
     margin: 0 0 24px;
-    color: rgba(255, 255, 255, 0.8);
     font-size: 14px;
     line-height: 1.6;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
   }
 
   .confirm-modal__actions {
@@ -57,16 +66,32 @@
     min-height: 42px;
     padding: 10px 20px;
     border: 1px solid rgba(255, 255, 255, 0.2);
+    // 亮色模式
+    [data-theme="light"] & {
+      border: rgba(0, 0, 0, 0.1);
+    }
     border-radius: 10px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.8);
     box-shadow: none;
     flex: unset;
 
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      &:hover {
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.05);
+      }
+    }
+
+
     &:hover {
-      border-color: rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
+      color: oklch(var(--bc));
     }
   }
 

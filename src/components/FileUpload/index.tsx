@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './index.scss';
 
 /**
@@ -20,6 +20,8 @@ export interface FileUploadProps {
   multiple?: boolean;
   /** 最大文件数量 */
   maxFiles?: number;
+  /** 图片最大上传数量（仅图片模式生效） */
+  maxImageCount?: number;
   /** 单个文件最大大小（字节） */
   maxSize?: number;
   /** 当前文件列表（受控） */
@@ -42,6 +44,8 @@ export interface FileUploadProps {
   disabled?: boolean;
   /** 自定义类名 */
   className?: string;
+  /** 是否显示图片缩略图预览 */
+  showImagePreview?: boolean;
 }
 
 /**
@@ -62,6 +66,7 @@ export default function FileUpload({
   accept = '*',
   multiple = false,
   maxFiles = 10,
+  maxImageCount = 10,
   maxSize = 10 * 1024 * 1024, // 默认10MB
   files = [],
   onFilesChange,
@@ -73,8 +78,30 @@ export default function FileUpload({
   extraTip,
   disabled = false,
   className = '',
+  showImagePreview = false,
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
+
+  const previewUrls = useMemo(
+    () =>
+      files.map((fileInfo) =>
+        fileInfo.file.type.startsWith('image/') ? URL.createObjectURL(fileInfo.file) : ''
+      ),
+    [files]
+  );
+
+  const isSingleImageMode = showImagePreview && maxImageCount === 1;
+  const singlePreviewUrl = isSingleImageMode ? previewUrls[0] : '';
+
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => {
+        if (url) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [previewUrls]);
 
   /**
    * 格式化文件大小
@@ -91,16 +118,37 @@ export default function FileUpload({
   const validateFileType = (file: File): boolean => {
     if (accept === '*') return true;
 
-    // 处理 MIME 类型（如 'image/*'）
+    // 处理带通配符的 MIME 类型（如 'image/*'）
     if (accept.includes('/*')) {
       const mimeType = accept.split('/*')[0];
       return file.type.startsWith(mimeType);
     }
 
-    // 处理扩展名（如 '.pdf,.doc'）
+    // 处理具体的 MIME 类型（如 'video/webm', 'image/jpeg'）
+    if (!accept.includes(',') && !accept.startsWith('.')) {
+      return file.type === accept || file.type.includes(accept);
+    }
+
+    // 处理扩展名（如 '.pdf,.doc', '.webm'）
     const extensions = accept.split(',').map(ext => ext.trim().toLowerCase());
-    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
-    return extensions.includes(fileExtension);
+    const fileName = file.name.toLowerCase();
+
+    // 检查 MIME 类型匹配
+    for (const ext of extensions) {
+      if (ext.startsWith('.')) {
+        // 扩展名匹配
+        if (fileName.endsWith(ext)) {
+          return true;
+        }
+      } else {
+        // MIME 类型匹配
+        if (file.type === ext || file.type.includes(ext)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
   };
 
   /**
@@ -119,6 +167,7 @@ export default function FileUpload({
     const filesArray = Array.from(newFiles);
     const validFiles: File[] = [];
     const errorMessages: string[] = [];
+    const isReplaceMode = maxImageCount === 1;
 
     // 检查文件数量限制
     if (!multiple && filesArray.length > 1) {
@@ -126,7 +175,7 @@ export default function FileUpload({
       return;
     }
 
-    if (files.length + filesArray.length > maxFiles) {
+    if (!isReplaceMode && files.length + filesArray.length > maxFiles) {
       alert(`最多只能上传 ${maxFiles} 个文件`);
       return;
     }
@@ -146,6 +195,16 @@ export default function FileUpload({
       validFiles.push(file);
     });
 
+    // 图片数量限制校验（替换模式不报错，直接替换）
+    if (typeof maxImageCount === 'number' && maxImageCount !== 1) {
+      const currentImageCount = files.filter((item) => item.file.type.startsWith('image/')).length;
+      const newImageCount = validFiles.filter((item) => item.type.startsWith('image/')).length;
+
+      if (currentImageCount + newImageCount > maxImageCount) {
+        errorMessages.push(`图片最多只能上传 ${maxImageCount} 张`);
+      }
+    }
+
     // 显示错误信息
     if (errorMessages.length > 0) {
       alert(errorMessages.join('\n'));
@@ -163,7 +222,9 @@ export default function FileUpload({
 
     // 合并文件列表
     let updatedFiles: FileInfo[];
-    if (multiple) {
+    if (isReplaceMode) {
+      updatedFiles = [newFileInfos[0]];
+    } else if (multiple || maxImageCount > 1) {
       updatedFiles = [...files, ...newFileInfos];
     } else {
       updatedFiles = newFileInfos;
@@ -224,17 +285,28 @@ export default function FileUpload({
     <div className={`file-upload-wrapper ${className}`}>
       {/* 上传区域 */}
       <div
-        className={`upload-area ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''}`}
+        className={`upload-area ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''} ${isSingleImageMode && singlePreviewUrl ? 'has-preview' : ''}`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <div className="upload-icon">
-          {renderIcon()}
-        </div>
-        <p className="upload-text">{uploadText}</p>
-        {uploadHint && <p className="upload-hint">{uploadHint}</p>}
-        {extraTip && <div className="upload-extra-tip">{extraTip}</div>}
+        {isSingleImageMode && singlePreviewUrl ? (
+          <>
+            <img src={singlePreviewUrl} alt={files[0]?.name || '图片预览'} className="upload-preview-image" />
+            <div className="upload-preview-mask">
+              <p className="upload-preview-text">点击或拖拽替换图片</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="upload-icon">
+              {renderIcon()}
+            </div>
+            <p className="upload-text">{uploadText}</p>
+            {uploadHint && <p className="upload-hint">{uploadHint}</p>}
+            {extraTip && <div className="upload-extra-tip">{extraTip}</div>}
+          </>
+        )}
         <input
           type="file"
           accept={accept}
@@ -246,15 +318,27 @@ export default function FileUpload({
       </div>
 
       {/* 文件列表 */}
-      {files.length > 0 && (
+      {files.length > 0 && !(isSingleImageMode && singlePreviewUrl) && (
         <div className="uploaded-files-list">
           <div className="files-list-header">
             <span className="files-count">已上传 {files.length} 个文件</span>
           </div>
-          {files.map((fileInfo, index) => (
+          {files.map((fileInfo, index) => {
+            const previewUrl = previewUrls[index];
+            const shouldShowPreview = showImagePreview && fileInfo.file.type.startsWith('image/') && Boolean(previewUrl);
+
+            return (
             <div key={index} className="file-item">
               <div className="file-info">
-                <i className="fas fa-file file-icon"></i>
+                {shouldShowPreview ? (
+                  <img
+                    src={previewUrl}
+                    alt={fileInfo.name}
+                    className="file-preview-image"
+                  />
+                ) : (
+                  <i className="fas fa-file file-icon"></i>
+                )}
                 <div className="file-details">
                   <div className="file-name">{fileInfo.name}</div>
                   <div className="file-size">{formatFileSize(fileInfo.size)}</div>
@@ -269,7 +353,7 @@ export default function FileUpload({
                 <i className="fas fa-times"></i>
               </button>
             </div>
-          ))}
+          )})}
         </div>
       )}
     </div>
