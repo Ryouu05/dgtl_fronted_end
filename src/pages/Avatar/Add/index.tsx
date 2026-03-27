@@ -8,7 +8,6 @@ import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
 import './Add.scss';
-import { copyToClipboard } from '../../../utils/clipboard';
 
 interface FormData {
   // 基本信息
@@ -338,6 +337,47 @@ export default function AvatarAdd() {
 
       {/* 表单内容 */}
       <div className="form-container">
+        {/* 资源所有者 */}
+        <div className="form-section">
+          <h2 className="section-title">资源所有者</h2>
+          <div className="owner-type-wrapper">
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+              onClick={() => setOwnerType('system')}
+            >
+              <i className="fas fa-globe"></i>
+              <span>公共资源</span>
+            </button>
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+              onClick={() => setOwnerType('user')}
+            >
+              <i className="fas fa-user"></i>
+              <span>指定用户</span>
+            </button>
+          </div>
+          {ownerType === 'user' && (
+            <div className="form-group" style={{ marginTop: '16px' }}>
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
+        </div>
+
         {/* 区块1：基本信息 */}
         <div className="form-section">
           <h2 className="section-title">基本信息</h2>
@@ -397,51 +437,6 @@ export default function AvatarAdd() {
               />
               <div className="char-count">{formData.intro.length}/500</div>
             </div>
-
-            <div className="form-group">
-              <label className="form-label">资源所有者</label>
-              <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
-                <label className="radio-item">
-                  <input
-                    type="radio"
-                    name="ownerType"
-                    value="system"
-                    checked={ownerType === 'system'}
-                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                  />
-                  <span>公共资源</span>
-                </label>
-                <label className="radio-item">
-                  <input
-                    type="radio"
-                    name="ownerType"
-                    value="user"
-                    checked={ownerType === 'user'}
-                    onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                  />
-                  <span>指定用户</span>
-                </label>
-              </div>
-            </div>
-
-            {ownerType === 'user' && (
-              <div className="form-group">
-                <label className="form-label">
-                  用户 <span className="required">*</span>
-                </label>
-                <FormSelect
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                >
-                  <option value="">请选择用户</option>
-                  {userList.map(user => (
-                    <option key={user.id} value={user.id}>
-                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                    </option>
-                  ))}
-                </FormSelect>
-              </div>
-            )}
         </div>
 
         {/* 区块2：形象声音 */}
@@ -474,9 +469,11 @@ export default function AvatarAdd() {
               onChange={(e) => updateField('background', e.target.value)}
             >
               <option value="">请选择背景</option>
-              <option value="1">纯白背景</option>
-              <option value="2">科技蓝背景</option>
-              <option value="3">现代办公室</option>
+              {backgrounds.map(bg => (
+                <option key={bg.id} value={bg.id}>
+                  {bg.name}
+                </option>
+              ))}
             </FormSelect>
           </div>
 
@@ -489,74 +486,37 @@ export default function AvatarAdd() {
               onChange={(e) => updateField('voice', e.target.value)}
             >
               <option value="">请选择声音</option>
-              <option value="1">温柔女声</option>
-              <option value="2">磁性男声</option>
-              <option value="3">沉稳男声</option>
+              {voices.map(voice => (
+                <option key={voice.id} value={voice.id}>
+                  {voice.name}
+                </option>
+              ))}
             </FormSelect>
           </div>
 
           <div className="form-row">
             <div className="form-group">
-            <div className="form-group">
-              <label className="form-label">
-                选择背景 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={formData.background}
-                onChange={(e) => updateField('background', e.target.value)}
-              >
-                <option value="">请选择背景</option>
-                {backgrounds.map(bg => (
-                  <option key={bg.id} value={bg.id}>
-                    {bg.name}
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">
-                选择声音 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={formData.voice}
-                onChange={(e) => updateField('voice', e.target.value)}
-              >
-                <option value="">请选择声音</option>
-                {voices.map(voice => (
-                  <option key={voice.id} value={voice.id}>
-                    {voice.name}
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <div className="form-label-row">
-                  <label className="form-label">语速</label>
-                  <button
-                    className="reset-btn"
-                    onClick={() => updateField('voiceSpeed', 1.0)}
-                    title="重置为默认值"
-                  >
-                    <i className="fas fa-undo"></i>
-                  </button>
-                </div>
-                <input
-                  type="range"
-                  className="form-slider"
-                  min="0.5"
-                  max="2.0"
-                  step="0.1"
-                  value={formData.voiceSpeed}
-                  onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
-                />
-                <div className="slider-labels">
-                  <span>0.5x</span>
-                  <span className="slider-value">{formData.voiceSpeed.toFixed(1)}x</span>
-                  <span>2.0x</span>
-                </div>
+              <div className="form-label-row">
+                <label className="form-label">语速</label>
+                <button
+                  className="reset-btn"
+                  onClick={() => updateField('voiceSpeed', 1.0)}
+                  title="重置为默认值"
+                >
+                  <i className="fas fa-undo"></i>
+                </button>
+              </div>
+              <input
+                type="range"
+                className="form-slider"
+                min="0.5"
+                max="2.0"
+                step="0.1"
+                value={formData.voiceSpeed}
+                onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
+              />
+              <div className="slider-labels">
+                <span>0.5x</span>
                 <span className="slider-value">{formData.voiceSpeed.toFixed(1)}x</span>
                 <span>2.0x</span>
               </div>
@@ -702,7 +662,6 @@ export default function AvatarAdd() {
                 )}
               </div>
             </div>
-        </div>
         </div>
 
         {/* 区块4：状态设置 */}
