@@ -318,11 +318,11 @@ export default function FigureAdd() {
       </div>
 
       {/* 表单内容 - 垂直单页布局 */}
-      <div className="form-container">
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="figure-form">
         {/* 区块1: 资源所有者（仅管理员可见） */}
         {showUserSelector && (
           <div className="form-section">
-            <h2 className="section-title">资源所有者</h2>
+            <div className="section-title">资源所有者</div>
             <div className="owner-type-wrapper">
               <button
                 type="button"
@@ -366,7 +366,7 @@ export default function FigureAdd() {
 
         {/* 区块2: 基本信息 */}
         <div className="form-section" id="basic-info-section">
-          <h2 className="section-title">基本信息</h2>
+          <div className="section-title">基本信息</div>
 
           <div className="form-group">
             <label className="form-label">
@@ -411,11 +411,12 @@ export default function FigureAdd() {
 
         {/* 区块3: 创建方式 */}
         <div className="form-section" id="create-type-section">
-          <h2 className="section-title">创建方式</h2>
+          <div className="section-title">创建方式</div>
 
           {/* 方式标签切换 */}
           <div className="tab-container">
             <button
+              type="button"
               className={`tab-button ${formData.createType === CREATE_TYPE.AI ? 'active' : ''}`}
               onClick={() => setFormData(prev => ({ ...prev, createType: CREATE_TYPE.AI }))}
             >
@@ -424,6 +425,7 @@ export default function FigureAdd() {
             </button>
             {showUploadOption && (
               <button
+                type="button"
                 className={`tab-button ${formData.createType === CREATE_TYPE.UPLOAD ? 'active' : ''}`}
                 onClick={() => setFormData(prev => ({ ...prev, createType: CREATE_TYPE.UPLOAD }))}
               >
@@ -513,13 +515,12 @@ export default function FigureAdd() {
 
                 return (
                   <div key={actionType} className="action-video-section">
-                    <h3 className="action-section-title">
+                    <div className="action-section-title">
                       {actionName}
                       {isRequired && <span className="required"> *</span>}
-                    </h3>
+                    </div>
 
                     {videoGroups.length === 0 ? (
-                      // 没有视频组时，显示上传组件
                       <>
                         <FileUpload
                           accept="video/webm"
@@ -556,7 +557,6 @@ export default function FigureAdd() {
                         )}
                       </>
                     ) : (
-                      // 已有视频组时，显示所有组
                       videoGroups.map((group, groupIndex) => (
                         <Fragment key={groupIndex}>
                           <FileUpload
@@ -605,7 +605,7 @@ export default function FigureAdd() {
 
         {/* 区块4：状态设置 */}
         <div className="form-section">
-          <h2 className="section-title">状态设置</h2>
+          <div className="section-title">状态设置</div>
           <label className="checkbox-item">
             <input
               type="checkbox"
@@ -619,20 +619,21 @@ export default function FigureAdd() {
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
+            type="button"
             className="btn-cancel"
             onClick={() => navigate('/figure')}
           >
             取消
           </button>
           <button
+            type="submit"
             className="btn-submit"
-            onClick={handleSubmit}
             disabled={isSubmitting}
           >
             {isSubmitting ? '创建中...' : '创建'}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

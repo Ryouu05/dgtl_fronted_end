@@ -46,20 +46,12 @@ $success-color: #22c55e;
   }
 
   // ==================== 表单容器 ====================
-  .form-container {
-    background: $bg-white-op-03;
-    border-radius: 16px;
-    padding: 32px;
+  .figure-form {
     max-width: 800px;
     margin: 0 auto;
-
-    [data-theme="dark"] & {
-      border: 1px solid $bg-white-op-08;
-    }
-
-    [data-theme="light"] & {
-      border: 1px solid #e5e5e5;
-    }
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 
   .step-content {
@@ -77,16 +69,10 @@ $success-color: #22c55e;
     }
   }
 
-  .section-title {
-    font-size: 20px;
-    font-weight: 600;
-    color: oklch(var(--bc));
-    margin: 0 0 24px 0;
-  }
-
   // ==================== 表单元素 ====================
   .form-group {
     margin-bottom: 20px;
+    width: 100%;
   }
 
   .form-label {
@@ -828,9 +814,6 @@ $success-color: #22c55e;
   .form-actions {
     display: flex;
     gap: 16px;
-    margin-top: 40px;
-    padding-top: 24px;
-    border-top: 1px solid $bg-white-op-08;
   }
 
   .btn {
@@ -966,12 +949,8 @@ $success-color: #22c55e;
       width: 40px;
     }
 
-    .form-container {
+    .form-section {
       padding: 20px;
-    }
-
-    .section-title {
-      font-size: 18px;
     }
 
     .form-actions {
@@ -1277,43 +1256,30 @@ $success-color: #22c55e;
     transition: width 0.3s ease;
   }
 
-  // ==================== 区块分隔 ====================
+  // ==================== 区块分隔 - 独立卡片样式 ====================
   .form-section {
-    margin-bottom: 40px;
-    padding-bottom: 40px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
     [data-theme="light"] & {
-      border-bottom-color: rgba(0, 0, 0, 0.1);
-    }
-
-    &:last-of-type {
-      border-bottom: none;
-      margin-bottom: 0;
-      padding-bottom: 0;
-    }
-  }
-
-  .section-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: oklch(var(--bc));
-    margin: 0 0 20px 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    &::before {
-      content: '';
-      width: 4px;
-      height: 18px;
-      background: #605DFF;
-      border-radius: 2px;
+      border: 1px solid #e5e5e5;
     }
   }
 
   .action-videos-section {
-    margin-top: 32px;
+    margin-top: 24px;
+    width: 100%;
   }
 
   .action-video-section {

@@ -31,28 +31,6 @@
       border: 1px solid #e5e5e5;
     }
   }
-
-  // 区块标题
-  .section-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: oklch(var(--bc));
-    margin: 0 0 20px 0;
-    padding-bottom: 12px;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    [data-theme="dark"] & {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    [data-theme="light"] & {
-      border-bottom: 1px solid #e5e5e5;
-    }
-  }
-
   // 表单元素
   .form-group {
     margin-bottom: 20px;

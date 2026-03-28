@@ -81,35 +81,6 @@
         border: 1px solid #e5e5e5;
       }
 
-      .section-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: oklch(var(--bc));
-        margin: 0 0 20px 0;
-        padding-bottom: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-
-        [data-theme="dark"] & {
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        [data-theme="light"] & {
-          border-bottom: 1px solid #e5e5e5;
-        }
-
-        .section-hint {
-          font-size: 12px;
-          font-weight: 400;
-          color: rgba(255, 255, 255, 0.5);
-          // 亮色模式
-          [data-theme="light"] & {
-            color: rgba(0, 0, 0, 0.5);
-          }
-        }
-      }
-
       .get-type-wrapper {
         display: flex;
         gap: 12px;
@@ -734,10 +705,6 @@
     .voice-form {
       .form-section {
         padding: 20px;
-
-        .section-title {
-          font-size: 16px;
-        }
 
         .form-row {
           grid-template-columns: 1fr;
