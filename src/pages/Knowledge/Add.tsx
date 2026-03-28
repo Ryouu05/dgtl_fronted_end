@@ -314,7 +314,6 @@ export default function KnowledgeAdd() {
       </div>
 
       {/* 表单内容 */}
-      <div className="form-container">
       <form onSubmit={handleSubmit} className="kb-form">
         {/* 知识库类型选择 - 仅在无 type 参数时显示 */}
         {!hasTypeParam && (
@@ -630,7 +629,6 @@ export default function KnowledgeAdd() {
           </Link>
         </div>
       </form>
-      </div>
     </div>
   );
 }
