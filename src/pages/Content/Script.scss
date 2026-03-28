@@ -46,22 +46,6 @@
   text-align: left;
   align-items: flex-start;
 
-  .section-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: oklch(var(--bc));
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-
-    i {
-      color: #605DFF;
-      font-size: 16px;
-    }
-  }
-
   .section-desc {
     font-size: 13px;
     color: rgba(255, 255, 255, 0.5);
