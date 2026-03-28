@@ -159,7 +159,7 @@ export default function ResourceLibraryList() {
       {/* 资源库列表 */}
       <div className="recent-updates">
         <div className="section-header">
-          <h2 className="section-title">资源库</h2>
+          <h2 className="section-title">资源库（下方需要显示全部的list）</h2>
         </div>
 
         {loading ? (
