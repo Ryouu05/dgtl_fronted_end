@@ -137,6 +137,7 @@
 }
 
 .form-row {
+  width: 100%;
   display: grid;
   gap: 16px;
 }
@@ -245,6 +246,7 @@
   border-radius: 12px;
   border: 1px solid transparent;
   margin-bottom: 20px;
+  max-width: 50%;
 
   // 暗色模式背景
   [data-theme="dark"] & {
@@ -893,6 +895,7 @@
 
 /* ==================== 资源所有者选择器 ==================== */
 .owner-type-wrapper {
+  width: 100%;
   display: flex;
   padding: 6px;
   border-radius: 12px;

@@ -342,11 +342,11 @@ export default function AvatarAdd() {
       */}
 
       {/* 表单内容 */}
-      <div className="form-container">
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="avatar-form">
         {/* 资源所有者 - 仅管理员可见 */}
         {isAdminUser && (
           <div className="form-section">
-            <h2 className="section-title">资源所有者</h2>
+            <div className="section-title">资源所有者</div>
             <div className="owner-type-wrapper">
               <button
                 type="button"
@@ -388,7 +388,7 @@ export default function AvatarAdd() {
 
         {/* 区块1：基本信息 */}
         <div className="form-section">
-          <h2 className="section-title">基本信息</h2>
+          <div className="section-title">基本信息</div>
 
             <div className="form-group">
               <label className="form-label">
@@ -449,7 +449,7 @@ export default function AvatarAdd() {
 
         {/* 区块2：形象声音 */}
         <div className="form-section" id="appearance-section">
-          <h2 className="section-title">形象与声音</h2>
+          <div className="section-title">形象与声音</div>
 
           <div className="form-group">
             <label className="form-label">
@@ -507,6 +507,7 @@ export default function AvatarAdd() {
               <div className="form-label-row">
                 <label className="form-label">语速</label>
                 <button
+                  type="button"
                   className="reset-btn"
                   onClick={() => updateField('voiceSpeed', 1.0)}
                   title="重置为默认值"
@@ -534,6 +535,7 @@ export default function AvatarAdd() {
               <div className="form-label-row">
                 <label className="form-label">音高</label>
                 <button
+                  type="button"
                   className="reset-btn"
                   onClick={() => updateField('voicePitch', 1.0)}
                   title="重置为默认值"
@@ -561,7 +563,7 @@ export default function AvatarAdd() {
 
         {/* 区块3：知识库 */}
         <div className="form-section">
-          <h2 className="section-title">知识库配置</h2>
+          <div className="section-title">知识库配置</div>
 
             <div className="form-group">
               <label className="form-label">关联知识库</label>
@@ -597,6 +599,7 @@ export default function AvatarAdd() {
               <div className="form-label-row">
                 <label className="form-label">开场白</label>
                 <button
+                  type="button"
                   className="add-item-btn"
                   onClick={() => addWordItem('openingWords')}
                 >
@@ -617,6 +620,7 @@ export default function AvatarAdd() {
                     />
                     {formData.openingWords.length > 1 && (
                       <button
+                        type="button"
                         className="remove-item-btn"
                         onClick={() => removeWordItem('openingWords', index)}
                         title="删除"
@@ -636,6 +640,7 @@ export default function AvatarAdd() {
               <div className="form-label-row">
                 <label className="form-label">等待词</label>
                 <button
+                  type="button"
                   className="add-item-btn"
                   onClick={() => addWordItem('waitingWords')}
                 >
@@ -656,6 +661,7 @@ export default function AvatarAdd() {
                     />
                     {formData.waitingWords.length > 1 && (
                       <button
+                        type="button"
                         className="remove-item-btn"
                         onClick={() => removeWordItem('waitingWords', index)}
                         title="删除"
@@ -674,7 +680,7 @@ export default function AvatarAdd() {
 
         {/* 区块4：状态设置 */}
         <div className="form-section">
-          <h2 className="section-title">状态设置</h2>
+          <div className="section-title">状态设置</div>
           <label className="checkbox-item">
             <input
               type="checkbox"
@@ -688,19 +694,20 @@ export default function AvatarAdd() {
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
+            type="button"
             className="btn btn-cancel"
             onClick={() => navigate('/avatar')}
           >
             取消
           </button>
           <button
+            type="submit"
             className="btn btn-success"
-            onClick={handleSubmit}
           >
             创建
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

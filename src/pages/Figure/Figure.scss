@@ -59,7 +59,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    // padding: 20px;
     position: relative;
   }
 
@@ -88,7 +88,7 @@
   // 状态标签
   .status-enabled {
     border: 1px solid rgba(34, 197, 94, 0.3);
-    
+
     .figure-status-badge {
       background: rgba(34, 197, 94, 0.15);
       color: #22c55e;
@@ -98,7 +98,7 @@
 
   .status-disabled {
     border: 1px solid rgba(239, 68, 68, 0.3);
-    
+
     .figure-status-badge {
       background: rgba(239, 68, 68, 0.15);
       color: #ef4444;
@@ -284,7 +284,7 @@
     padding: 40px;
     color: rgba(255, 255, 255, 0.4);
     font-size: 14px;
-    
+
     i {
       margin-right: 8px;
     }
@@ -293,19 +293,19 @@
   .empty-state {
     text-align: center;
     padding: 60px 20px;
-    
+
     .empty-icon {
       font-size: 64px;
       color: rgba(255, 255, 255, 0.1);
       margin-bottom: 20px;
     }
-    
+
     .empty-text {
       font-size: 16px;
       color: rgba(255, 255, 255, 0.6);
       margin-bottom: 8px;
     }
-    
+
     .empty-hint {
       font-size: 13px;
       color: rgba(255, 255, 255, 0.4);
