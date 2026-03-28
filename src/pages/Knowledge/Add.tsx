@@ -4,6 +4,7 @@ import TypeSelect from '@/components/TypeSelect';
 import UserSelect from '@/components/UserSelect';
 import FormSelect from '@/components/FormSelect';
 import { GetUserList } from '@/api/user';
+import { isAdmin } from '@/utils/auth';
 import {
   SaveDocKnowledge,
   SaveQAKnowledge,
@@ -19,6 +20,7 @@ type QaInputType = 'upload' | 'manual';
 export default function KnowledgeAdd() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const isAdminUser = isAdmin();
   const typeParam = searchParams.get('type') as KbType | null;
   const fromParam = searchParams.get('from') || 'system';
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
@@ -27,7 +29,6 @@ export default function KnowledgeAdd() {
   const [ownerType, setOwnerType] = useState<'system' | 'user'>(fromParam === 'mine' ? 'user' : 'system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -302,18 +303,23 @@ export default function KnowledgeAdd() {
 
   return (
     <div className="kb-add-page">
-      <div className="add-header">
-        <Link to="/knowledge" className="back-btn">
-          <i className="fas fa-arrow-left"></i>
-        </Link>
-        <h1 className="page-title">新增知识库</h1>
+      {/* 页面标题 */}
+      <div className="page-header">
+        <div className="header-left">
+          <Link to="/knowledge" className="back-btn">
+            <i className="fas fa-arrow-left"></i>
+          </Link>
+          <h1 className="page-title">新增知识库</h1>
+        </div>
       </div>
 
+      {/* 表单内容 */}
+      <div className="form-container">
       <form onSubmit={handleSubmit} className="kb-form">
         {/* 知识库类型选择 - 仅在无 type 参数时显示 */}
         {!hasTypeParam && (
           <div className="form-section">
-            <div className="section-title">知识库类型</div>
+            <h2 className="section-title">知识库类型</h2>
             <div className="kb-type-wrapper">
               <button
                 type="button"
@@ -335,9 +341,57 @@ export default function KnowledgeAdd() {
           </div>
         )}
 
+        {/* 资源所有者 - 仅管理员可见 */}
+        {isAdminUser && (
+        <div className="form-section">
+          <h2 className="section-title">资源所有者</h2>
+          <div className="owner-type-wrapper">
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+              onClick={() => {
+                setOwnerType('system');
+                setSelectedUserId('');
+              }}
+            >
+              <i className="fas fa-globe"></i>
+              <span>公共资源</span>
+            </button>
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+              onClick={() => setOwnerType('user')}
+            >
+              <i className="fas fa-user"></i>
+              <span>指定用户</span>
+            </button>
+          </div>
+          {ownerType === 'user' && (
+            <div className="form-group" style={{ marginTop: '16px' }}>
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => {
+                  setSelectedUserId(e.target.value);
+                }}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
+        </div>
+        )}
+
         {/* 基本信息 */}
         <div className="form-section">
-          <div className="section-title">基本信息</div>
+          <h2 className="section-title">基本信息</h2>
           <div className="form-group">
             <label className="form-label">
               知识库名称 <span className="required">*</span>
@@ -361,59 +415,6 @@ export default function KnowledgeAdd() {
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
           </div>
-
-          <div className="form-group">
-            <label className="form-label">资源所有者</label>
-            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="system"
-                  checked={ownerType === 'system'}
-                  onChange={(e) => {
-                    setOwnerType(e.target.value as 'system' | 'user');
-                    setSelectedUserId('');
-                    setSelectedUser(null);
-                  }}
-                />
-                <span>公共资源</span>
-              </label>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="user"
-                  checked={ownerType === 'user'}
-                  onChange={(e) => {
-                    setOwnerType(e.target.value as 'system' | 'user');
-                  }}
-                />
-                <span>指定用户</span>
-              </label>
-            </div>
-          </div>
-
-          {ownerType === 'user' && (
-            <div className="form-group">
-              <label className="form-label">选择用户</label>
-              <FormSelect
-                value={selectedUserId}
-                onChange={(e) => {
-                  setSelectedUserId(e.target.value);
-                  const user = userList.find(u => u.id === e.target.value);
-                  setSelectedUser(user || null);
-                }}
-              >
-                <option value="">请选择用户</option>
-                {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-          )}
         </div>
 
         {/* 文档上传区域 */}
@@ -629,6 +630,7 @@ export default function KnowledgeAdd() {
           </Link>
         </div>
       </form>
+      </div>
     </div>
   );
 }

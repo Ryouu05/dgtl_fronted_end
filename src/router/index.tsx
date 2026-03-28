@@ -6,6 +6,7 @@ import Register from '@/pages/Register';
 import UserAgreement from '@/pages/UserAgreement';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
 import MainLayout from '../components/layout/MainLayout';
+import { isAdmin } from '@/utils/auth';
 import Dashboard from '@/pages/Dashboard';
 import Home from '@/pages/Home';
 import AvatarList from '@/pages/Avatar';
@@ -54,7 +55,7 @@ const router = createHashRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/home" replace />
+        element: <Navigate to={isAdmin() ? '/dashboard' : '/home'} replace />
       },
       {
         path: 'home',

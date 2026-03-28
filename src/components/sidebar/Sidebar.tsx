@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
+import { isAdmin } from '@/utils/auth';
 import './Sidebar.scss';
 
 interface MenuItem {
@@ -8,18 +9,20 @@ interface MenuItem {
   label: string;
   title?: string;
   adminOnly?: boolean;
+  userOnly?: boolean;
 }
 
 export default function Sidebar() {
   const location = useLocation();
   const [userName] = useState('管理员');
+  const admin = isAdmin();
 
   const menuGroups: Array<{ title: string; items: MenuItem[] }> = [
     {
       title: '数据统计',
       items: [
-        { path: '/home', icon: 'fa-home', label: '个人工作台' },
-        { path: '/dashboard', icon: 'fa-chart-pie', label: '数据概览' },
+        { path: '/home', icon: 'fa-home', label: '个人工作台', userOnly: true },
+        { path: '/dashboard', icon: 'fa-chart-pie', label: '数据概览', adminOnly: true },
       ]
     },
     {
@@ -66,26 +69,36 @@ export default function Sidebar() {
 
       {/* 导航菜单 */}
       <nav className="sidebar-nav">
-        {menuGroups.map((group, groupIndex) => (
-          <div key={groupIndex} className="menu-group">
-            <div className="menu-group-title">
-              {group.title}
+        {menuGroups.map((group, groupIndex) => {
+          const filteredItems = group.items.filter((item) => {
+            if (item.adminOnly && !admin) return false;
+            if (item.userOnly && admin) return false;
+            return true;
+          });
+
+          if (filteredItems.length === 0) return null;
+
+          return (
+            <div key={groupIndex} className="menu-group">
+              <div className="menu-group-title">
+                {group.title}
+              </div>
+              <div className="menu-items">
+                {filteredItems.map((item) => (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    className={`menu-item ${isActive(item.path) ? 'active' : ''}`}
+                  >
+                    <i className={`fas ${item.icon} menu-icon`}></i>
+                    <span className="menu-label">{item.label}</span>
+                    {isActive(item.path) && <div className="menu-indicator"></div>}
+                  </NavLink>
+                ))}
+              </div>
             </div>
-            <div className="menu-items">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={`menu-item ${isActive(item.path) ? 'active' : ''}`}
-                >
-                  <i className={`fas ${item.icon} menu-icon`}></i>
-                  <span className="menu-label">{item.label}</span>
-                  {isActive(item.path) && <div className="menu-indicator"></div>}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* 用户信息 */}

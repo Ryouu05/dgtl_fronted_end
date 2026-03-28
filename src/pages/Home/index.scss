@@ -85,7 +85,7 @@
 
   // 暗色主题
   [data-theme="dark"] & {
-    background: #243447;
+    background-color: var(--color-bg-secondary);
     border: 1px solid rgba(255, 255, 255, 0.05);
   }
 

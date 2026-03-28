@@ -1,32 +1,25 @@
 // 知识库添加页面样式
 .kb-add-page {
-  // 头部区域
-  .add-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 32px;
+  padding: 20px;
+  min-height: 100vh;
+
+  // 暗色模式背景
+  [data-theme="dark"] & {
+    background-color: #1C2739;
   }
 
-  // back-btn 和 page-title 样式已移至 unified.scss
+  // 亮色模式背景
+  [data-theme="light"] & {
+    background-color: #f5f5f5;
+  }
 
-  // 表单区域
-  .kb-form {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
+  // 表单容器 - 与 Figure/Add 保持一致
+  .form-container {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 16px;
+    padding: 32px;
     max-width: 800px;
     margin: 0 auto;
-  }
-
-  .form-section {
-    background: rgba(255, 255, 255, 0.03);
-    // 亮色模式
-    [data-theme="light"] & {
-      background: rgba(0, 0, 0, 0.02);
-    }
-    border-radius: 16px;
-    padding: 24px;
 
     [data-theme="dark"] & {
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -37,22 +30,40 @@
     }
   }
 
-  .section-title {
+  // 表单区域
+  .kb-form {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 16px;
-    font-weight: 600;
-    color: oklch(var(--bc));
-    margin-bottom: 20px;
-    padding-bottom: 12px;
+    flex-direction: column;
+    gap: 32px;
+  }
 
-    [data-theme="dark"] & {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
+  // 区块容器 - 与 Avatar/Add 保持一致
+  .form-section {
+    margin-bottom: 40px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 
     [data-theme="light"] & {
-      border-bottom: 1px solid #e5e5e5;
+      border-bottom-color: rgba(0, 0, 0, 0.08);
+    }
+
+    &:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+  }
+
+  // 区块标题 - 与 Avatar/Add 保持一致
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: oklch(var(--bc));
+    margin: 0 0 24px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    [data-theme="light"] & {
+      border-bottom-color: rgba(0, 0, 0, 0.1);
     }
   }
 
@@ -60,53 +71,53 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+    .type-option {
+      padding: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      // 亮色模式
+      [data-theme="light"] & {
+        border: rgba(0, 0, 0, 0.05);
+      }
+      background: rgba(255, 255, 255, 0.03);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.7);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.7);
+      }
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+
+      i {
+        font-size: 24px;
+      }
+
+      span {
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      &:hover {
+        border-color: rgba(96, 93, 255, 0.5);
+        background: rgba(96, 93, 255, 0.05);
+      }
+
+      &.active {
+        border-color: #605DFF;
+        background: rgba(96, 93, 255, 0.1);
+        color: #605DFF;
+      }
+    }
   }
 
-  .type-option {
-    padding: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    // 亮色模式
-    [data-theme="light"] & {
-      border: rgba(0, 0, 0, 0.05);
-    }
-    background: rgba(255, 255, 255, 0.03);
-    // 亮色模式
-    [data-theme="light"] & {
-      background: rgba(0, 0, 0, 0.02);
-    }
-    border-radius: 12px;
-    color: rgba(255, 255, 255, 0.7);
-    // 亮色模式
-    [data-theme="light"] & {
-      color: rgba(0, 0, 0, 0.7);
-    }
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-
-    i {
-      font-size: 24px;
-    }
-
-    span {
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    &:hover {
-      border-color: rgba(96, 93, 255, 0.5);
-      background: rgba(96, 93, 255, 0.05);
-    }
-
-    &.active {
-      border-color: #605DFF;
-      background: rgba(96, 93, 255, 0.1);
-      color: #605DFF;
-    }
-  }
 
   .form-group {
     margin-bottom: 16px;
@@ -665,7 +676,7 @@
   // 已选用户信息
   .selected-user-info {
     margin-top: 16px;
-    
+
     .user-card {
       display: flex;
       align-items: center;
@@ -674,7 +685,7 @@
       background: rgba(52, 211, 153, 0.1);
       border: 1px solid rgba(52, 211, 153, 0.2);
       border-radius: 12px;
-      
+
       .user-avatar {
         width: 48px;
         height: 48px;
@@ -686,26 +697,26 @@
         color: white;
         font-size: 24px;
       }
-      
+
       .user-details {
         flex: 1;
-        
+
         .user-name {
           font-size: 16px;
           font-weight: 600;
           color: rgba(255, 255, 255, 0.9);
           margin-bottom: 4px;
         }
-        
+
         .user-meta {
           display: flex;
           flex-wrap: wrap;
           gap: 12px;
-          
+
           .meta-item {
             font-size: 13px;
             color: rgba(255, 255, 255, 0.6);
-            
+
             &::before {
               content: '•';
               margin-right: 4px;
@@ -736,12 +747,12 @@
     .form-actions {
       flex-direction: column;
     }
-    
+
     .selected-user-info {
       .user-card {
         flex-direction: column;
         text-align: center;
-        
+
         .user-meta {
           justify-content: center;
         }

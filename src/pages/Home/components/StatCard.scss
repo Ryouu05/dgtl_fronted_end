@@ -13,15 +13,16 @@
   padding: 16px;
   border-radius: 12px;
   border: 1px solid transparent;
-  background: #243447;
+  background: var(--color-bg-secondary);
   transition: all 0.2s ease;
   cursor: default;
 
   // 暗色主题悬停效果
   [data-theme="dark"] & {
     &:hover {
-      background: rgba(96, 93, 255, 0.05);
-      border-color: rgba(96, 93, 255, 0.2);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--color-primary);
     }
   }
 
@@ -31,6 +32,7 @@
     border: 1px solid rgba(0, 0, 0, 0.08);
 
     &:hover {
+      transform: translateY(-2px);
       background: rgba(96, 93, 255, 0.03);
       border-color: rgba(96, 93, 255, 0.3);
     }
