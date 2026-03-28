@@ -4,6 +4,7 @@ import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import { SaveBackground, UploadBackgroundImage } from '@/api/background';
 import { GetUserList } from '@/api/user';
+import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
 export default function BackgroundAdd() {
@@ -18,6 +19,9 @@ export default function BackgroundAdd() {
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // 检查是否是管理员
+  const isAdminUser = isAdmin();
 
   useEffect(() => {
     loadUserList();
@@ -134,6 +138,50 @@ export default function BackgroundAdd() {
 
       <form onSubmit={handleSubmit} className="bg-form">
         <div className="form-card">
+          {/* 资源所有者 - 仅管理员可见 */}
+          {isAdminUser && (
+            <div className="form-group">
+              <label className="form-label">资源所有者</label>
+              <div className="owner-type-wrapper">
+                <button
+                  type="button"
+                  className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+                  onClick={() => setOwnerType('system')}
+                >
+                  <i className="fas fa-globe"></i>
+                  <span>公共资源</span>
+                </button>
+                <button
+                  type="button"
+                  className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+                  onClick={() => setOwnerType('user')}
+                >
+                  <i className="fas fa-user"></i>
+                  <span>指定用户</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isAdminUser && ownerType === 'user' && (
+            <div className="form-group">
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
+
           <div className="form-group">
             <label className="form-label">
               名称 <span className="required">*</span>
@@ -158,51 +206,6 @@ export default function BackgroundAdd() {
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
           </div>
-
-          <div className="form-group">
-            <label className="form-label">资源所有者</label>
-            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="system"
-                  checked={ownerType === 'system'}
-                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                />
-                <span>公共资源</span>
-              </label>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="user"
-                  checked={ownerType === 'user'}
-                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                />
-                <span>指定用户</span>
-              </label>
-            </div>
-          </div>
-
-          {ownerType === 'user' && (
-            <div className="form-group">
-              <label className="form-label">
-                用户 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-              >
-                <option value="">请选择用户</option>
-                {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-          )}
 
           <div className="form-group">
             <label className="form-label">
