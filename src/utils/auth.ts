@@ -4,37 +4,39 @@
 export type UserRole = 'admin' | 'user';
 
 /**
- * 从环境变量或 localStorage 获取用户角色
+ * 从 localStorage 获取用户角色
  *
- * 开发环境：可以通过 VITE_USER_ROLE 环境变量指定
- * 生产环境：应该从真实的 auth context 或 API 获取
+ * localStorage 中 userRole 的值：
+ * - '0': 管理员
+ * - 其他值: 普通用户
  */
 export function getUserRole(): UserRole {
-  // 1. 优先从环境变量读取（用于开发测试）
-  const envRole = import.meta.env.VITE_USER_ROLE as UserRole;
-  if (envRole === 'admin' || envRole === 'user') {
-    return envRole;
+  // 从 localStorage 读取 userRole（注意：是 userRole 不是 user_role）
+  const storedRole = localStorage.getItem('userRole');
+
+  // '0' 表示管理员
+  if (storedRole === '0') {
+    return 'admin';
   }
 
-  // 2. 从 localStorage 读取（用于切换角色测试）
-  const storedRole = localStorage.getItem('user_role') as UserRole;
-  if (storedRole === 'admin' || storedRole === 'user') {
-    return storedRole;
-  }
+  // 其他值表示普通用户
+  return 'user';
+}
 
-  // 3. 默认为管理员（开发阶段）
-  return 'admin';
-
-  // TODO: 生产环境应该从真实的 auth context 获取
-  // const { user } = useAuth();
-  // return user?.role || 'user';
+/**
+ * 判断当前用户是否是管理员
+ */
+export function isAdmin(): boolean {
+  return localStorage.getItem('userRole') === '0';
 }
 
 /**
  * 设置用户角色（仅用于开发测试）
  */
 export function setUserRole(role: UserRole): void {
-  localStorage.setItem('user_role', role);
+  // 管理员设置为 '0'，普通用户设置为 '1'
+  const roleValue = role === 'admin' ? '0' : '1';
+  localStorage.setItem('userRole', roleValue);
   window.location.reload(); // 重新加载页面以应用新角色
 }
 
@@ -42,6 +44,6 @@ export function setUserRole(role: UserRole): void {
  * 清除用户角色设置
  */
 export function clearUserRole(): void {
-  localStorage.removeItem('user_role');
+  localStorage.removeItem('userRole');
   window.location.reload();
 }

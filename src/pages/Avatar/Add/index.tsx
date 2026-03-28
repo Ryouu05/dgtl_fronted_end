@@ -7,6 +7,7 @@ import { GetUserList } from '@/api/user';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
+import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
 interface FormData {
@@ -41,6 +42,11 @@ export default function AvatarAdd() {
   const [figures, setFigures] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [voices, setVoices] = useState<any[]>([]);
+
+  // 检查是否是管理员
+  const isAdminUser = isAdmin();
+
+  console.warn(isAdmin)
 
   useEffect(() => {
     loadUserList();
@@ -337,46 +343,48 @@ export default function AvatarAdd() {
 
       {/* 表单内容 */}
       <div className="form-container">
-        {/* 资源所有者 */}
-        <div className="form-section">
-          <h2 className="section-title">资源所有者</h2>
-          <div className="owner-type-wrapper">
-            <button
-              type="button"
-              className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
-              onClick={() => setOwnerType('system')}
-            >
-              <i className="fas fa-globe"></i>
-              <span>公共资源</span>
-            </button>
-            <button
-              type="button"
-              className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
-              onClick={() => setOwnerType('user')}
-            >
-              <i className="fas fa-user"></i>
-              <span>指定用户</span>
-            </button>
-          </div>
-          {ownerType === 'user' && (
-            <div className="form-group" style={{ marginTop: '16px' }}>
-              <label className="form-label">
-                用户 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
+        {/* 资源所有者 - 仅管理员可见 */}
+        {isAdminUser && (
+          <div className="form-section">
+            <h2 className="section-title">资源所有者</h2>
+            <div className="owner-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+                onClick={() => setOwnerType('system')}
               >
-                <option value="">请选择用户</option>
-                {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                  </option>
-                ))}
-              </FormSelect>
+                <i className="fas fa-globe"></i>
+                <span>公共资源</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+                onClick={() => setOwnerType('user')}
+              >
+                <i className="fas fa-user"></i>
+                <span>指定用户</span>
+              </button>
             </div>
-          )}
-        </div>
+            {ownerType === 'user' && (
+              <div className="form-group" style={{ marginTop: '16px' }}>
+                <label className="form-label">
+                  用户 <span className="required">*</span>
+                </label>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                >
+                  <option value="">请选择用户</option>
+                  {userList.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 区块1：基本信息 */}
         <div className="form-section">
