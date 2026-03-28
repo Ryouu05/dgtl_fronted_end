@@ -160,28 +160,6 @@
     margin: 0;
   }
 
-  .btn-add {
-    padding: 10px 20px;
-    background: #605DFF;
-    color: #ffffff; // 品牌色按钮保持白色;
-    border: none;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: all 0.2s ease;
-
-    &:hover {
-      background: #5048e8;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
-    }
-  }
-
   // 表格样式
   .table-wrapper {
     overflow-x: auto;

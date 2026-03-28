@@ -140,11 +140,11 @@ export default function LibraryForm({
       </div>
 
       {/* 表单内容 */}
-      <form onSubmit={handleSubmit} className="form-container">
+      <form onSubmit={handleSubmit} className="library-form">
         {/* 资源所有者（仅管理员新增时可见） */}
         {isAdmin && !isEditMode && (
           <div className="form-section">
-            <h2 className="section-title">资源所有者</h2>
+            <div className="section-title">资源所有者</div>
             <div className="owner-type-wrapper">
               <button
                 type="button"
@@ -188,7 +188,7 @@ export default function LibraryForm({
         {/* 编辑模式显示来源信息 */}
         {isEditMode && initialData && (
           <div className="form-section">
-            <h2 className="section-title">来源信息</h2>
+            <div className="section-title">来源信息</div>
             <div className="form-group">
               <div className="readonly-value">
                 {initialData.isSystem ? (
@@ -208,7 +208,7 @@ export default function LibraryForm({
 
         {/* 基本信息 */}
         <div className="form-section">
-          <h2 className="section-title">基本信息</h2>
+          <div className="section-title">基本信息</div>
 
           <div className="form-group">
             <label className="form-label">

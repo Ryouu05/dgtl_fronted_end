@@ -145,7 +145,7 @@ export default function KnowledgeList() {
           <h1 className="page-title">知识库管理</h1>
           <p className="page-subtitle">管理文档知识库和问答知识库</p>
         </div>
-        <Link to="/knowledge/add" className="btn-add">
+        <Link to="/knowledge/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增知识库
         </Link>
       </div>
