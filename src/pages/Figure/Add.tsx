@@ -3,8 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Toast from '@/components/Toast';
 import FileUpload from '@/components/FileUpload';
-import TypeSelect from '@/components/TypeSelect';
-import UserSelect from '@/components/UserSelect';
 import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type ActionType } from '@/utils/constants';
 import type { FileInfo } from '@/components/FileUpload';
 import { isAdmin } from '@/utils/auth';

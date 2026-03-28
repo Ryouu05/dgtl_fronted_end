@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
+import ImageDisplay from '@/components/BaseImage';
 import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
 import { isAdmin } from '@/utils/auth';
 import './Background.scss';
@@ -113,45 +114,19 @@ export default function BackgroundList() {
     }
   };
 
-  const getImageUrl = (bg: Background): string | undefined => {
-    // 尝试多种可能的字段名
-    const url = bg.previewUrl || bg.url || bg.imageUrl || bg.image || bg.fileUrl;
-    console.log('获取图片 URL - 背景ID:', bg.id, '名称:', bg.name, 'URL:', url);
-
-    if (!url) {
-      console.warn('背景没有图片 URL:', bg.id, bg.name);
-      return undefined;
-    }
-
-    // 替换 IP 地址
-    const replacedUrl = url.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
-    console.log('替换后的 URL:', replacedUrl);
-    return replacedUrl;
-  };
-
   const renderBgCard = (bg: Background) => {
-    const imageUrl = getImageUrl(bg);
+    // 尝试多种可能的字段名
+    const imageUrl = bg.previewUrl || bg.url || bg.imageUrl || bg.image || bg.fileUrl;
+
     return (
       <div key={bg.id} className="bg-card">
         <div className="bg-preview" onClick={() => handlePreview(bg)} style={{ cursor: 'pointer' }}>
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={bg.name}
-              className="bg-image"
-              onLoad={() => console.log('背景图片加载成功:', bg.name, imageUrl)}
-              onError={(e) => {
-                console.error('背景图片加载失败:', bg.name, imageUrl);
-                console.error('图片元素:', e.target);
-                (e.target as HTMLImageElement).style.display = 'none';
-                const placeholder = (e.target as HTMLElement).parentElement?.querySelector('.bg-placeholder') as HTMLElement;
-                if (placeholder) placeholder.style.display = 'flex';
-              }}
-            />
-          ) : null}
-          <div className="bg-placeholder" style={{ display: imageUrl ? 'none' : 'flex' }}>
-            <i className="fas fa-image"></i>
-          </div>
+          <ImageDisplay
+            src={imageUrl}
+            alt={bg.name}
+            placeholderIcon="fas fa-image"
+            className="bg-image"
+          />
         </div>
         <div className="bg-details">
           <div className="bg-title-row">
@@ -302,16 +277,12 @@ export default function BackgroundList() {
             </div>
             <div className="modal-body">
               <div className="preview-large">
-                {getImageUrl(selectedBackground) ? (
-                  <img
-                    src={getImageUrl(selectedBackground)}
-                    alt={selectedBackground.name}
-                  />
-                ) : (
-                  <div className="bg-placeholder">
-                    <i className="fas fa-image"></i>
-                  </div>
-                )}
+                <ImageDisplay
+                  src={selectedBackground.previewUrl || selectedBackground.url || selectedBackground.imageUrl || selectedBackground.image || selectedBackground.fileUrl}
+                  alt={selectedBackground.name}
+                  placeholderIcon="fas fa-image"
+                  showLoading={true}
+                />
                 <span className={`preview-type-badge ${selectedBackground.type === 2 ? 'type-video' : 'type-image'}`}>
                   <i className={`fas fa-${selectedBackground.type === 2 ? 'video' : 'image'}`}></i>
                   {selectedBackground.type === 2 ? '视频' : '图片'}

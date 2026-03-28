@@ -3,9 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
+import ImageDisplay from '@/components/BaseImage';
 import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
 import { isAdmin, getUserRole } from '@/utils/auth';
-import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config';
+import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index.js';
 import './Figure.scss';
 
 interface Figure {
@@ -263,21 +264,12 @@ export default function FigureList() {
               <div className="figure-card" key={figure.id}>
                 {/* 形象预览区域 */}
                 <div className="figure-preview">
-                  {figure.previewUrl ? (
-                    <img
-                      src={figure.previewUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002')}
-                      alt={figure.name}
-                      className="figure-image"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                        const icon = (e.target as HTMLElement).nextElementSibling as HTMLElement;
-                        if (icon) icon.style.display = 'block';
-                      }}
-                    />
-                  ) : null}
-                  <div className="figure-icon" style={{ display: figure.previewUrl ? 'none' : 'flex' }}>
-                    <i className="fas fa-user-circle"></i>
-                  </div>
+                  <ImageDisplay
+                    src={figure.previewUrl || figure.sourceImageUrl}
+                    alt={figure.name}
+                    placeholderIcon="fas fa-user-circle"
+                    className="figure-image"
+                  />
                 </div>
 
                 {/* 形象详情 */}
