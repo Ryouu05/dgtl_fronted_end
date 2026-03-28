@@ -28,6 +28,10 @@
 每次编写、修改界面时，优先查看src/index.scss和src/styles/unified.scss文件，是否有通用的样式可以复用，
 还需要检查 @src/components/ 下是否有通用组件可以复用。当前默认主题是暗色系，还需要考虑到light主题
 
+通用的权限判断在src/utils/auth.ts中
+
+常量写在src/config/index.js中
+
 ### 目前问题
 当前master分支与caolufeng进行合并的时候出了问题，合并后的分支为combine。
 

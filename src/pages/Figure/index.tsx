@@ -4,6 +4,8 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
+import { isAdmin, getUserRole } from '@/utils/auth';
+import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config';
 import './Figure.scss';
 
 interface Figure {
@@ -13,7 +15,7 @@ interface Figure {
   description?: string;
   status: number; // 1=启用, 2=禁用
   isSystem?: boolean;
-  createType?: string;
+  createType?: number; // 1=AI生成, 2=上传文件
   createTime?: number;
   previewUrl?: string;
   sourceImageUrl?: string;
@@ -43,16 +45,16 @@ export default function FigureList() {
   const isFetchingRef = useRef(false);
 
   // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
+  const userRole = getUserRole();
 
   // 根据角色确定标签名称
-  const tabLabels = userRole === 'admin'
+  const tabLabels = isAdmin()
     ? { system: '系统形象', mine: '用户形象' }
     : { system: '公共形象', mine: '我的形象' };
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '形象管理' : '我的形象';
-  const pageSubtitle = userRole === 'admin'
+  const pageTitle = isAdmin() ? '形象管理' : '我的形象';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的数字人形象'
     : '管理我的数字人形象';
 
@@ -250,7 +252,7 @@ export default function FigureList() {
         </FormSelect>
       </div>
 
-      <div className="figure-container">
+      <div className={`figure-container ${!loading && figureData.length === 0 ? 'empty-container' : ''}`}>
         {loading ? (
           <div className="loading-state">
             <i className="fas fa-spinner fa-spin"></i> 加载中...
@@ -258,7 +260,7 @@ export default function FigureList() {
         ) : figureData.length > 0 ? (
           <div className="card-grid">
             {figureData.map(figure => (
-              <div className={`figure-card ${figure.status === 1 ? 'status-enabled' : 'status-disabled'}`} key={figure.id}>
+              <div className="figure-card" key={figure.id}>
                 {/* 形象预览区域 */}
                 <div className="figure-preview">
                   {figure.previewUrl ? (
@@ -276,11 +278,6 @@ export default function FigureList() {
                   <div className="figure-icon" style={{ display: figure.previewUrl ? 'none' : 'flex' }}>
                     <i className="fas fa-user-circle"></i>
                   </div>
-                  {figure.gender && (
-                    <div className="figure-gender-badge">
-                      <i className={`fas fa-${figure.gender === '男' ? 'mars' : 'venus'}`}></i>
-                    </div>
-                  )}
                 </div>
 
                 {/* 形象详情 */}
@@ -291,53 +288,45 @@ export default function FigureList() {
                       {figure.status === 1 ? '已启用' : '已禁用'}
                     </span>
                   </div>
-                  
+
                   <p className="figure-desc" title={figure.description || ''}>
-                    {figure.description || '暂无描述'}
+                    {figure.gender ? `${figure.gender}性 · ` : ''}{figure.description || '暂无描述'}
                   </p>
 
                   {/* 形象元数据 */}
-                  <div className="figure-meta">
-                    {figure.gender && (
-                      <div className="meta-item">
-                        <i className="fas fa-user-tag"></i>
-                        <span>{figure.gender}</span>
-                      </div>
-                    )}
-                    {figure.createType && (
-                      <div className="meta-item">
-                        <i className="fas fa-plus-circle"></i>
-                        <span>{figure.createType}</span>
-                      </div>
-                    )}
-                    <div className="meta-item">
-                      <i className="fas fa-calendar-alt"></i>
-                      <span>{formatTime(figure.createTime || 0)}</span>
+                  {figure.createType && (
+                    <div className="figure-meta-info">
+                      <span className={`create-type-badge ${figure.createType === CREATE_TYPE_VALUE.AI ? 'create-ai' : 'create-upload'}`}>
+                        <i className={`fas ${figure.createType === CREATE_TYPE_VALUE.AI ? 'fa-robot' : 'fa-upload'}`}></i>
+                        {CREATE_TYPE_TEXT[figure.createType]}
+                      </span>
                     </div>
-                  </div>
+                  )}
 
                   {/* 操作按钮 */}
                   <div className="figure-card-actions">
-                    <Link to={`/figure/edit/${figure.id}`} className="action-btn btn-secondary" title="编辑">
+                    {/* 管理员专属：启用/禁用切换按钮 */}
+                    {isAdmin() && (
+                      <button
+                        onClick={() => toggleStatus(figure.id, figure.status)}
+                        className={`action-btn icon-btn toggle-btn ${figure.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
+                        title={figure.status === 1 ? '点击禁用' : '点击启用'}
+                      >
+                        <i className={`fas fa-${figure.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
+                      </button>
+                    )}
+                    <Link to={`/figure/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
                       <i className="fas fa-edit"></i>
-                      <span>编辑</span>
                     </Link>
-                    <button
-                      onClick={() => toggleStatus(figure.id, figure.status)}
-                      className={`action-btn ${figure.status === 1 ? 'btn-warning' : 'btn-success'}`}
-                      title={figure.status === 1 ? '禁用' : '启用'}
-                    >
-                      <i className={`fas fa-${figure.status === 1 ? 'ban' : 'check'}`}></i>
-                      <span>{figure.status === 1 ? '禁用' : '启用'}</span>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(figure.id)}
-                      className="action-btn delete-btn"
-                      title="删除"
-                    >
-                      <i className="fas fa-trash"></i>
-                      <span>删除</span>
-                    </button>
+                    {(isAdmin() || !figure.isSystem) && (
+                      <button
+                        onClick={() => handleDelete(figure.id)}
+                        className="action-btn icon-btn delete-btn"
+                        title="删除"
+                      >
+                        <i className="fas fa-trash"></i>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

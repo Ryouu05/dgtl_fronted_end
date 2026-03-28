@@ -4,6 +4,7 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
+import { isAdmin } from '@/utils/auth';
 import './Background.scss';
 
 interface Background {
@@ -33,17 +34,14 @@ export default function BackgroundList() {
   const [bgData, setBgData] = useState<Background[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
   // 根据角色确定标签名称
-  const tabLabels = userRole === 'admin'
+  const tabLabels = isAdmin()
     ? { system: '系统背景', mine: '用户背景' }
     : { system: '公共背景', mine: '我的背景' };
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '背景管理' : '我的背景';
-  const pageSubtitle = userRole === 'admin'
+  const pageTitle = isAdmin() ? '背景管理' : '我的背景';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的数字人背景'
     : '管理我的数字人背景';
 
@@ -134,7 +132,7 @@ export default function BackgroundList() {
   const renderBgCard = (bg: Background) => {
     const imageUrl = getImageUrl(bg);
     return (
-      <div key={bg.id} className={`bg-card ${bg.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+      <div key={bg.id} className="bg-card">
         <div className="bg-preview" onClick={() => handlePreview(bg)} style={{ cursor: 'pointer' }}>
           {imageUrl ? (
             <img
@@ -154,11 +152,6 @@ export default function BackgroundList() {
           <div className="bg-placeholder" style={{ display: imageUrl ? 'none' : 'flex' }}>
             <i className="fas fa-image"></i>
           </div>
-          {bg.type && (
-            <div className={`bg-type-badge ${bg.type === 2 ? 'type-video' : 'type-image'}`}>
-              <i className={`fas fa-${bg.type === 2 ? 'video' : 'image'}`}></i>
-            </div>
-          )}
         </div>
         <div className="bg-details">
           <div className="bg-title-row">
@@ -169,26 +162,28 @@ export default function BackgroundList() {
           </div>
           <p className="bg-desc" title={bg.description || ''}>{bg.description || '暂无描述'}</p>
           <div className="bg-card-actions">
-            <Link to={`/background/edit/${bg.id}`} className="action-btn btn-secondary" title="编辑">
+            {/* 管理员专属：启用/禁用切换按钮 */}
+            {isAdmin() && (
+              <button
+                onClick={() => handleToggleStatus(bg.id, bg.status)}
+                className={`action-btn icon-btn toggle-btn ${bg.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
+                title={bg.status === 1 ? '点击禁用' : '点击启用'}
+              >
+                <i className={`fas fa-${bg.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
+              </button>
+            )}
+            <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn" title="编辑">
               <i className="fas fa-edit"></i>
-              <span>编辑</span>
             </Link>
-            <button
-              onClick={() => handleToggleStatus(bg.id, bg.status)}
-              className={`action-btn ${bg.status === 1 ? 'btn-warning' : 'btn-success'}`}
-              title={bg.status === 1 ? '禁用' : '启用'}
-            >
-              <i className={`fas fa-${bg.status === 1 ? 'ban' : 'check'}`}></i>
-              <span>{bg.status === 1 ? '禁用' : '启用'}</span>
-            </button>
-            <button
-              onClick={() => handleDelete(bg.id)}
-              className="action-btn delete-btn"
-              title="删除"
-            >
-              <i className="fas fa-trash"></i>
-              <span>删除</span>
-            </button>
+            {(isAdmin() || !bg.userId) && (
+              <button
+                onClick={() => handleDelete(bg.id)}
+                className="action-btn icon-btn delete-btn"
+                title="删除"
+              >
+                <i className="fas fa-trash"></i>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -270,7 +265,7 @@ export default function BackgroundList() {
       </div>
 
       {/* 背景卡片网格 */}
-      <div className="bg-grid">
+      <div className={`bg-grid ${!loading && bgData.length === 0 ? 'empty-grid' : ''}`}>
         {loading ? (
           <div className="loading-state">
             <i className="fas fa-spinner fa-spin"></i> 加载中...
