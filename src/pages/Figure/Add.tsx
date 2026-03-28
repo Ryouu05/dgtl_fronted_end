@@ -7,7 +7,7 @@ import TypeSelect from '@/components/TypeSelect';
 import UserSelect from '@/components/UserSelect';
 import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type ActionType } from '@/utils/constants';
 import type { FileInfo } from '@/components/FileUpload';
-import { getUserRole } from '@/utils/auth';
+import { isAdmin } from '@/utils/auth';
 import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVideosMap } from './helpers';
 import { SaveFigure, UploadFigureImage } from '@/api/figure';
 import { GetUserList } from '@/api/user';
@@ -36,12 +36,12 @@ export default function FigureAdd() {
   const navigate = useNavigate();
 
   // 获取用户角色
-  const userRole = getUserRole();
+  const isAdminUser = isAdmin();
 
   // 权限判断辅助变量
-  const showUploadOption = userRole === 'admin';
-  const showTriggerFields = userRole === 'admin';
-  const showUserSelector = userRole === 'admin';
+  const showUploadOption = isAdminUser;
+  const showTriggerFields = isAdminUser;
+  const showUserSelector = isAdminUser;
 
   // Toast 状态
   const [toast, setToast] = useState({
