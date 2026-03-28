@@ -96,10 +96,19 @@ service.interceptors.request.use(
       config.headers.Authorization = token;
     }
 
+    // 构建完整的URL用于调试
+    let fullUrl = config.url;
+    if (config.params && Object.keys(config.params).length > 0) {
+      const url = new URL(config.url, config.baseURL || window.location.origin);
+      Object.keys(config.params).forEach(key => url.searchParams.set(key, String(config.params[key])));
+      fullUrl = url.toString();
+    }
+
     console.log('[API Request]', config.method?.toUpperCase(), config.url, {
       data: config.data,
       params: config.params,
-      baseURL: config.baseURL
+      baseURL: config.baseURL,
+      fullUrl: fullUrl
     });
 
     return config;
@@ -109,6 +118,92 @@ service.interceptors.request.use(
     return Promise.reject(error);
   },
 );
+
+/**
+ * 获取当前用户信息
+ */
+function getCurrentUser() {
+  try {
+    return {
+      id: localStorage.getItem('userId') || '',
+      username: localStorage.getItem('username') || '匿名用户',
+      role: localStorage.getItem('userRole') || 'user'
+    };
+  } catch (e) {
+    console.error('获取用户信息失败:', e);
+  }
+  return null;
+}
+
+/**
+ * 记录操作日志
+ */
+function logOperation(config, response, isError = false) {
+  try {
+    const method = config.method?.toUpperCase();
+    const url = config.url || '';
+    
+    // 只记录写操作 (POST, PUT, DELETE)
+    if (!['POST', 'PUT', 'DELETE'].includes(method)) {
+      return;
+    }
+    
+    // 跳过登录和操作日志本身的请求
+    if (url.includes('oauth/token') || url.includes('OperationLog')) {
+      return;
+    }
+    
+    // 解析模块和操作类型
+    const pathParts = url.split('/').filter(p => p);
+    const module = pathParts[0] || 'Unknown';
+    const action = pathParts[1] || 'Unknown';
+    
+    // 映射到标准操作类型
+    const operationMap = {
+      'save': 'Create',
+      'create': 'Create',
+      'update': 'Update',
+      'edit': 'Update',
+      'remove': 'Delete',
+      'delete': 'Delete',
+      'toggle': 'ToggleStatus',
+      'toggleStatus': 'ToggleStatus',
+      'upload': 'Upload',
+      'clone': 'Clone',
+    };
+    
+    const operation = operationMap[action] || (method === 'POST' ? 'Create' : method === 'PUT' ? 'Update' : 'Delete');
+    
+    // 获取资源信息
+    const responseData = response?.data;
+    const resourceId = responseData?.result?.id || responseData?.id || config.data?.id || '-';
+    const resourceName = responseData?.result?.name || responseData?.name || config.data?.name || '-';
+    
+    // 获取用户信息
+    const user = getCurrentUser();
+    
+    // 构建日志数据
+    const logData = {
+      module: module,
+      operation: operation,
+      resourceId: String(resourceId),
+      resourceName: String(resourceName),
+      description: `${operation} ${module}: ${resourceName}`,
+      status: isError ? 0 : 1,
+      operatorId: user?.id || user?.userId || 'anonymous',
+      operatorName: user?.username || user?.name || '匿名用户',
+      errorMessage: isError ? (responseData?.message || '操作失败') : '',
+    };
+    
+    // 异步发送日志，不影响主流程
+    service.post('/OperationLog/save', logData).catch(err => {
+      console.error('记录操作日志失败:', err);
+    });
+    
+  } catch (e) {
+    console.error('构建操作日志失败:', e);
+  }
+}
 
 service.interceptors.response.use(
   (response) => {
@@ -143,6 +238,9 @@ service.interceptors.response.use(
       notifyError(errorMessage);
       return Promise.reject(responseData);
     }
+    
+    // 记录成功的操作日志
+    logOperation(response.config, response, false);
 
     return response;
   },
@@ -157,6 +255,11 @@ service.interceptors.response.use(
       notifyError('请求地址不存在，请检查接口路径');
     } else {
       notifyError(errorMessage);
+    }
+    
+    // 记录失败的操作日志
+    if (error.config) {
+      logOperation(error.config, error.response, true);
     }
 
     return Promise.reject(responseData || error);

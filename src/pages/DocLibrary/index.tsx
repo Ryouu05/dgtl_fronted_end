@@ -13,7 +13,8 @@ export default function DocLibraryList() {
   const navigate = useNavigate();
   const { '*': path } = useParams();
   const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0';
+  // 后端定义: 0=管理员, 1=普通用户
+  const isAdmin = userRole === '0' || userRole === 'admin';
   const isUserPage = path?.startsWith('user/');
 
   // 处理管理文档

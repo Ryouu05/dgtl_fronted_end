@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { GetQAKnowledgeList, RemoveQAKnowledge } from '@/api/knowledge';
+import { GetQAKnowledgeList, RemoveQAKnowledge, ToggleQAKnowledgeStatus } from '@/api/knowledge';
 import './Qa.scss';
 
 interface QaKnowledge {
@@ -15,7 +15,10 @@ interface QaKnowledge {
 }
 
 export default function QaKnowledge() {
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const [searchParams] = useSearchParams();
+  const fromParam = searchParams.get('from') || 'system';
+
+  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>(fromParam as 'system' | 'mine');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -57,6 +60,7 @@ export default function QaKnowledge() {
           const id = item.Id || item.id || item.baseEntity?.id || '';
           const name = item.Name || item.name || item.baseEntity?.name || '';
           const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+          const userId = item.UserId || item.userId || null;
 
           return {
             id: id,
@@ -64,8 +68,8 @@ export default function QaKnowledge() {
             qaCount: item.ItemCount || item.itemCount || 0,
             status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
             updateTime: createTime || '-',
-            userId: item.UserId || item.userId || null,
-            isSystem: !item.UserId && !item.userId // 没有 userId 就是系统资源
+            userId: userId,
+            isSystem: !userId || userId === '' // userId为空或null就是公共资源
           };
         });
 
@@ -137,13 +141,29 @@ export default function QaKnowledge() {
     }
   };
 
-  const handleToggleStatus = (id: number) => {
+  const handleToggleStatus = async (id: string) => {
     // 切换启用/禁用状态（仅管理员可操作）
-    const item = qaKnowledgeList.find(kb => kb.id === id);
-    if (item) {
-      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
-      // 这里可以添加实际的API调用和toast提示
-      console.log(`问答知识库 ${id} 状态已更新为: ${item.status}`);
+    const item = knowledgeList.find(kb => kb.id === id);
+    if (!item) return;
+
+    try {
+      console.log('===== 切换问答知识库状态 =====');
+      console.log('知识库ID:', id, '当前状态:', item.status);
+
+      const newStatus = item.status === 'enabled' ? 0 : 1;
+      const res = await ToggleQAKnowledgeStatus({ id }) as any;
+
+      if (res?.code === 200) {
+        // 重新加载列表
+        await fetchKnowledgeList();
+        console.log(`✓ 问答知识库 ${id} 状态已更新`);
+      } else {
+        console.error('切换状态失败:', res?.message);
+        alert(res?.message || '切换状态失败');
+      }
+    } catch (error) {
+      console.error('切换状态异常:', error);
+      alert('切换状态失败，请重试');
     }
   };
 

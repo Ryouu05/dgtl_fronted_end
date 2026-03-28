@@ -25,7 +25,6 @@ export default function VoiceEdit() {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
-    gender: 'female',
     description: '',
     control: '',
     previewImage: null as File | null,
@@ -74,7 +73,6 @@ export default function VoiceEdit() {
         console.log('解析字段:');
         console.log('- id:', data.id);
         console.log('- name:', data.name);
-        console.log('- gender:', data.gender, `(类型: ${typeof data.gender})`);
         console.log('- description:', data.description);
         console.log('- control:', data.control);
         console.log('- auditionText:', data.auditionText || data.audition_text || data.auditiontext);
@@ -96,7 +94,6 @@ export default function VoiceEdit() {
 
         const formData = {
           name: data.name || '',
-          gender: data.gender === 2 ? 'male' : 'female',
           description: data.description || '',
           control: data.control || '',
           previewImage: null,
@@ -144,7 +141,6 @@ export default function VoiceEdit() {
       const payload: Record<string, unknown> = {
         id,
         name: formData.name,
-        gender: formData.gender === 'male' ? 2 : 1,
         description: formData.description,
         control: formData.control,
         auditionText: formData.auditionText
@@ -264,16 +260,6 @@ export default function VoiceEdit() {
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 required
               />
-            </div>
-            <div className="form-group">
-              <label className="form-label">性别</label>
-              <FormSelect
-                value={formData.gender}
-                onChange={(e) => handleInputChange('gender', e.target.value)}
-              >
-                <option value="female">女性</option>
-                <option value="male">男性</option>
-              </FormSelect>
             </div>
           </div>
           <div className="form-group">

@@ -9,6 +9,7 @@ import { isAdmin } from '@/utils/auth';
 import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVideosMap } from './helpers';
 import { SaveFigure, UploadFigureImage } from '@/api/figure';
 import { GetUserList } from '@/api/user';
+import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import './Add.scss';
 
 /**
@@ -18,7 +19,6 @@ interface FormData {
   name: string;
   gender: string;
   description: string;
-  style: string;
   aiPrompt: string;
   imageFile: File | null;
   autoGenerateVideo: boolean;
@@ -59,7 +59,6 @@ export default function FigureAdd() {
     name: '',
     gender: 'female',
     description: '',
-    style: 'modern',
     aiPrompt: '',
     imageFile: null,
     autoGenerateVideo: true,
@@ -70,6 +69,9 @@ export default function FigureAdd() {
     selectedUserId: '',
     enabled: true
   });
+
+  // 额度检查 hook
+  const { canCreateFigure, hasStorageSpace } = useQuotaCheck();
 
   // 加载用户列表
   useEffect(() => {
@@ -175,14 +177,44 @@ export default function FigureAdd() {
     // 1. 验证所有必填项
     if (!validateAllFields()) return;
 
+    // 2. 额度检查（仅普通用户）
+    if (!isAdminUser) {
+      console.log('开始额度检查...');
+
+      // 检查是否可以创建形象
+      const canCreate = await canCreateFigure({ showLoading: true, showAlert: true });
+      if (!canCreate) {
+        console.log('额度检查失败：无法创建形象');
+        return;
+      }
+
+      // 检查存储空间（如果有上传图片）
+      if (formData.imageFile) {
+        const fileSizeMB = formData.imageFile.size / (1024 * 1024);
+        const hasSpace = await hasStorageSpace(fileSizeMB, { showLoading: false, showAlert: true });
+        if (!hasSpace) {
+          console.log('存储空间不足');
+          return;
+        }
+      }
+
+      console.log('✓ 额度检查通过');
+    }
+
     setIsSubmitting(true);
 
     try {
-      // 2. 上传图片获取URL
+      // 3. 上传图片获取URL
       let imageUrl = '';
       if (formData.imageFile) {
+        console.log('开始上传图片...');
+        console.log('图片文件:', formData.imageFile);
+        console.log('去除背景:', formData.removeBackground);
         const imageFormData = new FormData();
         imageFormData.append('file', formData.imageFile);
+        if (formData.removeBackground) {
+          imageFormData.append('removeBackground', '1');
+        }
 
         try {
           const uploadResponse = await UploadFigureImage(imageFormData) as any;

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetDocKnowledgeList, RemoveDocKnowledge } from '@/api/knowledge';
 import './Doc.scss';
@@ -15,7 +15,10 @@ interface DocKnowledge {
 }
 
 export default function DocKnowledge() {
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const [searchParams] = useSearchParams();
+  const fromParam = searchParams.get('from') || 'system';
+
+  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>(fromParam as 'system' | 'mine');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -57,6 +60,7 @@ export default function DocKnowledge() {
           const id = item.Id || item.id || item.baseEntity?.id || '';
           const name = item.Name || item.name || item.baseEntity?.name || '';
           const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+          const userId = item.UserId || item.userId || null;
 
           return {
             id: id,
@@ -64,8 +68,8 @@ export default function DocKnowledge() {
             docCount: item.FileCount || item.fileCount || 0,
             status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
             updateTime: createTime || '-',
-            userId: item.UserId || item.userId || null,
-            isSystem: !item.UserId && !item.userId // 没有 userId 就是系统资源
+            userId: userId,
+            isSystem: !userId || userId === '' // userId为空或null就是公共资源
           };
         });
 

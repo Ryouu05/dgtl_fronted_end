@@ -10,6 +10,7 @@ interface BackgroundData {
   description: string;
   type: number;
   status: number;
+  orientation?: string;
 }
 
 export default function BackgroundEdit() {
@@ -21,7 +22,8 @@ export default function BackgroundEdit() {
     name: '',
     description: '',
     type: 1,
-    status: 1
+    status: 1,
+    orientation: 'horizontal'
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
   const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
@@ -44,7 +46,8 @@ export default function BackgroundEdit() {
           name: data.name || '',
           description: data.description || '',
           type: data.type || 1,
-          status: data.status || 1
+          status: data.status || 1,
+          orientation: data.orientation || 'horizontal'
         });
 
         // 设置当前图片URL
@@ -93,7 +96,8 @@ export default function BackgroundEdit() {
         name: formData.name,
         description: formData.description,
         type: formData.type,
-        status: formData.status
+        status: formData.status,
+        orientation: formData.orientation
       };
 
       if (imageUrl) {
@@ -170,6 +174,17 @@ export default function BackgroundEdit() {
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">方向</label>
+            <FormSelect
+              value={formData.orientation?.toString() || 'horizontal'}
+              onChange={(e) => handleInputChange('orientation', e.target.value)}
+            >
+              <option value="horizontal">横版</option>
+              <option value="vertical">竖版</option>
+            </FormSelect>
           </div>
 
           <div className="form-group">

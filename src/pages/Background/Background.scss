@@ -309,6 +309,67 @@
     }
   }
 
+  // 分辨率说明框
+  .resolution-info-box {
+    background: rgba(96, 93, 255, 0.08);
+    border: 1px solid rgba(96, 93, 255, 0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+
+    [data-theme="light"] & {
+      background: rgba(96, 93, 255, 0.05);
+      border: 1px solid rgba(96, 93, 255, 0.15);
+    }
+
+    .info-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(96, 93, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #605dff;
+      font-size: 18px;
+    }
+
+    .info-content {
+      flex: 1;
+    }
+
+    .info-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: oklch(var(--bc));
+      margin-bottom: 8px;
+    }
+
+    .info-text {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-item {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.7);
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.7);
+      }
+
+      strong {
+        color: #605dff;
+        font-weight: 600;
+      }
+    }
+  }
+
   // 加载状态和空状态
   .loading-state {
     text-align: center;

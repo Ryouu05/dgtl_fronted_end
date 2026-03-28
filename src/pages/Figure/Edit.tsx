@@ -29,6 +29,9 @@ export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [loading, setLoading] = useState(false);
+
+  // 获取用户角色
+  const userRole = localStorage.getItem('userRole') || 'user';
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
@@ -278,8 +281,8 @@ export default function FigureEdit() {
           <div className="preview-card">
             <div className="preview-card-header">
               <h3 className="preview-card-title">形象预览</h3>
-              {/* AI生成方式的形象显示重新上传按钮 */}
-              {figureData?.createType === 'ai' && (
+              {/* AI生成方式的形象显示重新上传按钮 - 仅管理员可见 */}
+              {userRole === 'admin' && figureData?.createType === 'ai' && (
                 <label className="btn-reupload-image" title="重新上传形象图片">
                   <i className={`fas ${uploadingImage ? 'fa-spinner fa-spin' : 'fa-upload'}`}></i>
                   {uploadingImage ? '上传中...' : '重新上传'}

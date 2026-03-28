@@ -40,11 +40,22 @@ export default function DocDetail() {
       try {
         console.log('===== 获取文档知识库详情 =====');
         console.log('知识库ID:', id);
+        console.log('知识库ID类型:', typeof id);
 
         const [kbRes, filesRes] = await Promise.all([
           GetDocKnowledge({ id }) as any,
           GetDocKnowledgeFileList({ id }) as any
         ]);
+
+        console.log('知识库详情响应:', kbRes);
+        console.log('知识库详情响应码:', kbRes?.code);
+        console.log('知识库详情消息:', kbRes?.message);
+        console.log('知识库详情结果:', kbRes?.result);
+
+        console.log('文件列表响应:', filesRes);
+        console.log('文件列表响应码:', filesRes?.code);
+        console.log('文件列表消息:', filesRes?.message);
+        console.log('文件列表结果:', filesRes?.result);
 
         console.log('知识库详情响应:', kbRes);
         console.log('文件列表响应:', filesRes);
@@ -65,11 +76,24 @@ export default function DocDetail() {
           setKb(kbDetail);
         } else {
           console.error('获取知识库详情失败:', kbRes?.message);
+          console.error('完整响应:', kbRes);
+          setKb(null); // 设置为null，触发"知识库不存在"提示
         }
 
         // 处理文件列表
         if (filesRes?.code === 200 && filesRes?.result) {
-          const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+          let fileList = filesRes.result;
+          // 如果result是数组，直接使用
+          if (Array.isArray(fileList)) {
+            // 是数组
+          } else if (fileList.records && Array.isArray(fileList.records)) {
+            fileList = fileList.records;
+          } else if (fileList.list && Array.isArray(fileList.list)) {
+            fileList = fileList.list;
+          } else {
+            fileList = [];
+          }
+
           const formattedFiles = fileList.map((file: any) => ({
             id: file.id || file.Id || '',
             name: file.name || file.Name || file.originalName || '',
