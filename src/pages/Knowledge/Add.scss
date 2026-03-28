@@ -59,11 +59,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     width: 100%;
-
   }
 
   // 问答输入类型选择器（网格布局版本）
-  .qa-input-type-wrapper {
+  .qa-input-type-wrapper, .kb-type-wrapper {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
