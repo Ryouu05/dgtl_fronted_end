@@ -8,6 +8,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import BaseImage from '@/components/BaseImage';
 import type {
   BaseLibrary,
   LibraryListParams,
@@ -141,23 +142,6 @@ export default function LibraryList({
 
   return (
     <div className="library-list-page">
-      {/* 页面标题 */}
-      <div className="page-header">
-        <div className="header-title-group">
-          <h1 className="page-title">
-            {libraryType === LibraryType.VIDEO ? '视频' : '文档'}资源库
-          </h1>
-          <p className="page-subtitle">
-            管理{libraryType === LibraryType.VIDEO ? '视频' : '文档'}类资源
-          </p>
-        </div>
-        <div className="header-actions">
-          <Link to={`/${libraryType}-library/add`} className="btn-primary">
-            <i className="fas fa-plus"></i> 添加资源库
-          </Link>
-        </div>
-      </div>
-
       {/* 标签切换 */}
       <div className="tab-container">
         {tabConfig.map(tab => (
@@ -243,13 +227,12 @@ export default function LibraryList({
                 <tr key={library.id}>
                   <td>
                     <div className="preview-cell">
-                      {library.previewUrl ? (
-                        <img src={library.previewUrl} alt={library.name} />
-                      ) : (
-                        <div className="preview-placeholder">
-                          <i className={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}></i>
-                        </div>
-                      )}
+                      <BaseImage
+                        src={library.previewUrl}
+                        alt={library.name}
+                        placeholderIcon={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}
+                        containerClassName="preview-image"
+                      />
                     </div>
                   </td>
                   <td>

@@ -3,8 +3,7 @@
  * 管理员端和用户端共用
  */
 
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import LibraryList from '@/components/ResourceLibrary/LibraryList';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
@@ -13,13 +12,22 @@ import './index.scss';
 export default function VideoLibraryList() {
   const navigate = useNavigate();
   const { '*': path } = useParams();
+  const [searchParams] = useSearchParams();
+  const fromParam = searchParams.get('from') || 'system';
+
   const userRole = localStorage.getItem('userRole') || 'user';
   const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isUserPage = path?.startsWith('user/');
 
+  // 根据角色确定页面标题和副标题
+  const pageTitle = isAdmin ? '视频资源库管理' : '我的视频资源库';
+  const pageSubtitle = isAdmin
+    ? '管理系统和用户创建的视频资源库'
+    : '管理我的视频资源库';
+
   // 处理管理视频
   const handleManage = (library: BaseLibrary) => {
-    navigate(`/${isUserPage ? 'user/' : ''}video-library/manage/${library.id}`);
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/manage/${library.id}`);
   };
 
   // 处理编辑
@@ -28,11 +36,28 @@ export default function VideoLibraryList() {
     if (library.isSystem && !isAdmin) {
       return;
     }
-    navigate(`/${isUserPage ? 'user/' : ''}video-library/edit/${library.id}`);
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/edit/${library.id}`);
   };
 
   return (
     <div className="video-library-page">
+      {/* 页面标题 */}
+      <div className="page-header">
+        <div className="header-left">
+          <Link to="/resource-library" className="back-link">
+            <i className="fas fa-arrow-left"></i>
+            <span>返回</span>
+          </Link>
+          <div className="header-title-group">
+            <h1 className="page-title">{pageTitle}</h1>
+            <p className="page-subtitle">{pageSubtitle}</p>
+          </div>
+        </div>
+        <Link to={`/resource-library/video/add?from=${fromParam}`} className="btn-primary">
+          <i className="fas fa-plus"></i> 新增资源库
+        </Link>
+      </div>
+
       <LibraryList
         libraryType={LibraryType.VIDEO}
         isAdmin={isAdmin && !isUserPage}

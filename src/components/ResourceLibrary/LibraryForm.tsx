@@ -99,7 +99,8 @@ export default function LibraryForm({
       }
 
       // 返回列表页
-      navigate(`/${libraryType}-library?t=${Date.now()}`);
+      const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+      navigate(`${listPath}?t=${Date.now()}`);
     } catch (error: any) {
       console.error('保存失败:', error);
       alert(error.message || '保存失败');
@@ -109,32 +110,105 @@ export default function LibraryForm({
   };
 
   const handleCancel = () => {
+    const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
     if (formData.name || formData.description) {
       setShowCancelModal(true);
     } else {
-      navigate(`/${libraryType}-library`);
+      navigate(listPath);
     }
   };
 
   const confirmCancel = () => {
-    navigate(`/${libraryType}-library`);
+    const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+    navigate(listPath);
   };
+
+  const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
 
   return (
     <div className="library-form-page">
-      <div className="form-header">
-        <button className="back-btn" onClick={handleCancel}>
-          <i className="fas fa-arrow-left"></i>
-        </button>
-        <h1 className="page-title">
-          {isEditMode ? '编辑' : '添加'}{libraryType === LibraryType.VIDEO ? '视频' : '文档'}资源库
-        </h1>
+      {/* 页面标题 */}
+      <div className="page-header">
+        <div className="header-left">
+          <button className="back-btn" onClick={handleCancel}>
+            <i className="fas fa-arrow-left"></i>
+          </button>
+          <h1 className="page-title">
+            {isEditMode ? '编辑' : '新增'}{libraryType === LibraryType.VIDEO ? '视频' : '文档'}资源库
+          </h1>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="library-form">
+      {/* 表单内容 */}
+      <form onSubmit={handleSubmit} className="form-container">
+        {/* 资源所有者（仅管理员新增时可见） */}
+        {isAdmin && !isEditMode && (
+          <div className="form-section">
+            <h2 className="section-title">资源所有者</h2>
+            <div className="owner-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+                onClick={() => setOwnerType('system')}
+              >
+                <i className="fas fa-globe"></i>
+                <span>公共资源</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+                onClick={() => setOwnerType('user')}
+              >
+                <i className="fas fa-user"></i>
+                <span>指定用户</span>
+              </button>
+            </div>
+
+            {ownerType === 'user' && (
+              <div className="form-group" style={{ marginTop: '16px' }}>
+                <label className="form-label">
+                  用户 <span className="required">*</span>
+                </label>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                >
+                  <option value="">请选择用户</option>
+                  {userList.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 编辑模式显示来源信息 */}
+        {isEditMode && initialData && (
+          <div className="form-section">
+            <h2 className="section-title">来源信息</h2>
+            <div className="form-group">
+              <div className="readonly-value">
+                {initialData.isSystem ? (
+                  <span className="system-badge">
+                    <i className="fas fa-globe"></i> 系统资源库
+                  </span>
+                ) : (
+                  <span className="user-badge">
+                    <i className="fas fa-user"></i> 用户资源库
+                    {initialData.userName && ` (${initialData.userName})`}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 基本信息 */}
         <div className="form-section">
-          <div className="section-title">基本信息</div>
+          <h2 className="section-title">基本信息</h2>
 
           <div className="form-group">
             <label className="form-label">
@@ -163,79 +237,13 @@ export default function LibraryForm({
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             />
           </div>
-
-          {/* 管理员添加资源库时显示资源所有者选项 */}
-          {isAdmin && !isEditMode && (
-            <>
-              <div className="form-group">
-                <label className="form-label">资源所有者</label>
-                <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
-                  <label className="radio-item">
-                    <input
-                      type="radio"
-                      name="ownerType"
-                      value="system"
-                      checked={ownerType === 'system'}
-                      onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                    />
-                    <span>公共资源</span>
-                  </label>
-                  <label className="radio-item">
-                    <input
-                      type="radio"
-                      name="ownerType"
-                      value="user"
-                      checked={ownerType === 'user'}
-                      onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                    />
-                    <span>指定用户</span>
-                  </label>
-                </div>
-              </div>
-
-              {ownerType === 'user' && (
-                <div className="form-group">
-                  <label className="form-label">
-                    用户 <span className="required">*</span>
-                  </label>
-                  <FormSelect
-                    value={selectedUserId}
-                    onChange={(e) => setSelectedUserId(e.target.value)}
-                  >
-                    <option value="">请选择用户</option>
-                    {userList.map(user => (
-                      <option key={user.id} value={user.id}>
-                        {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                      </option>
-                    ))}
-                  </FormSelect>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* 编辑模式显示来源信息 */}
-          {isEditMode && initialData && (
-            <div className="form-group">
-              <label className="form-label">来源</label>
-              <div className="readonly-value">
-                {initialData.isSystem ? (
-                  <span className="system-badge">
-                    <i className="fas fa-globe"></i> 系统资源库
-                  </span>
-                ) : (
-                  <span className="user-badge">
-                    <i className="fas fa-user"></i> 用户资源库
-                    {initialData.userName && ` (${initialData.userName})`}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* 操作按钮 */}
         <div className="form-actions">
+          <button type="button" className="btn-cancel" onClick={handleCancel}>
+            取消
+          </button>
           <button type="submit" className="btn-submit" disabled={loading}>
             {loading ? (
               <>
@@ -249,9 +257,6 @@ export default function LibraryForm({
               </>
             )}
           </button>
-          <button type="button" className="btn-cancel" onClick={handleCancel}>
-            取消
-          </button>
         </div>
       </form>
 
@@ -262,7 +267,7 @@ export default function LibraryForm({
         description="您有未保存的内容，确定要取消吗？"
         cancelText="继续编辑"
         confirmText="确认取消"
-        variant="default"
+        variant="danger"
         onCancel={() => setShowCancelModal(false)}
         onConfirm={confirmCancel}
       />

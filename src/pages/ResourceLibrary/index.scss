@@ -1,0 +1,343 @@
+// 资源库管理页面样式
+.resource-library-page {
+  width: 100%;
+  margin: 0 auto;
+
+  // tab-container 和 tab-button 样式已移至 unified.scss
+
+  // 资源库类型选择器
+  .resource-type-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .resource-type-card {
+    background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    border-radius: 16px;
+    padding: 24px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
+
+    &:hover {
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.03);
+      }
+      border-color: rgba(96, 93, 255, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  .resource-type-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 8px;
+
+    &.video-type {
+      background: rgba(96, 93, 255, 0.15);
+      color: #605DFF;
+    }
+
+    &.doc-type {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+  }
+
+  .resource-type-content {
+    flex: 1;
+  }
+
+  .resource-type-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: oklch(var(--bc));
+    margin: 0 0 8px 0;
+  }
+
+  .resource-type-desc {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
+    margin: 0;
+  }
+
+  .resource-type-stats {
+    display: flex;
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .stat-label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+
+      &.video-color {
+        color: #605DFF;
+      }
+
+      &.doc-color {
+        color: #f59e0b;
+      }
+    }
+  }
+
+  // 最近更新
+  .recent-updates {
+    background: rgba(255, 255, 255, 0.03);
+    // 亮色模式
+    [data-theme="light"] & {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    border-radius: 16px;
+    padding: 24px;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid #e5e5e5;
+    }
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-direction: row;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: oklch(var(--bc));
+    margin: 0;
+  }
+
+  // 表格样式
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead {
+      background: rgba(255, 255, 255, 0.03);
+      // 亮色模式
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      th {
+        padding: 16px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.7);
+        // 亮色模式
+        [data-theme="light"] & {
+          color: rgba(0, 0, 0, 0.7);
+        }
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    td {
+      padding: 16px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.9);
+      }
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    tbody {
+      tr {
+        transition: background-color 0.2s ease;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.02);
+          // 亮色模式
+          [data-theme="light"] & {
+            background: rgba(0, 0, 0, 0.01);
+          }
+        }
+
+        &:last-child {
+          td {
+            border-bottom: none;
+          }
+        }
+      }
+    }
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+
+    &.badge-video {
+      background: rgba(96, 93, 255, 0.15);
+      color: #605DFF;
+    }
+
+    &.badge-doc {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+
+    &.status-enabled {
+      background: rgba(34, 197, 94, 0.15);
+      color: #22c55e;
+    }
+
+    &.status-disabled {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+  }
+
+  // 加载和空状态
+  .loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    gap: 16px;
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #605DFF;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.6);
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+      font-size: 14px;
+      margin: 0;
+    }
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    gap: 16px;
+
+    i {
+      font-size: 48px;
+      color: rgba(255, 255, 255, 0.3);
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.6);
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+      font-size: 14px;
+      margin: 0;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .resource-type-selector {
+      grid-template-columns: 1fr;
+    }
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .data-table {
+      font-size: 12px;
+
+      th,
+      td {
+        padding: 12px 8px;
+      }
+    }
+  }
+}

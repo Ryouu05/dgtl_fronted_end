@@ -40,7 +40,7 @@ export default function VideoLibraryManage() {
           setLibrary(found);
         } else {
           alert('未找到该资源库');
-          navigate('/video-library');
+          navigate('/resource-library/video');
         }
       }
     } catch (error) {

@@ -43,13 +43,13 @@ export default function DocLibraryEdit() {
           setLibraryData(library);
         } else {
           alert('未找到该资源库');
-          navigate('/doc-library');
+          navigate('/resource-library/doc');
         }
       }
     } catch (error) {
       console.error('加载资源库详情失败:', error);
       alert('加载失败，请重试');
-      navigate('/doc-library');
+      navigate('/resource-library/doc');
     } finally {
       setLoading(false);
     }

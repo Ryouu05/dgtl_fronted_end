@@ -39,6 +39,7 @@ import UserAdd from '@/pages/User/Add';
 import UserEdit from '@/pages/User/Edit';
 import Profile from '@/pages/Profile';
 import MessageCenter from '@/pages/Message';
+import ResourceLibraryList from '@/pages/ResourceLibrary';
 import VideoLibraryList from '@/pages/VideoLibrary';
 import VideoLibraryEdit from '@/pages/VideoLibrary/Edit';
 import VideoLibraryManage from '@/pages/VideoLibrary/Manage';
@@ -335,9 +336,18 @@ const router = createHashRouter([
           </MainLayout>
         )
       },
-      // ==================== 视频资源库 ====================
+      // ==================== 资源库管理 ====================
       {
-        path: 'video-library',
+        path: 'resource-library',
+        element: (
+          <MainLayout>
+            <ResourceLibraryList />
+          </MainLayout>
+        )
+      },
+      // 视频资源库
+      {
+        path: 'resource-library/video',
         element: (
           <MainLayout>
             <VideoLibraryList />
@@ -345,7 +355,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'video-library/add',
+        path: 'resource-library/video/add',
         element: (
           <MainLayout>
             <VideoLibraryEdit />
@@ -353,7 +363,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'video-library/edit/:id',
+        path: 'resource-library/video/edit/:id',
         element: (
           <MainLayout>
             <VideoLibraryEdit />
@@ -361,16 +371,16 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'video-library/manage/:id',
+        path: 'resource-library/video/manage/:id',
         element: (
           <MainLayout>
             <VideoLibraryManage />
           </MainLayout>
         )
       },
-      // ==================== 文档资源库 ====================
+      // 文档资源库
       {
-        path: 'doc-library',
+        path: 'resource-library/doc',
         element: (
           <MainLayout>
             <DocLibraryList />
@@ -378,7 +388,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'doc-library/add',
+        path: 'resource-library/doc/add',
         element: (
           <MainLayout>
             <DocLibraryEdit />
@@ -386,7 +396,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'doc-library/edit/:id',
+        path: 'resource-library/doc/edit/:id',
         element: (
           <MainLayout>
             <DocLibraryEdit />
@@ -394,7 +404,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'doc-library/manage/:id',
+        path: 'resource-library/doc/manage/:id',
         element: (
           <MainLayout>
             <DocLibraryManage />
@@ -403,7 +413,7 @@ const router = createHashRouter([
       },
       // ==================== 用户端路由（可选） ====================
       {
-        path: 'user/video-library',
+        path: 'user/resource-library/video',
         element: (
           <MainLayout>
             <VideoLibraryList />
@@ -411,7 +421,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/video-library/add',
+        path: 'user/resource-library/video/add',
         element: (
           <MainLayout>
             <VideoLibraryEdit />
@@ -419,7 +429,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/video-library/edit/:id',
+        path: 'user/resource-library/video/edit/:id',
         element: (
           <MainLayout>
             <VideoLibraryEdit />
@@ -427,7 +437,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/video-library/manage/:id',
+        path: 'user/resource-library/video/manage/:id',
         element: (
           <MainLayout>
             <VideoLibraryManage />
@@ -435,7 +445,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/doc-library',
+        path: 'user/resource-library/doc',
         element: (
           <MainLayout>
             <DocLibraryList />
@@ -443,7 +453,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/doc-library/add',
+        path: 'user/resource-library/doc/add',
         element: (
           <MainLayout>
             <DocLibraryEdit />
@@ -451,7 +461,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/doc-library/edit/:id',
+        path: 'user/resource-library/doc/edit/:id',
         element: (
           <MainLayout>
             <DocLibraryEdit />
@@ -459,7 +469,7 @@ const router = createHashRouter([
         )
       },
       {
-        path: 'user/doc-library/manage/:id',
+        path: 'user/resource-library/doc/manage/:id',
         element: (
           <MainLayout>
             <DocLibraryManage />

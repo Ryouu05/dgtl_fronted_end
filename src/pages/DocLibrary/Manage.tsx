@@ -40,7 +40,7 @@ export default function DocLibraryManage() {
           setLibrary(found);
         } else {
           alert('未找到该资源库');
-          navigate('/doc-library');
+          navigate('/resource-library/doc');
         }
       }
     } catch (error) {

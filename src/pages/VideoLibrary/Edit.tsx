@@ -43,13 +43,13 @@ export default function VideoLibraryEdit() {
           setLibraryData(library);
         } else {
           alert('未找到该资源库');
-          navigate('/video-library');
+          navigate('/resource-library/video');
         }
       }
     } catch (error) {
       console.error('加载资源库详情失败:', error);
       alert('加载失败，请重试');
-      navigate('/video-library');
+      navigate('/resource-library/video');
     } finally {
       setLoading(false);
     }

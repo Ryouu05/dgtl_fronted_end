@@ -349,7 +349,7 @@ export default function FileManager({
       {/* 页面头部 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to={`/${libraryType}-library`} className="back-btn">
+          <Link to={libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc'} className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <div className="header-title-group">
@@ -538,7 +538,7 @@ export default function FileManager({
         }
         cancelText="取消"
         confirmText="确定"
-        variant="default"
+        variant="danger"
         onCancel={() => {
           setShowRenameModal(false);
           setCurrentFile(null);
