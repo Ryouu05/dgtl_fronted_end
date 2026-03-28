@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import EmptyState from '@/components/EmptyState';
 import { GetDigitalHumanList, RemoveDigitalHuman } from '@/api/digitalHuman';
 import './Avatar.scss';
 
@@ -256,7 +257,15 @@ export default function AvatarList() {
 
       {/* 数字人卡片网格 */}
       <div className="card-grid">
-        {getFilteredAvatars().map(renderAvatarCard)}
+        {getFilteredAvatars().length > 0 ? (
+          getFilteredAvatars().map(renderAvatarCard)
+        ) : (
+          <EmptyState
+            icon="robot"
+            text="暂无数字人数据"
+            hint='点击右上角"新增数字人"按钮创建第一个数字人'
+          />
+        )}
       </div>
 
       {/* Toast提示 */}

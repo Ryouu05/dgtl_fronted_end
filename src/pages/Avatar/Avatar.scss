@@ -8,6 +8,14 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 20px;
+
+    // 当只有一个子元素时（空状态），居中显示
+    &:has(> :only-child) {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 400px;
+    }
   }
 
   // ==================== 卡片样式 ====================

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import EmptyState from '@/components/EmptyState';
 import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
 import './Figure.scss';
 
@@ -343,13 +344,11 @@ export default function FigureList() {
             ))}
           </div>
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">
-              <i className="fas fa-user-circle"></i>
-            </div>
-            <p className="empty-text">暂无形象数据</p>
-            <p className="empty-hint">点击右上角"新增形象"按钮创建第一个形象</p>
-          </div>
+          <EmptyState
+            icon="user-circle"
+            text="暂无形象数据"
+            hint='点击右上角"新增形象"按钮创建第一个形象'
+          />
         )}
 
 

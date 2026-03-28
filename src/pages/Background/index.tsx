@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import EmptyState from '@/components/EmptyState';
 import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
 import './Background.scss';
 
@@ -286,13 +287,11 @@ export default function BackgroundList() {
             })
             .map(renderBgCard)
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">
-              <i className="fas fa-image"></i>
-            </div>
-            <p className="empty-text">暂无背景数据</p>
-            <p className="empty-hint">点击右上角"新增背景"按钮创建第一个背景</p>
-          </div>
+          <EmptyState
+            icon="image"
+            text="暂无背景数据"
+            hint='点击右上角"新增背景"按钮创建第一个背景'
+          />
         )}
       </div>
 
