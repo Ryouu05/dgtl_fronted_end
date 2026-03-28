@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import BaseImage from '@/components/BaseImage';
 import type {
   VideoFile,
   DocFile,
@@ -72,17 +73,14 @@ export default function FileCard({
     >
       {/* 预览图 */}
       <div className="file-preview">
-        {file.thumbnailUrl || (isVideo && videoFile?.thumbnailUrl) ? (
-          <img
-            src={file.thumbnailUrl || videoFile?.thumbnailUrl}
-            alt={file.name}
-            className="preview-image"
-          />
-        ) : (
-          <div className="preview-placeholder">
-            <i className={`fas fa-${isVideo ? 'video' : 'file-pdf'}`}></i>
-          </div>
-        )}
+        <BaseImage
+          src={file.thumbnailUrl || videoFile?.thumbnailUrl}
+          alt={file.name}
+          className="preview-image"
+          containerClassName="preview-image-container"
+          placeholderIcon={`fas fa-${isVideo ? 'video' : 'file-pdf'}`}
+          showLoading={false}
+        />
 
         {/* 状态标识 */}
         {file.status === LibraryStatus.DISABLED && (
