@@ -124,6 +124,57 @@
     padding-top: 8px;
   }
 
+  // 资源库类型选择器
+  .rl-type-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+
+    .type-option {
+      padding: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      [data-theme="light"] & {
+        border-color: rgba(0, 0, 0, 0.08);
+      }
+      background: rgba(255, 255, 255, 0.03);
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+      }
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.7);
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.7);
+      }
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+
+      i {
+        font-size: 24px;
+      }
+
+      span {
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      &:hover {
+        border-color: rgba(96, 93, 255, 0.5);
+        background: rgba(96, 93, 255, 0.05);
+      }
+
+      &.active {
+        border-color: #605DFF;
+        background: rgba(96, 93, 255, 0.1);
+        color: #605DFF;
+      }
+    }
+  }
+
   // 响应式
   @media (max-width: 768px) {
     .library-form {
@@ -135,6 +186,10 @@
           gap: 16px;
         }
       }
+    }
+
+    .rl-type-wrapper {
+      grid-template-columns: 1fr;
     }
   }
 }

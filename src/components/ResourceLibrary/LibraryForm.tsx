@@ -18,12 +18,18 @@ interface LibraryFormProps {
   libraryType: LibraryType;
   initialData?: BaseLibrary;
   isAdmin: boolean;
+  returnPath?: string;
+  showTypeSelector?: boolean;
+  onTypeChange?: (type: 'video' | 'doc') => void;
 }
 
 export default function LibraryForm({
   libraryType,
   initialData,
-  isAdmin
+  isAdmin,
+  returnPath,
+  showTypeSelector = false,
+  onTypeChange
 }: LibraryFormProps) {
   const navigate = useNavigate();
   const isEditMode = !!initialData;
@@ -99,7 +105,8 @@ export default function LibraryForm({
       }
 
       // 返回列表页
-      const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+      const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+      const listPath = returnPath || defaultPath;
       navigate(`${listPath}?t=${Date.now()}`);
     } catch (error: any) {
       console.error('保存失败:', error);
@@ -110,7 +117,8 @@ export default function LibraryForm({
   };
 
   const handleCancel = () => {
-    const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+    const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+    const listPath = returnPath || defaultPath;
     if (formData.name || formData.description) {
       setShowCancelModal(true);
     } else {
@@ -119,11 +127,13 @@ export default function LibraryForm({
   };
 
   const confirmCancel = () => {
-    const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+    const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+    const listPath = returnPath || defaultPath;
     navigate(listPath);
   };
 
-  const listPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+  const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
+  const listPath = returnPath || defaultPath;
 
   return (
     <div className="library-form-page">
@@ -141,6 +151,31 @@ export default function LibraryForm({
 
       {/* 表单内容 */}
       <form onSubmit={handleSubmit} className="library-form">
+        {/* 资源库类型选择（仅从总览页新增时显示） */}
+        {showTypeSelector && !isEditMode && (
+          <div className="form-section">
+            <div className="section-title">资源库类型</div>
+            <div className="rl-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${libraryType === LibraryType.VIDEO ? 'active' : ''}`}
+                onClick={() => onTypeChange?.('video')}
+              >
+                <i className="fas fa-video"></i>
+                <span>视频资源库</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${libraryType === LibraryType.DOC ? 'active' : ''}`}
+                onClick={() => onTypeChange?.('doc')}
+              >
+                <i className="fas fa-file-pdf"></i>
+                <span>文档资源库</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 资源所有者（仅管理员新增时可见） */}
         {isAdmin && !isEditMode && (
           <div className="form-section">

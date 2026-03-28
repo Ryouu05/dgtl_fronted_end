@@ -41,6 +41,7 @@ import UserEdit from '@/pages/User/Edit';
 import Profile from '@/pages/Profile';
 import MessageCenter from '@/pages/Message';
 import ResourceLibraryList from '@/pages/ResourceLibrary';
+import ResourceLibraryAdd from '@/pages/ResourceLibrary/Add';
 import VideoLibraryList from '@/pages/VideoLibrary';
 import VideoLibraryEdit from '@/pages/VideoLibrary/Edit';
 import VideoLibraryManage from '@/pages/VideoLibrary/Manage';
@@ -343,6 +344,14 @@ const router = createHashRouter([
         element: (
           <MainLayout>
             <ResourceLibraryList />
+          </MainLayout>
+        )
+      },
+      {
+        path: 'resource-library/add',
+        element: (
+          <MainLayout>
+            <ResourceLibraryAdd />
           </MainLayout>
         )
       },

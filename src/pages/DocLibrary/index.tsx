@@ -54,7 +54,7 @@ export default function DocLibraryList() {
             <p className="page-subtitle">{pageSubtitle}</p>
           </div>
         </div>
-        <Link to={`/resource-library/doc/add?from=${fromParam}`} className="btn-primary">
+        <Link to={`/resource-library/add?type=doc&from=doc`} className="btn-primary">
           <i className="fas fa-plus"></i> 新增资源库
         </Link>
       </div>

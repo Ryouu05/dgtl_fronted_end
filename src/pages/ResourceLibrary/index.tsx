@@ -95,6 +95,9 @@ export default function ResourceLibraryList() {
           <h1 className="page-title">资源库管理</h1>
           <p className="page-subtitle">管理视频资源和文档资源</p>
         </div>
+        <Link to="/resource-library/add" className="btn-primary">
+          <i className="fas fa-plus"></i> 新增资源库
+        </Link>
       </div>
 
       {/* 标签页切换 */}
