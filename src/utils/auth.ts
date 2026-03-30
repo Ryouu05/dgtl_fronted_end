@@ -11,23 +11,16 @@ export type UserRole = 'admin' | 'user';
  * - 其他值: 普通用户
  */
 export function getUserRole(): UserRole {
-  // 从 localStorage 读取 userRole（注意：是 userRole 不是 user_role）
-  const storedRole = localStorage.getItem('userRole');
-
-  // '0' 表示管理员
-  if (storedRole === '0') {
-    return 'admin';
-  }
-
-  // 其他值表示普通用户
-  return 'user';
+  // 统一以 isAdmin() 的判断为准
+  return isAdmin() ? 'admin' : 'user';
 }
 
 /**
  * 判断当前用户是否是管理员
  */
 export function isAdmin(): boolean {
-  return localStorage.getItem('userRole') === '0';
+  const role = localStorage.getItem('userRole');
+  return role === '0';
 }
 
 /**
@@ -46,4 +39,25 @@ export function setUserRole(role: UserRole): void {
 export function clearUserRole(): void {
   localStorage.removeItem('userRole');
   window.location.reload();
+}
+
+/**
+ * 检查用户是否已登录
+ */
+export function isLoggedIn(): boolean {
+  return localStorage.getItem('isLoggedIn') === 'true' &&
+         !!localStorage.getItem('token');
+}
+
+/**
+ * 登出操作（清除登录状态）
+ */
+export function logout(): void {
+  localStorage.removeItem('token');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('username');
+  localStorage.removeItem('userRole');
+  localStorage.removeItem('userId');
+  window.location.href = '/#/login';
 }
