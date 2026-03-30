@@ -33,7 +33,7 @@ export const useMessages = () => {
         priority: 'high',
         createTime: '2025-03-26T10:30:00',
         readTime: null,
-        route: '/avatar/voices',
+        route: '/voice',
         routeParams: {},
       },
       {
@@ -46,7 +46,7 @@ export const useMessages = () => {
         priority: 'medium',
         createTime: '2025-03-26T09:15:00',
         readTime: null,
-        route: '/avatar/images',
+        route: '/avatar',
         routeParams: {},
       },
       {
@@ -227,7 +227,7 @@ export const useMessages = () => {
     // 2. 如果有路由，跳转到对应页面
     if (message.route) {
       // 验证路由是否有效
-      const validRoutes = ['/avatar/voices', '/avatar/images', '/avatar/backgrounds', '/avatar/knowledge'];
+      const validRoutes = ['/voice', '/avatar', '/background', '/knowledge', '/figure'];
       if (validRoutes.includes(message.route)) {
         navigate(message.route, { state: message.routeParams });
       } else {

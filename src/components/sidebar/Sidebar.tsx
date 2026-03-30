@@ -28,8 +28,8 @@ export default function Sidebar() {
     {
       title: '资源管理',
       items: [
-        { path: '/avatar', icon: 'fa-robot', label: '数字人管理' },
-        { path: '/figure', icon: 'fa-image', label: '形象管理' },
+        { path: '/figure', icon: 'fa-robot', label: '数字人管理' },
+        { path: '/avatar', icon: 'fa-image', label: '形象管理' },
         { path: '/voice', icon: 'fa-microphone', label: '声音管理' },
         { path: '/background', icon: 'fa-photo-video', label: '背景管理' },
         { path: '/knowledge', icon: 'fa-book', label: '知识库管理' },

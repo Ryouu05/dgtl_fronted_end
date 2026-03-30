@@ -33,7 +33,7 @@ const USER_TEMPLATES: Array<Omit<MessageItem, 'id' | 'timestamp' | 'status' | 't
     title: '禁用资源提示',
     content: '您创建的数字人"测试形象"已被管理员禁用',
     type: 'system',
-    targetPath: '/avatar',
+    targetPath: '/figure',
   },
   {
     title: '额度返还',

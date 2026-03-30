@@ -129,7 +129,7 @@ export default function FigureEdit() {
       if (response && response.code === 200) {
         show('形象更新成功！', { type: 'success' });
         setTimeout(() => {
-          navigate('/figure');
+          navigate('/avatar');
         }, 1500);
       } else {
         show(response?.message || '更新失败', { type: 'error' });
@@ -256,7 +256,7 @@ export default function FigureEdit() {
     <div className="figure-edit-page">
       {/* 页面标题 */}
       <div className="figure-edit-header">
-        <Link to="/figure" className="back-button">
+        <Link to="/avatar" className="back-button">
           <i className="fas fa-arrow-left"></i>
         </Link>
         <h1 className="figure-edit-title">编辑形象</h1>
@@ -451,7 +451,7 @@ export default function FigureEdit() {
                   </>
                 )}
               </button>
-              <Link to="/figure" className="btn-cancel">
+              <Link to="/avatar" className="btn-cancel">
                 取消
               </Link>
             </div>

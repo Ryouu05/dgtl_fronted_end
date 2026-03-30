@@ -269,7 +269,7 @@ export default function FigureAdd() {
         }
 
         setTimeout(() => {
-          navigate('/figure?t=' + Date.now());
+          navigate('/avatar?t=' + Date.now());
         }, 1500);
       } else {
         showToast(response?.message || '创建失败', 'error');
@@ -310,7 +310,7 @@ export default function FigureAdd() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to="/figure" className="back-btn">
+          <Link to="/avatar" className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <h1 className="page-title">新增形象</h1>
@@ -621,7 +621,7 @@ export default function FigureAdd() {
           <button
             type="button"
             className="btn-cancel"
-            onClick={() => navigate('/figure')}
+            onClick={() => navigate('/avatar')}
           >
             取消
           </button>

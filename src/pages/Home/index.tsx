@@ -267,8 +267,8 @@ const HomePage: React.FC = () => {
           <h3 className="quick-actions-title">快捷入口</h3>
         </div>
         <div className="quick-actions">
-          <QuickActionButton icon="🤖" label="创建数字人" to="/avatar/add" />
-          <QuickActionButton icon="🎨" label="创建形象" to="/figure/add" />
+          <QuickActionButton icon="🤖" label="创建数字人" to="/figure/add" />
+          <QuickActionButton icon="🎨" label="创建形象" to="/avatar/add" />
           <QuickActionButton icon="🎬" label="创建背景" to="/background/add" />
           <QuickActionButton icon="🎙️" label="声音克隆" to="/voice/add" />
           <QuickActionButton icon="📚" label="知识库" to="/knowledge/add" />

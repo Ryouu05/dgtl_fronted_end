@@ -10,12 +10,12 @@ import { isAdmin } from '@/utils/auth';
 import AuthGuard from '@/components/AuthGuard';
 import Dashboard from '@/pages/Dashboard';
 import Home from '@/pages/Home';
-import AvatarList from '@/pages/Avatar';
-import AvatarAdd from '@/pages/Avatar/Add';
-import AvatarEdit from '@/pages/Avatar/Edit';
-import FigureList from '@/pages/Figure';
-import FigureAdd from '@/pages/Figure/Add';
-import FigureEdit from '@/pages/Figure/Edit';
+import DigitalHumanList from '@/pages/DigitalHuman';
+import DigitalHumanAdd from '@/pages/DigitalHuman/Add';
+import DigitalHumanEdit from '@/pages/DigitalHuman/Edit';
+import ImagePersonaList from '@/pages/ImagePersona';
+import ImagePersonaAdd from '@/pages/ImagePersona/Add';
+import ImagePersonaEdit from '@/pages/ImagePersona/Edit';
 import VoiceList from '@/pages/Voice';
 import VoiceAdd from '@/pages/Voice/Add';
 import VoiceEdit from '@/pages/Voice/Edit';
@@ -100,7 +100,7 @@ const router = createHashRouter([
             path: 'avatar',
             element: (
               <MainLayout>
-                <AvatarList />
+                <ImagePersonaList />
               </MainLayout>
             )
           },
@@ -108,7 +108,7 @@ const router = createHashRouter([
             path: 'avatar/add',
             element: (
               <MainLayout>
-                <AvatarAdd />
+                <ImagePersonaAdd />
               </MainLayout>
             )
           },
@@ -116,7 +116,7 @@ const router = createHashRouter([
             path: 'avatar/edit/:id',
             element: (
               <MainLayout>
-                <AvatarEdit />
+                <ImagePersonaEdit />
               </MainLayout>
             )
           },
@@ -124,7 +124,7 @@ const router = createHashRouter([
             path: 'figure',
             element: (
               <MainLayout>
-                <FigureList />
+                <DigitalHumanList />
               </MainLayout>
             )
           },
@@ -132,7 +132,7 @@ const router = createHashRouter([
             path: 'figure/add',
             element: (
               <MainLayout>
-                <FigureAdd />
+                <DigitalHumanAdd />
               </MainLayout>
             )
           },
@@ -140,7 +140,7 @@ const router = createHashRouter([
             path: 'figure/edit/:id',
             element: (
               <MainLayout>
-                <FigureEdit />
+                <DigitalHumanEdit />
               </MainLayout>
             )
           },

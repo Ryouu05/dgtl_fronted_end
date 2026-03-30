@@ -24,8 +24,8 @@ export default function UserAdd() {
     role: '1' // 1=普通用户, 0=管理员（后端实际定义）
   });
   const [permissions, setPermissions] = useState<Permission[]>([
-    { id: 'avatar', label: '数字人管理', checked: true },
-    { id: 'figure', label: '形象管理', checked: true },
+    { id: 'avatar', label: '形象管理', checked: true },
+    { id: 'figure', label: '数字人管理', checked: true },
     { id: 'background', label: '背景管理', checked: true },
     { id: 'voice', label: '声音管理', checked: true },
     { id: 'knowledge', label: '知识库管理', checked: true },

@@ -226,7 +226,7 @@ export default function AvatarAdd() {
       if (res?.code === 200) {
         show('创建成功', { type: 'success' });
         setTimeout(() => {
-          navigate('/avatar?t=' + Date.now());
+          navigate('/figure?t=' + Date.now());
         }, 1500);
       } else {
         show(res?.message || '创建失败', { type: 'error' });
@@ -288,7 +288,7 @@ export default function AvatarAdd() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to="/avatar" className="back-btn">
+          <Link to="/figure" className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <h1 className="page-title">新增数字人</h1>
@@ -685,7 +685,7 @@ export default function AvatarAdd() {
           <button
             type="button"
             className="btn btn-cancel"
-            onClick={() => navigate('/avatar')}
+            onClick={() => navigate('/figure')}
           >
             取消
           </button>

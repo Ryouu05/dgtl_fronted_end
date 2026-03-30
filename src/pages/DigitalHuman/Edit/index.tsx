@@ -8,7 +8,7 @@ import { GetVoiceList } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
 import '../Add/Add.scss';
-import { copyToClipboard } from '../../../utils/clipboard';
+import { copyToClipboard } from '@/utils/clipboard';
 
 interface FormData {
   id: string;
@@ -37,7 +37,7 @@ export default function AvatarEdit() {
   const { show } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
-  const clientLink = `https://example.com/client/avatar/${id || '1'}`;
+  const clientLink = `https://example.com/client/figure/${id || '1'}`;
   const [loading, setLoading] = useState(true);
   const [figures, setFigures] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
@@ -193,7 +193,7 @@ export default function AvatarEdit() {
       if (res?.code === 200) {
         show('保存成功', { type: 'success' });
         setTimeout(() => {
-          navigate('/avatar');
+          navigate('/figure');
         }, 1000);
       } else {
         show(res?.message || '保存失败', { type: 'error' });
@@ -265,7 +265,7 @@ export default function AvatarEdit() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to="/avatar" className="back-btn">
+          <Link to="/figure" className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <h1 className="page-title">编辑数字人</h1>

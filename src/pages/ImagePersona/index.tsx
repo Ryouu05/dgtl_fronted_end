@@ -191,7 +191,7 @@ export default function FigureList() {
           <p className="page-subtitle">{pageSubtitle}</p>
         </div>
         <div className="header-actions">
-          <Link to="/figure/add" className="btn-primary">
+          <Link to="/avatar/add" className="btn-primary">
             <i className="fas fa-plus"></i> 新增形象
           </Link>
         </div>
@@ -300,7 +300,7 @@ export default function FigureList() {
                         <i className={`fas fa-${figure.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
                       </button>
                     )}
-                    <Link to={`/figure/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
+                    <Link to={`/avatar/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
                       <i className="fas fa-edit"></i>
                     </Link>
                     {(isAdmin() || !figure.isSystem) && (

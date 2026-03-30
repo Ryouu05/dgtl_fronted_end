@@ -163,7 +163,7 @@ export default function AvatarList() {
               <i className={`fas fa-${avatar.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
             </button>
           )}
-          <Link to={`/avatar/edit/${avatar.id}`} className="action-btn" title="编辑">
+          <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
             <i className="fas fa-edit"></i>
           </Link>
           {(userRole === 'admin' || !avatar.isSystem) && (
@@ -188,7 +188,7 @@ export default function AvatarList() {
           <h1 className="page-title">{pageTitle}</h1>
           <p className="page-subtitle">{pageSubtitle}</p>
         </div>
-        <Link to="/avatar/add" className="btn-primary">
+        <Link to="/figure/add" className="btn-primary">
           <i className="fas fa-plus"></i> 新增数字人
         </Link>
       </div>

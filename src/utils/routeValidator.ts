@@ -4,26 +4,29 @@
  * 有效的路由前缀列表
  */
 const VALID_ROUTE_PREFIXES = [
-  '/',
   '/avatar',
+  '/figure',
   '/voice',
   '/knowledge',
-  '/figure',
   '/background',
   '/home',
   '/message',
+  '/dashboard',
+  '/content',
+  '/user',
+  '/profile',
+  '/resource-library',
 ];
 
-/**
- * 验证路由是否有效
- * @param targetPath 目标路由路径
- * @returns 是否有效
- */
+function isRouteMatch(targetPath: string, prefix: string): boolean {
+  return targetPath === prefix || targetPath.startsWith(`${prefix}/`);
+}
 export function validateRoute(targetPath: string): boolean {
   if (!targetPath || typeof targetPath !== 'string') {
     return false;
   }
-  return VALID_ROUTE_PREFIXES.some(prefix => targetPath.startsWith(prefix));
+  const normalizedPath = targetPath.startsWith('/') ? targetPath : `/${targetPath}`;
+  return VALID_ROUTE_PREFIXES.some(prefix => isRouteMatch(normalizedPath, prefix));
 }
 
 /**
