@@ -362,6 +362,46 @@
             }
           }
 
+          .password-input-wrapper {
+            position: relative;
+
+            .form-input {
+              padding-right: 44px;
+            }
+
+            .password-toggle {
+              position: absolute;
+              right: 12px;
+              top: 50%;
+              transform: translateY(-50%);
+              border: none;
+              background: transparent;
+              color: rgba(255, 255, 255, 0.5);
+              cursor: pointer;
+              padding: 0;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              width: 20px;
+              height: 20px;
+              transition: color 0.2s ease;
+
+              [data-theme="light"] & {
+                color: rgba(0, 0, 0, 0.45);
+              }
+
+              &:hover {
+                color: #605DFF;
+              }
+
+              &:focus-visible {
+                outline: 2px solid rgba(96, 93, 255, 0.5);
+                outline-offset: 2px;
+                border-radius: 4px;
+              }
+            }
+          }
+
           .checkbox-label {
             display: flex;
             align-items: center;
