@@ -12,7 +12,7 @@
   flex-direction: column;
   padding: 24px;
   border-radius: 12px;
-  background: #243447;
+  background: var(--color-bg-secondary);
 
   // 暗色主题
   [data-theme="dark"] & {

@@ -145,16 +145,15 @@
   margin-bottom: 16px;
   padding: 20px;
   border-radius: 12px;
+  background: var(--color-bg-secondary);
 
   // 暗色主题
   [data-theme="dark"] & {
-    background: #243447;
     border: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   // 亮色主题
   [data-theme="light"] & {
-    background: #ffffff;
     border: 1px solid rgba(0, 0, 0, 0.08);
   }
 }
