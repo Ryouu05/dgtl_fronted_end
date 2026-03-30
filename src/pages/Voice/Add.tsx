@@ -500,6 +500,51 @@ export default function VoiceAdd() {
       </div>
 
       <form onSubmit={handleSubmit} className="voice-form">
+        {/* 资源所有者 */}
+        <div className="form-section">
+          <div className="section-title">资源所有者</div>
+          <div className="owner-type-wrapper">
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+              onClick={() => {
+                setOwnerType('system');
+                setSelectedUserId('');
+              }}
+            >
+              <i className="fas fa-globe"></i>
+              <span>公共资源</span>
+            </button>
+            <button
+              type="button"
+              className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+              onClick={() => setOwnerType('user')}
+            >
+              <i className="fas fa-user"></i>
+              <span>指定用户</span>
+            </button>
+          </div>
+
+          {ownerType === 'user' && (
+            <div className="form-group" style={{ marginTop: '16px' }}>
+              <label className="form-label">
+                用户 <span className="required">*</span>
+              </label>
+              <FormSelect
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="">请选择用户</option>
+                {userList.map(user => (
+                  <option key={user.id} value={user.id}>
+                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          )}
+        </div>
+
         {/* 获取方式 */}
         <div className="form-section">
           <div className="section-title">获取方式</div>
@@ -581,50 +626,6 @@ export default function VoiceAdd() {
             </FormSelect>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">资源所有者</label>
-            <div className="radio-group" style={{ display: 'flex', gap: '20px' }}>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="system"
-                  checked={ownerType === 'system'}
-                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                />
-                <span>公共资源</span>
-              </label>
-              <label className="radio-item">
-                <input
-                  type="radio"
-                  name="ownerType"
-                  value="user"
-                  checked={ownerType === 'user'}
-                  onChange={(e) => setOwnerType(e.target.value as 'system' | 'user')}
-                />
-                <span>指定用户</span>
-              </label>
-            </div>
-          </div>
-
-          {ownerType === 'user' && (
-            <div className="form-group">
-              <label className="form-label">
-                用户 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-              >
-                <option value="">请选择用户</option>
-                {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                  </option>
-                ))}
-              </FormSelect>
-            </div>
-          )}
         </div>
 
         {/* 上传音频区域 */}

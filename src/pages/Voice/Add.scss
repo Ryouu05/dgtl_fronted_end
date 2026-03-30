@@ -1,6 +1,5 @@
 // 声音添加页面样式
 .voice-add-page {
-  padding: 20px;
   min-height: 100vh;
 
   .add-header {
@@ -332,21 +331,11 @@
 
       .recognition-box {
         margin-top: 20px;
-        padding: 20px;
-        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        width: 100%;
         // 亮色模式
         [data-theme="light"] & {
           background: rgba(0, 0, 0, 0.02);
-        }
-        border-radius: 12px;
-        width: 100%;
-
-        [data-theme="dark"] & {
-          border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        [data-theme="light"] & {
-          border: 1px solid #e5e5e5;
         }
 
         .recognition-title {
@@ -741,13 +730,11 @@
 
   .recognition-box {
     margin-top: 20px;
-    padding: 20px;
-    background: rgba(255, 255, 255, 0.03);
     // 亮色模式
     [data-theme="light"] & {
       background: rgba(0, 0, 0, 0.02);
     }
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    //border: 1px solid rgba(255, 255, 255, 0.08);
     // 亮色模式
     [data-theme="light"] & {
       border: rgba(0, 0, 0, 0.04);
