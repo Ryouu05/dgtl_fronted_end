@@ -272,7 +272,7 @@ const HomePage: React.FC = () => {
           <QuickActionButton icon="🎬" label="创建背景" to="/background/add" />
           <QuickActionButton icon="🎙️" label="声音克隆" to="/voice/add" />
           <QuickActionButton icon="📚" label="知识库" to="/knowledge/add" />
-          <QuickActionButton icon="📤" label="上传资源" to="/resource/add" />
+          <QuickActionButton icon="📤" label="上传资源" to="/resource-library/add" />
         </div>
       </div>
 

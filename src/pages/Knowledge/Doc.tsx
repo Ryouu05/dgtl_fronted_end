@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { GetDocKnowledgeList, RemoveDocKnowledge } from '@/api/knowledge';
+import { GetDocKnowledgeList, RemoveDocKnowledge, ToggleDocKnowledgeStatus } from '@/api/knowledge';
 import './Doc.scss';
 
 interface DocKnowledge {
@@ -12,6 +12,20 @@ interface DocKnowledge {
   updateTime: string;
   userId?: string | null;
 }
+
+const formatDateTime = (raw: unknown): string => {
+  if (raw === null || raw === undefined || raw === '') {
+    return '-';
+  }
+  const num = Number(raw);
+  if (!Number.isNaN(num) && num > 0) {
+    return new Date(num).toLocaleString('zh-CN');
+  }
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return '-';
+};
 
 export default function DocKnowledge() {
   const [searchParams] = useSearchParams();
@@ -33,11 +47,17 @@ export default function DocKnowledge() {
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 
-  // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '文档知识库管理' : '我的文档知识库';
+  // 根据角色和当前标签页确定页面标题和副标题
+  const pageTitle = userRole === 'admin'
+    ? '文档知识库管理'
+    : currentTab === 'system'
+      ? '公共文档知识库'
+      : '我的文档知识库';
   const pageSubtitle = userRole === 'admin'
     ? '管理系统和用户创建的文档知识库'
-    : '管理我的文档知识库';
+    : currentTab === 'system'
+      ? '管理公共文档知识库'
+      : '管理我的文档知识库';
 
   // 加载文档知识库列表
   const fetchKnowledgeList = async () => {
@@ -58,15 +78,22 @@ export default function DocKnowledge() {
           // 处理嵌套的 BaseEntity 结构
           const id = item.Id || item.id || item.baseEntity?.id || '';
           const name = item.Name || item.name || item.baseEntity?.name || '';
-          const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+          const createTime =
+            item.CreateAt ||
+            item.createAt ||
+            item.CreateTime ||
+            item.createTime ||
+            item.baseEntity?.createAt ||
+            item.baseEntity?.createTime;
           const userId = item.UserId || item.userId || null;
+          const fileCount = item.FileCount ?? item.fileCount ?? 0;
 
           return {
             id: id,
             name: name,
-            docCount: item.FileCount || item.fileCount || 0,
+            docCount: Number(fileCount) || 0,
             status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
-            updateTime: createTime || '-',
+            updateTime: formatDateTime(createTime),
             userId: userId
           };
         });
@@ -136,6 +163,20 @@ export default function DocKnowledge() {
     } finally {
       setShowDeleteModal(false);
       setDeleteKbId(null);
+    }
+  };
+
+  const handleToggleStatus = async (kb: DocKnowledge) => {
+    try {
+      const targetStatus = kb.status === 'enabled' ? 2 : 1;
+      const res = await ToggleDocKnowledgeStatus({ id: kb.id, status: targetStatus }) as any;
+      if (res?.code === 200) {
+        await fetchKnowledgeList();
+      } else {
+        console.error('切换状态失败:', res?.message);
+      }
+    } catch (error) {
+      console.error('切换状态失败:', error);
     }
   };
 
@@ -252,9 +293,13 @@ export default function DocKnowledge() {
                 <i className="fas fa-folder-open"></i> 查看文档
               </Link>
               <div className="action-group">
-                <Link to={`/knowledge/edit/${kb.id}`} className="action-btn icon-btn">
-                  <i className="fas fa-edit"></i>
-                </Link>
+                <button
+                  onClick={() => handleToggleStatus(kb)}
+                  className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                  title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
+                >
+                  <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                </button>
                 <button
                   onClick={() => handleDelete(kb.id)}
                   className="action-btn icon-btn delete-btn"

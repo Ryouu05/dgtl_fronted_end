@@ -92,6 +92,7 @@ export default function KnowledgeAdd() {
       const payload: Record<string, unknown> = {
         name: formData.name,
         description: formData.description,
+        userId: '',
       };
 
       // 资源所有者信息

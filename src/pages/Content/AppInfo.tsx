@@ -17,7 +17,8 @@ export default function AppInfo() {
     clientLink: 'https://example.com/client',
     appIconUrl: '',
     demoVideoUrl: '',
-    wechatQrUrl: ''
+    wechatQrUrl: '',
+    updateTime: 0
   });
 
   const [appIcon, setAppIcon] = useState<File | null>(null);
@@ -45,12 +46,13 @@ export default function AppInfo() {
     setLoading(true);
     try {
       console.log('===== 开始加载应用信息 =====');
-      const listRes = await GetApplicationList({ page: 1, pageSize: 1 }) as any;
+      const listRes = await GetApplicationList({ pageNum: 1, pageSize: 1 }) as any;
       console.log('应用信息列表响应:', listRes);
 
       if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
         const record = listRes.result.records[0];
         console.log('应用信息记录:', record);
+        console.log('所有字段名:', Object.keys(record));
         console.log('解析字段:');
         console.log('- id:', record.id);
         console.log('- appName:', record.appName);
@@ -61,10 +63,12 @@ export default function AppInfo() {
         console.log('- appIconUrl:', record.appIconUrl);
         console.log('- demoVideoUrl:', record.demoVideoUrl);
         console.log('- wechatQrUrl:', record.wechatQrUrl);
+        console.log('- demoVideoUrl (大写):', record.DemoVideoUrl);
+        console.log('- wechatQrUrl (大写):', record.WechatQrUrl);
 
         const appIconUrl = record.appLogo || record.appIconUrl || '';
-        const demoVideoUrl = record.demoVideoUrl || '';
-        const wechatQrUrl = record.wechatQrUrl || '';
+        const demoVideoUrl = record.demoVideoUrl || record.DemoVideoUrl || '';
+        const wechatQrUrl = record.wechatQrUrl || record.WechatQrUrl || '';
 
         const appInfoData = {
           id: record.id || '',
@@ -73,7 +77,8 @@ export default function AppInfo() {
           clientLink: record.callbackUrl || record.clientLink || 'https://example.com/client',
           appIconUrl,
           demoVideoUrl,
-          wechatQrUrl
+          wechatQrUrl,
+          updateTime: record.updateTime || record.UpdateTime || record.createTime || record.CreateTime || 0
         };
 
         console.log('设置应用信息:', appInfoData);
@@ -236,6 +241,8 @@ export default function AppInfo() {
       };
 
       console.log('准备保存的应用信息:', payload);
+      console.log('appLogo字段值:', payload.appLogo);
+      console.log('appLogo类型:', typeof payload.appLogo);
 
       let response;
       if (appInfo.id) {
@@ -252,14 +259,13 @@ export default function AppInfo() {
         console.log('✓ 保存成功！');
         show('应用信息保存成功！', { type: 'success' });
 
-        // 清空待上传的文件对象（但不包括已上传的URL预览）
+        // 清空待上传的文件对象
         setAppIcon(null);
         setDemoVideo(null);
         setWechatQr(null);
 
-        // 保存成功后重新加载应用信息，确保显示的是最新数据
-        // 这会重新设置 appIconFiles 和 wechatQrFiles（包含URL）
-        console.log('重新加载应用信息...');
+        // 重新加载应用信息，确保显示的是最新保存的数据
+        console.log('重新加载应用信息以确认保存...');
         await loadAppInfo();
       } else {
         console.error('保存失败:', response.message);
@@ -346,6 +352,12 @@ export default function AppInfo() {
           <div className="header-title-group">
             <h1 className="page-title">应用信息</h1>
             <p className="page-subtitle">配置应用基础资料、展示素材与体验入口</p>
+            {appInfo.updateTime > 0 && (
+              <p className="page-meta">
+                <i className="fas fa-clock"></i>
+                最后更新：{new Date(appInfo.updateTime).toLocaleString('zh-CN')}
+              </p>
+            )}
           </div>
         </div>
       </div>

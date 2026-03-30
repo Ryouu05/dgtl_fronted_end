@@ -92,7 +92,8 @@ export default function LibraryForm({
         await UpdateLibrary({
           id: initialData.id,
           name: formData.name,
-          description: formData.description
+          description: formData.description,
+          type: libraryType
         });
       } else {
         // 新增模式
@@ -100,7 +101,8 @@ export default function LibraryForm({
           name: formData.name,
           description: formData.description,
           isSystem: ownerType === 'system',
-          userId: ownerType === 'user' ? selectedUserId : undefined
+          userId: ownerType === 'user' ? selectedUserId : undefined,
+          type: libraryType
         });
       }
 

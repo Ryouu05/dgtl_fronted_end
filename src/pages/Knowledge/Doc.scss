@@ -178,6 +178,16 @@
     gap: 8px;
   }
 
+  .toggle-btn {
+    &.toggle-enabled {
+      color: #22c55e;
+    }
+
+    &.toggle-disabled {
+      color: #9ca3af;
+    }
+  }
+
   @media (max-width: 768px) {
 
     .header-left {

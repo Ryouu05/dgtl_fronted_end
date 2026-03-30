@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { useToast } from '@/hooks/useToast';
+import * as XLSX from 'xlsx';
 import './Edit.scss';
 
 interface KnowledgeBase {
@@ -212,16 +213,62 @@ export default function KnowledgeEdit() {
       return;
     }
 
-    // 模拟导入：添加几条示例数据
-    const importedPairs: QaPair[] = [
-      { id: Date.now(), question: '（导入）你们提供售后服务吗？', answer: '是的，我们提供7x24小时售后服务。' },
-      { id: Date.now() + 1, question: '（导入）如何申请退款？', answer: '请联系客服并提供订单号，我们将在3个工作日内处理。' },
-      { id: Date.now() + 2, question: '（导入）支持哪些支付方式？', answer: '支持微信支付、支付宝、银行卡等主流支付方式。' },
-    ];
+    // 读取并解析Excel文件
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = event.target?.result;
+        if (!data) return;
 
-    setQaPairs(prev => [...prev, ...importedPairs]);
-    show(`成功导入 ${importedPairs.length} 条问答`, { type: 'success' });
-    e.target.value = '';
+        const workbook = XLSX.read(data, { type: 'binary' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+
+        // 将工作表转换为JSON数据
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
+
+        console.log('Excel原始数据:', jsonData);
+
+        // 跳过表头，从第二行开始读取数据
+        const importedPairs: QaPair[] = [];
+        for (let i = 1; i < jsonData.length; i++) {
+          const row = jsonData[i];
+          if (row && row.length >= 2) {
+            const question = String(row[0] || '').trim();
+            const answer = String(row[1] || '').trim();
+
+            if (question && answer) {
+              importedPairs.push({
+                id: Date.now() + i,
+                question: question,
+                answer: answer
+              });
+            }
+          }
+        }
+
+        console.log('解析的问答对:', importedPairs);
+
+        if (importedPairs.length === 0) {
+          show('未找到有效的问答数据，请检查Excel文件格式', { type: 'error' });
+          return;
+        }
+
+        setQaPairs(prev => [...prev, ...importedPairs]);
+        show(`成功导入 ${importedPairs.length} 条问答`, { type: 'success' });
+        e.target.value = '';
+      } catch (error) {
+        console.error('解析Excel文件失败:', error);
+        show('文件解析失败，请检查文件格式', { type: 'error' });
+      }
+    };
+
+    reader.onerror = () => {
+      show('文件读取失败', { type: 'error' });
+    };
+
+    // 以二进制方式读取文件
+    reader.readAsBinaryString(file);
   };
 
   // =====================

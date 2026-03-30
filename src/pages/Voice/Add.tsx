@@ -52,6 +52,7 @@ export default function VoiceAdd() {
   const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS试听音频URL
   const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS播放状态
   const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
+  const [micBlockedReason, setMicBlockedReason] = useState(''); // 麦克风不可用原因（非权限拒绝）
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
@@ -98,6 +99,12 @@ export default function VoiceAdd() {
   useEffect(() => {
     const checkMicPermission = async () => {
       try {
+        if (typeof window !== 'undefined' && !window.isSecureContext) {
+          setMicBlockedReason('当前页面不是安全上下文（HTTPS 或 localhost），浏览器会阻止麦克风权限申请。');
+          return;
+        }
+        setMicBlockedReason('');
+
         if (navigator.permissions && navigator.permissions.query) {
           const result = await navigator.permissions.query({ name: 'microphone' as PermissionName });
           setMicPermission(result.state);
@@ -329,13 +336,22 @@ export default function VoiceAdd() {
     if (!isRecording) {
       // 开始录制 - 在用户点击时申请权限
       try {
+        if (typeof window !== 'undefined' && !window.isSecureContext) {
+          const reason = '当前地址不是 HTTPS（或 localhost），浏览器不会弹出麦克风授权。请改用 HTTPS 域名访问。';
+          setMicBlockedReason(reason);
+          alert(reason);
+          return;
+        }
+
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setMicBlockedReason('当前浏览器不支持麦克风录制，请使用最新版 Chrome/Edge。');
           alert('您的浏览器不支持麦克风访问，请使用现代浏览器并确保使用 HTTPS 协议');
           return;
         }
 
         // 申请麦克风权限
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        setMicBlockedReason('');
         setAudioStream(stream);
         setMicPermission('granted');
 
@@ -380,11 +396,20 @@ export default function VoiceAdd() {
       } catch (err: any) {
         console.error('录制失败:', err);
         if (err.name === 'NotAllowedError') {
+          setMicBlockedReason('麦克风权限被拒绝，请在浏览器地址栏左侧站点权限中改为“允许”。');
           alert('麦克风权限被拒绝。请在浏览器地址栏中允许麦克风访问权限。');
           setMicPermission('denied');
         } else if (err.name === 'NotFoundError') {
+          setMicBlockedReason('未检测到麦克风设备，请检查系统音频输入设备。');
           alert('未找到麦克风设备，请检查设备连接');
+        } else if (err.name === 'NotReadableError') {
+          setMicBlockedReason('麦克风被其他应用占用或系统层面不可读，请关闭占用程序后重试。');
+          alert('麦克风当前不可用，可能被其他应用占用。');
+        } else if (err.name === 'SecurityError') {
+          setMicBlockedReason('浏览器安全策略阻止了录音，请检查是否为 HTTPS 页面。');
+          alert('浏览器安全策略阻止了录音，请检查页面访问协议。');
         } else {
+          setMicBlockedReason(err?.message || '未知错误导致麦克风不可用。');
           alert('无法启动录音: ' + err.message);
         }
       }
@@ -672,12 +697,12 @@ export default function VoiceAdd() {
             <div className="section-title">音频录制</div>
 
             {/* 麦克风不可用警告 */}
-            {micPermission === 'denied' && (
+            {(micPermission === 'denied' || !!micBlockedReason) && (
               <div className="mic-warning-box">
                 <i className="fas fa-exclamation-triangle"></i>
                 <div className="mic-warning-content">
                   <h4>麦克风不可用</h4>
-                  <p>录音功能需要麦克风权限。请确保：</p>
+                  <p>{micBlockedReason || '录音功能需要麦克风权限。请确保：'}</p>
                   <ul>
                     <li>页面使用 HTTPS 协议访问（本地 localhost 除外）</li>
                     <li>浏览器已允许麦克风权限</li>
@@ -712,15 +737,17 @@ export default function VoiceAdd() {
             <div className="record-section">
               <button
                 type="button"
-                className={`record-btn ${isRecording ? 'recording' : ''} ${micPermission === 'denied' ? 'disabled' : ''}`}
+                className={`record-btn ${isRecording ? 'recording' : ''} ${(micPermission === 'denied' || !!micBlockedReason) ? 'disabled' : ''}`}
                 onClick={toggleRecord}
-                disabled={micPermission === 'denied'}
+                disabled={micPermission === 'denied' || !!micBlockedReason}
               >
                 <i className={`fas fa-${isRecording ? 'stop' : 'microphone'}`}></i>
               </button>
               <div className="record-info">
                 <div className="record-status">
-                  {micPermission === 'denied'
+                  {micBlockedReason
+                    ? '当前环境无法启用录音'
+                    : micPermission === 'denied'
                     ? '麦克风权限被拒绝'
                     : isRecording
                     ? '正在录制...'

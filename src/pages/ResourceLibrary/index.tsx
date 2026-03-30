@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { GetLibraryList } from '@/api/resourceLibrary';
-import { LibraryType, LibrarySource, type BaseLibrary } from '@/types/resourceLibrary';
+import { GetLibraryList, ToggleLibraryStatus } from '@/api/resourceLibrary';
+import { LibraryType, LibrarySource, LibraryStatus, type BaseLibrary } from '@/types/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
 import './index.scss';
 
@@ -80,13 +80,39 @@ export default function ResourceLibraryList() {
   const docList = resourceList.filter(r => r.type === 'doc');
   const videoCount = videoList.length;
   const docCount = docList.length;
-  const videoFileTotal = videoList.reduce((sum, r) => sum + r.fileCount, 0);
-  const docFileTotal = docList.reduce((sum, r) => sum + r.fileCount, 0);
+  const videoFileTotal = videoList.reduce((sum, r) => sum + (r.fileCount || 0), 0);
+  const docFileTotal = docList.reduce((sum, r) => sum + (r.fileCount || 0), 0);
 
   // 最近更新（按时间倒序取前5条）
   const recentList = [...resourceList]
-    .sort((a, b) => b.updateTime - a.updateTime)
+    .sort((a, b) => (b.updateTime || 0) - (a.updateTime || 0))
     .slice(0, 5);
+
+  // 处理状态切换
+  const handleToggleStatus = async (library: BaseLibrary) => {
+    try {
+      const newStatus = library.status === LibraryStatus.ENABLED
+        ? LibraryStatus.DISABLED
+        : LibraryStatus.ENABLED;
+
+      const res = await ToggleLibraryStatus(
+        library.type === 'video'
+          ? '/VideoLibrary/toggleStatus'
+          : '/DocLibrary/toggleStatus',
+        { id: library.id, status: newStatus }
+      );
+
+      if (res.code === 200) {
+        // 刷新列表
+        window.location.reload();
+      } else {
+        alert('操作失败: ' + (res.message || '未知错误'));
+      }
+    } catch (error) {
+      console.error('切换状态失败:', error);
+      alert('操作失败，请重试');
+    }
+  };
 
   return (
     <div className="resource-library-page">
@@ -180,9 +206,10 @@ export default function ResourceLibraryList() {
                 <tr>
                   <th>名称</th>
                   <th>类型</th>
-                  <th>文件数量</th>
+                  <th>文档数量</th>
                   <th>状态</th>
                   <th>更新时间</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -194,13 +221,39 @@ export default function ResourceLibraryList() {
                         {item.type === 'video' ? '视频' : '文档'}
                       </span>
                     </td>
-                    <td>{item.fileCount} 个文件</td>
+                    <td>{item.fileCount || 0} 个文件</td>
                     <td>
                       <span className={`status-badge ${item.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
                         {item.status === 1 ? '启用' : '禁用'}
                       </span>
                     </td>
-                    <td>{new Date(item.updateTime).toLocaleString('zh-CN')}</td>
+                    <td>
+                      {item.updateTime
+                        ? new Date(item.updateTime).toLocaleString('zh-CN')
+                        : '-'}
+                    </td>
+                    <td>
+                      <div className="action-buttons">
+                        <Link
+                          to={
+                            item.type === 'video'
+                              ? `/resource-library/video/edit/${item.id}`
+                              : `/resource-library/doc/edit/${item.id}`
+                          }
+                          className="btn-edit"
+                        >
+                          <i className="fas fa-edit"></i> 编辑
+                        </Link>
+                        <button
+                          className={`btn-toggle ${item.status === 1 ? 'btn-disable' : 'btn-enable'}`}
+                          onClick={() => handleToggleStatus(item)}
+                          title={item.status === 1 ? '禁用' : '启用'}
+                        >
+                          <i className={`fas ${item.status === 1 ? 'fa-ban' : 'fa-check'}`}></i>
+                          {item.status === 1 ? '禁用' : '启用'}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
