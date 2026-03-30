@@ -1,15 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { GetUser, UpdateUser } from '@/api/user';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 export default function UserEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -22,13 +21,6 @@ export default function UserEdit() {
   useEffect(() => {
     loadUserInfo();
   }, [id]);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadUserInfo = async () => {
     if (!id) return;
@@ -53,15 +45,15 @@ export default function UserEdit() {
     e.preventDefault();
 
     if (!formData.name) {
-      showToastMessage('请输入姓名', 'error');
+      show('请输入姓名', { type: 'error' });
       return;
     }
     if (!formData.phone) {
-      showToastMessage('请输入手机号', 'error');
+      show('请输入手机号', { type: 'error' });
       return;
     }
     if (!/^1[3-9]\d{9}$/.test(formData.phone)) {
-      showToastMessage('请输入正确的手机号', 'error');
+      show('请输入正确的手机号', { type: 'error' });
       return;
     }
 
@@ -77,13 +69,13 @@ export default function UserEdit() {
       }) as any;
 
       if (response.code === 200) {
-        showToastMessage('用户更新成功！', 'success');
+        show('用户更新成功！', { type: 'success' });
         setTimeout(() => navigate('/user'), 1500);
       } else {
-        showToastMessage(response.message || '更新失败', 'error');
+        show(response.message || '更新失败', { type: 'error' });
       }
     } catch (error: any) {
-      showToastMessage(error.message || '更新失败，请稍后重试', 'error');
+      show(error.message || '更新失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -95,10 +87,6 @@ export default function UserEdit() {
 
   return (
     <div className="user-add-page">
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       <div className="page-header">
         <div className="header-left">
           <Link to="/user" className="back-link">

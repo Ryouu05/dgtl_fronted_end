@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import Toast from '@/components/Toast';
 import { SaveDigitalHuman } from '@/api/digitalHuman';
 import { GetUserList } from '@/api/user';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
+import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
@@ -32,9 +32,7 @@ interface FormData {
 
 export default function AvatarAdd() {
   const navigate = useNavigate();
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info' | 'warning'>('success');
+  const { show } = useToast();
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -128,22 +126,11 @@ export default function AvatarAdd() {
     enabled: true
   });
 
-  const showToastMessage = (
-    message: string,
-    type: 'success' | 'error' | 'info' | 'warning' = 'success'
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    // 注意：不再需要在这里设置 setTimeout
-    // Toast 组件内部通过 useEffect 管理定时器
-  };
-
   const validateField = (field: keyof FormData, value: any) => {
     switch (field) {
       case 'name':
         if (!value.trim()) {
-          showToastMessage('请输入数字人名称', 'error');
+          show('请输入数字人名称', { type: 'error' });
           return false;
         }
         break;
@@ -156,7 +143,7 @@ export default function AvatarAdd() {
             background: '背景',
             voice: '声音'
           };
-          showToastMessage(`请选择${fieldNames[field]}`, 'error');
+          show(`请选择${fieldNames[field]}`, { type: 'error' });
           return false;
         }
         break;
@@ -167,7 +154,7 @@ export default function AvatarAdd() {
   const validateAll = (): boolean => {
     // 验证名称
     if (!formData.name.trim()) {
-      showToastMessage('请输入数字人名称', 'error');
+      show('请输入数字人名称', { type: 'error' });
       const nameInput = document.getElementById('name-input');
       if (nameInput) {
         nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -178,7 +165,7 @@ export default function AvatarAdd() {
 
     // 验证形象、背景、声音
     if (!formData.figure || !formData.background || !formData.voice) {
-      showToastMessage('请完整选择形象、背景和声音', 'error');
+      show('请完整选择形象、背景和声音', { type: 'error' });
       const appearanceSection = document.getElementById('appearance-section');
       if (appearanceSection) {
         appearanceSection.scrollIntoView({ behavior: 'smooth' });
@@ -226,7 +213,7 @@ export default function AvatarAdd() {
         payload.userId = '';
       } else if (ownerType === 'user') {
         if (!selectedUserId) {
-          showToastMessage('请选择用户', 'error');
+          show('请选择用户', { type: 'error' });
           setLoading(false);
           return;
         }
@@ -236,16 +223,16 @@ export default function AvatarAdd() {
       console.log('提交数字人数据:', payload);
       const res = await SaveDigitalHuman(payload) as any;
       if (res?.code === 200) {
-        showToastMessage('创建成功', 'success');
+        show('创建成功', { type: 'success' });
         setTimeout(() => {
           navigate('/avatar?t=' + Date.now());
         }, 1500);
       } else {
-        showToastMessage(res?.message || '创建失败', 'error');
+        show(res?.message || '创建失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('创建失败:', error);
-      showToastMessage(error.message || '创建失败', 'error');
+      show(error.message || '创建失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -297,15 +284,6 @@ export default function AvatarAdd() {
 
   return (
     <div className="avatar-add-page">
-      {/* Toast 提示 */}
-      <Toast
-        message={toastMessage}
-        type={toastType}
-        show={showToast}
-        duration={3000}
-        onClose={() => setShowToast(false)}
-      />
-
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">

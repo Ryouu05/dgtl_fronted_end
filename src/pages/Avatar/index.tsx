@@ -4,9 +4,8 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import { GetDigitalHumanList, RemoveDigitalHuman } from '@/api/digitalHuman';
+import { useToast } from '@/hooks/useToast';
 import './Avatar.scss';
-
-type ToastType = 'success' | 'error' | 'info';
 
 interface Avatar {
   id: string;
@@ -20,15 +19,13 @@ interface Avatar {
 }
 
 export default function AvatarList() {
+  const { show } = useToast();
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [avatars, setAvatars] = useState<Avatar[]>([]);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<ToastType>('info');
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -38,13 +35,6 @@ export default function AvatarList() {
   const pageSubtitle = userRole === 'admin'
     ? '管理系统和用户创建的数字人角色'
     : '管理我的数字人角色';
-
-  const showToastMessage = (message: string, type: ToastType = 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   // 获取数字人列表
   const fetchAvatars = async () => {
@@ -105,14 +95,14 @@ export default function AvatarList() {
     try {
       const res = await RemoveDigitalHuman({ id: deleteAvatarId }) as { code: number; message: string };
       if (res?.code === 200) {
-        showToastMessage('删除成功', 'success');
+        show('删除成功', { type: 'success' });
         fetchAvatars();
       } else {
-        showToastMessage(res?.message || '删除失败', 'error');
+        show(res?.message || '删除失败', { type: 'error' });
       }
     } catch (error) {
       console.error('删除数字人失败:', error);
-      showToastMessage('删除失败，请重试', 'error');
+      show('删除失败，请重试', { type: 'error' });
     }
     setShowDeleteModal(false);
     setDeleteAvatarId(null);
@@ -267,12 +257,6 @@ export default function AvatarList() {
           />
         )}
       </div>
-
-      {/* Toast提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 删除确认弹窗 */}
       <Confirm
         open={showDeleteModal}

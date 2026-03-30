@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Register as ApiRegister } from "@/api/auth";
+import { useToast } from "@/hooks/useToast";
 import "./Register.scss";
 
 // 后端API响应格式
@@ -12,6 +13,7 @@ interface ApiResponse<T = any> {
 
 function Register() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [formData, setFormData] = useState({
     username: "",
     phone: "",
@@ -20,57 +22,42 @@ function Register() {
     agreeTerms: false,
   });
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastType, setToastType] = useState<"success" | "error" | "info">(
-    "info",
-  );
-
-  const showToastMessage = (
-    message: string,
-    type: "success" | "error" | "info",
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const sendSmsCode = () => {
     // 短信验证码功能暂未开放，注册直接用账号+密码+手机号
-    showToastMessage("短信验证码功能暂未开放", "info");
+    show("短信验证码功能暂未开放", { type: "info" });
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.username) {
-      showToastMessage("请输入用户名", "error");
+      show("请输入用户名", { type: "error" });
       return;
     }
     if (!formData.phone) {
-      showToastMessage("请输入手机号", "error");
+      show("请输入手机号", { type: "error" });
       return;
     }
     const phoneRegex = /^1[3-9]\d{9}$/;
     if (!phoneRegex.test(formData.phone)) {
-      showToastMessage("请输入正确的手机号", "error");
+      show("请输入正确的手机号", { type: "error" });
       return;
     }
     if (!formData.password) {
-      showToastMessage("请输入密码", "error");
+      show("请输入密码", { type: "error" });
       return;
     }
     if (formData.password.length < 6) {
-      showToastMessage("密码长度不能少于6位", "error");
+      show("密码长度不能少于6位", { type: "error" });
       return;
     }
     if (formData.password !== formData.confirmPassword) {
-      showToastMessage("两次输入的密码不一致", "error");
+      show("两次输入的密码不一致", { type: "error" });
       return;
     }
     if (!formData.agreeTerms) {
-      showToastMessage("请阅读并同意用户协议和隐私政策", "error");
+      show("请阅读并同意用户协议和隐私政策", { type: "error" });
       return;
     }
 
@@ -85,14 +72,14 @@ function Register() {
       
       // 后端返回格式: {code, message, result}
       if (res.code === 200) {
-        showToastMessage("注册成功！即将跳转到登录页面...", "success");
+        show("注册成功！即将跳转到登录页面...", { type: "success" });
         setTimeout(() => navigate("/login"), 1500);
       } else {
-        showToastMessage(res.message || "注册失败，请稍后重试", "error");
+        show(res.message || "注册失败，请稍后重试", { type: "error" });
       }
     } catch (err: unknown) {
       const e = err as { message?: string };
-      showToastMessage(e?.message || "网络错误，请检查连接", "error");
+      show(e?.message || "网络错误，请检查连接", { type: "error" });
     } finally {
       setLoading(false);
     }
@@ -100,11 +87,6 @@ function Register() {
 
   return (
     <div className="register-container">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 左侧视觉区 */}
       <div className="visual-section">
         <div className="visual-content">

@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetFigure, UpdateFigure, UploadFigureImage } from '@/api/figure';
+import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
 interface ActionVideo {
@@ -28,13 +29,11 @@ interface Figure {
 export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
   const [figureData, setFigureData] = useState<Figure | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [removeBackground, setRemoveBackground] = useState(false); // 是否去除背景
@@ -52,13 +51,6 @@ export default function FigureEdit() {
     { id: '2', name: '打招呼动作', fileName: 'hello.webm', fileSize: '6.2MB', status: 'completed', triggers: ['你好', '打个招呼', '哈喽'] },
     { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed', triggers: ['讲解', '介绍'] },
   ]);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadFigureData = useCallback(async () => {
     if (!id) return;
@@ -91,11 +83,11 @@ export default function FigureEdit() {
           status: data.status === 1,
         });
       } else {
-        showToastMessage('加载形象数据失败', 'error');
+        show('加载形象数据失败', { type: 'error' });
       }
     } catch (error) {
       console.error('加载形象数据失败:', error);
-      showToastMessage('加载形象数据失败', 'error');
+      show('加载形象数据失败', { type: 'error' });
     }
   }, [id]);
 
@@ -107,7 +99,7 @@ export default function FigureEdit() {
     e.preventDefault();
 
     if (!id) {
-      showToastMessage('缺少形象ID', 'error');
+      show('缺少形象ID', { type: 'error' });
       return;
     }
 
@@ -135,17 +127,17 @@ export default function FigureEdit() {
       console.log('更新响应:', response);
 
       if (response && response.code === 200) {
-        showToastMessage('形象更新成功！', 'success');
+        show('形象更新成功！', { type: 'success' });
         setTimeout(() => {
           navigate('/figure');
         }, 1500);
       } else {
-        showToastMessage(response?.message || '更新失败', 'error');
+        show(response?.message || '更新失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('更新形象失败:', error);
       console.error('错误详情:', error);
-      showToastMessage(error.message || '更新失败，请稍后重试', 'error');
+      show(error.message || '更新失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -164,12 +156,12 @@ export default function FigureEdit() {
     if (!file) return;
 
     if (!file.type.includes('webm')) {
-      showToastMessage('仅支持WebM格式', 'error');
+      show('仅支持WebM格式', { type: 'error' });
       return;
     }
 
     if (file.size > 30 * 1024 * 1024) {
-      showToastMessage('视频大小不能超过30MB', 'error');
+      show('视频大小不能超过30MB', { type: 'error' });
       return;
     }
 
@@ -184,19 +176,19 @@ export default function FigureEdit() {
         : v
     ));
 
-    showToastMessage('视频重新上传成功', 'success');
+    show('视频重新上传成功', { type: 'success' });
     e.target.value = '';
   };
 
   // 重新上传形象图片
   const handleReUploadImage = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      showToastMessage('仅支持图片格式', 'error');
+      show('仅支持图片格式', { type: 'error' });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      showToastMessage('图片大小不能超过5MB', 'error');
+      show('图片大小不能超过5MB', { type: 'error' });
       return;
     }
 
@@ -227,13 +219,13 @@ export default function FigureEdit() {
           });
         }
 
-        showToastMessage('形象图片重新上传成功', 'success');
+        show('形象图片重新上传成功', { type: 'success' });
       } else {
-        showToastMessage('图片上传失败', 'error');
+        show('图片上传失败', { type: 'error' });
       }
     } catch (error) {
       console.error('重新上传图片失败:', error);
-      showToastMessage('图片上传失败', 'error');
+      show('图片上传失败', { type: 'error' });
     } finally {
       setUploadingImage(false);
       setRemoveBackground(false); // 重置去除背景选项
@@ -262,11 +254,6 @@ export default function FigureEdit() {
 
   return (
     <div className="figure-edit-page">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 页面标题 */}
       <div className="figure-edit-header">
         <Link to="/figure" className="back-button">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SaveUser } from '@/api/user';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 interface Permission {
@@ -11,10 +12,8 @@ interface Permission {
 
 export default function UserAdd() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -35,42 +34,32 @@ export default function UserAdd() {
     // { id: 'user', label: '用户管理', checked: false }
   ]);
 
-  const showToastMessage = (
-    message: string,
-    type: 'success' | 'error' | 'info',
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // 表单验证
     if (!formData.name) {
-      showToastMessage('请输入姓名', 'error');
+      show('请输入姓名', { type: 'error' });
       return;
     }
     if (!formData.username) {
-      showToastMessage('请输入账号', 'error');
+      show('请输入账号', { type: 'error' });
       return;
     }
     if (!formData.phone) {
-      showToastMessage('请输入手机号', 'error');
+      show('请输入手机号', { type: 'error' });
       return;
     }
     if (!/^1[3-9]\d{9}$/.test(formData.phone)) {
-      showToastMessage('请输入正确的手机号', 'error');
+      show('请输入正确的手机号', { type: 'error' });
       return;
     }
     if (!formData.password) {
-      showToastMessage('请输入密码', 'error');
+      show('请输入密码', { type: 'error' });
       return;
     }
     if (formData.password.length < 6) {
-      showToastMessage('密码长度不能少于6位', 'error');
+      show('密码长度不能少于6位', { type: 'error' });
       return;
     }
 
@@ -87,15 +76,15 @@ export default function UserAdd() {
       }) as any;
 
       if (response.code === 200) {
-        showToastMessage('用户创建成功！', 'success');
+        show('用户创建成功！', { type: 'success' });
         setTimeout(() => {
           navigate('/user');
         }, 1500);
       } else {
-        showToastMessage(response.message || '创建失败', 'error');
+        show(response.message || '创建失败', { type: 'error' });
       }
     } catch (error: any) {
-      showToastMessage(error.message || '创建失败，请稍后重试', 'error');
+      show(error.message || '创建失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -125,11 +114,6 @@ export default function UserAdd() {
           </div>
         </div>
       </div>
-
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
 
       <form onSubmit={handleSubmit} className="user-form">
         {/* 基本信息 */}

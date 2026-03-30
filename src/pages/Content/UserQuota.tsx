@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useToast } from '@/hooks/useToast';
 import './UserQuota.scss';
 
 // 额度配置接口
@@ -21,11 +22,9 @@ interface QuotaConfig {
 }
 
 export default function UserQuota() {
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [quotaConfig, setQuotaConfig] = useState<QuotaConfig>({
     figureCount: 1,
@@ -35,13 +34,6 @@ export default function UserQuota() {
     voiceCloneCount: 1,
     storageSpace: 1024 // 1GB = 1024MB
   });
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadQuotaConfig = async () => {
     setLoading(true);
@@ -65,7 +57,7 @@ export default function UserQuota() {
       setQuotaConfig(mockConfig);
     } catch (error) {
       console.error('加载额度配置失败:', error);
-      showToastMessage('加载配置失败', 'error');
+      show('加载配置失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -74,27 +66,27 @@ export default function UserQuota() {
   const handleSave = async () => {
     // 验证
     if (quotaConfig.figureCount < 0) {
-      showToastMessage('数字人角色数量不能为负数', 'error');
+      show('数字人角色数量不能为负数', { type: 'error' });
       return;
     }
     if (quotaConfig.figureEditLimit < 0) {
-      showToastMessage('编辑次数限制不能为负数', 'error');
+      show('编辑次数限制不能为负数', { type: 'error' });
       return;
     }
     if (quotaConfig.videoGenerationCount < 0) {
-      showToastMessage('视频生成次数不能为负数', 'error');
+      show('视频生成次数不能为负数', { type: 'error' });
       return;
     }
     if (quotaConfig.videoActionLimit < 0) {
-      showToastMessage('动作数量限制不能为负数', 'error');
+      show('动作数量限制不能为负数', { type: 'error' });
       return;
     }
     if (quotaConfig.voiceCloneCount < 0) {
-      showToastMessage('声音克隆次数不能为负数', 'error');
+      show('声音克隆次数不能为负数', { type: 'error' });
       return;
     }
     if (quotaConfig.storageSpace < 0) {
-      showToastMessage('存储空间不能为负数', 'error');
+      show('存储空间不能为负数', { type: 'error' });
       return;
     }
 
@@ -110,10 +102,10 @@ export default function UserQuota() {
       await new Promise(resolve => setTimeout(resolve, 500));
 
       console.log('✓ 保存成功！');
-      showToastMessage('额度配置保存成功！', 'success');
+      show('额度配置保存成功！', { type: 'success' });
     } catch (error: any) {
       console.error('保存失败:', error);
-      showToastMessage(error.message || '保存失败', 'error');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -140,10 +132,6 @@ export default function UserQuota() {
 
   return (
     <div className="user-quota-page">
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">

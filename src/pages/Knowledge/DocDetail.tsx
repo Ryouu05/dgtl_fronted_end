@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GetDocKnowledge, GetDocKnowledgeFileList, UploadDocKnowledgeFile, RemoveDocKnowledgeFile } from '@/api/knowledge';
+import { useToast } from '@/hooks/useToast';
 import './DocDetail.scss';
 
 interface DocFile {
@@ -24,12 +25,10 @@ interface DocKnowledge {
 
 export default function DocDetail() {
   const { id } = useParams<{ id: string }>();
+  const { show } = useToast();
   const [kb, setKb] = useState<DocKnowledge | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
   // 从API获取知识库详情
   useEffect(() => {
@@ -135,13 +134,6 @@ export default function DocDetail() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
 
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
   const filteredDocs = docs.filter(doc => {
     if (!searchKeyword) return true;
     return doc.name.toLowerCase().includes(searchKeyword.toLowerCase());
@@ -157,12 +149,12 @@ export default function DocDetail() {
     for (const file of Array.from(files)) {
       const ext = '.' + file.name.split('.').pop()?.toLowerCase();
       if (!allowedTypes.includes(ext)) {
-        showToastMessage(`不支持的文件格式: ${file.name}`, 'error');
+        show(`不支持的文件格式: ${file.name}`, { type: 'error' });
         continue;
       }
 
       if (file.size > 10 * 1024 * 1024) {
-        showToastMessage(`文件超过10MB: ${file.name}`, 'error');
+        show(`文件超过10MB: ${file.name}`, { type: 'error' });
         continue;
       }
 
@@ -187,7 +179,7 @@ export default function DocDetail() {
         console.log('上传响应:', res);
 
         if (res?.code === 200) {
-          showToastMessage(`${file.name} 上传成功`, 'success');
+          show(`${file.name} 上传成功`, { type: 'success' });
 
           // 重新加载文件列表
           const filesRes = await GetDocKnowledgeFileList({ id }) as any;
@@ -211,11 +203,11 @@ export default function DocDetail() {
             setKb(prev => prev ? { ...prev, docCount: data.FileCount || data.fileCount || 0 } : null);
           }
         } else {
-          showToastMessage(`${file.name} 上传失败: ${res?.message || '未知错误'}`, 'error');
+          show(`${file.name} 上传失败: ${res?.message || '未知错误'}`, { type: 'error' });
         }
       } catch (error: any) {
         console.error('上传文档异常:', error);
-        showToastMessage(`${file.name} 上传失败: ${error.message || '网络错误'}`, 'error');
+        show(`${file.name} 上传失败: ${error.message || '网络错误'}`, { type: 'error' });
       }
     }
 
@@ -239,7 +231,7 @@ export default function DocDetail() {
       console.log('删除响应:', res);
 
       if (res?.code === 200) {
-        showToastMessage('文档删除成功', 'success');
+        show('文档删除成功', { type: 'success' });
 
         // 重新加载文件列表
         const filesRes = await GetDocKnowledgeFileList({ id }) as any;
@@ -263,11 +255,11 @@ export default function DocDetail() {
           setKb(prev => prev ? { ...prev, docCount: data.FileCount || data.fileCount || 0 } : null);
         }
       } else {
-        showToastMessage(`删除失败: ${res?.message || '未知错误'}`, 'error');
+        show(`删除失败: ${res?.message || '未知错误'}`, { type: 'error' });
       }
     } catch (error: any) {
       console.error('删除文档异常:', error);
-      showToastMessage(`删除失败: ${error.message || '网络错误'}`, 'error');
+      show(`删除失败: ${error.message || '网络错误'}`, { type: 'error' });
     } finally {
       setShowDeleteModal(false);
       setDeleteDocId(null);
@@ -315,11 +307,6 @@ export default function DocDetail() {
 
   return (
     <div className="doc-detail-page">
-      {/* Toast */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">

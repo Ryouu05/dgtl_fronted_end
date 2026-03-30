@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
+import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
 interface KnowledgeBase {
@@ -60,6 +61,7 @@ const mockDocFiles: DocFile[] = [
 export default function KnowledgeEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { show } = useToast();
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
@@ -78,10 +80,6 @@ export default function KnowledgeEdit() {
     description: kb?.description ?? '',
     status: kb?.status === 'enabled',
   });
-
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
   // 问答管理状态
   const [qaPairs, setQaPairs] = useState<QaPair[]>(mockQaPairs);
@@ -102,13 +100,6 @@ export default function KnowledgeEdit() {
   const [docFiles, setDocFiles] = useState<DocFile[]>(mockDocFiles);
   const [showDocDeleteModal, setShowDocDeleteModal] = useState(false);
   const [deleteDocId, setDeleteDocId] = useState<number | null>(null);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   // 全选/取消全选
   const handleSelectAll = () => {
@@ -141,14 +132,14 @@ export default function KnowledgeEdit() {
   // 保存编辑
   const handleSaveEdit = () => {
     if (!modalQuestion.trim() || !modalAnswer.trim()) {
-      showToastMessage('请填写完整的问题和答案', 'error');
+      show('请填写完整的问题和答案', { type: 'error' });
       return;
     }
     if (editingPair) {
       setQaPairs(prev => prev.map(p =>
         p.id === editingPair.id ? { ...p, question: modalQuestion, answer: modalAnswer } : p
       ));
-      showToastMessage('问答修改成功', 'success');
+      show('问答修改成功', { type: 'success' });
     }
     setShowEditModal(false);
   };
@@ -163,7 +154,7 @@ export default function KnowledgeEdit() {
   // 批量删除
   const handleBatchDelete = () => {
     if (selectedIds.size === 0) {
-      showToastMessage('请先勾选要删除的问答', 'error');
+      show('请先勾选要删除的问答', { type: 'error' });
       return;
     }
     setDeleteTarget('batch');
@@ -179,10 +170,10 @@ export default function KnowledgeEdit() {
         next.delete(deletePairId);
         return next;
       });
-      showToastMessage('删除成功', 'success');
+      show('删除成功', { type: 'success' });
     } else if (deleteTarget === 'batch') {
       setQaPairs(prev => prev.filter(p => !selectedIds.has(p.id)));
-      showToastMessage(`已删除 ${selectedIds.size} 条问答`, 'success');
+      show(`已删除 ${selectedIds.size} 条问答`, { type: 'success' });
       setSelectedIds(new Set());
     }
     setShowDeleteModal(false);
@@ -202,7 +193,7 @@ export default function KnowledgeEdit() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToastMessage('模板下载成功', 'success');
+    show('模板下载成功', { type: 'success' });
   };
 
   // 批量导入上传
@@ -212,12 +203,12 @@ export default function KnowledgeEdit() {
 
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!['xlsx', 'csv'].includes(ext || '')) {
-      showToastMessage('仅支持 .xlsx 或 .csv 格式', 'error');
+      show('仅支持 .xlsx 或 .csv 格式', { type: 'error' });
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      showToastMessage('文件大小不能超过10MB', 'error');
+      show('文件大小不能超过10MB', { type: 'error' });
       return;
     }
 
@@ -229,7 +220,7 @@ export default function KnowledgeEdit() {
     ];
 
     setQaPairs(prev => [...prev, ...importedPairs]);
-    showToastMessage(`成功导入 ${importedPairs.length} 条问答`, 'success');
+    show(`成功导入 ${importedPairs.length} 条问答`, { type: 'success' });
     e.target.value = '';
   };
 
@@ -259,11 +250,11 @@ export default function KnowledgeEdit() {
     Array.from(files).forEach(file => {
       const ext = file.name.split('.').pop()?.toLowerCase() || '';
       if (!allowedExts.includes(ext)) {
-        showToastMessage(`不支持的格式: ${file.name}`, 'error');
+        show(`不支持的格式: ${file.name}`, { type: 'error' });
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        showToastMessage(`文件超过10MB: ${file.name}`, 'error');
+        show(`文件超过10MB: ${file.name}`, { type: 'error' });
         return;
       }
 
@@ -281,7 +272,7 @@ export default function KnowledgeEdit() {
         status: 'parsing',
       };
       setDocFiles(prev => [...prev, newDoc]);
-      showToastMessage(`${file.name} 上传成功`, 'success');
+      show(`${file.name} 上传成功`, { type: 'success' });
     });
 
     e.target.value = '';
@@ -289,12 +280,12 @@ export default function KnowledgeEdit() {
 
   // 预览文档（模拟）
   const handleDocPreview = (doc: DocFile) => {
-    showToastMessage(`正在预览: ${doc.name}`, 'info');
+    show(`正在预览: ${doc.name}`, { type: 'info' });
   };
 
   // 下载文档（模拟）
   const handleDocDownload = (doc: DocFile) => {
-    showToastMessage(`正在下载: ${doc.name}`, 'info');
+    show(`正在下载: ${doc.name}`, { type: 'info' });
   };
 
   // 删除文档
@@ -306,7 +297,7 @@ export default function KnowledgeEdit() {
   const confirmDocDelete = () => {
     if (deleteDocId !== null) {
       setDocFiles(prev => prev.filter(d => d.id !== deleteDocId));
-      showToastMessage('文档删除成功', 'success');
+      show('文档删除成功', { type: 'success' });
     }
     setShowDocDeleteModal(false);
     setDeleteDocId(null);
@@ -316,11 +307,11 @@ export default function KnowledgeEdit() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      showToastMessage('请输入知识库名称', 'error');
+      show('请输入知识库名称', { type: 'error' });
       return;
     }
     console.log('保存知识库:', { id, ...formData, qaPairs });
-    showToastMessage('保存成功', 'success');
+    show('保存成功', { type: 'success' });
     setTimeout(() => {
       navigate(kb?.type === 'doc' ? '/knowledge/doc' : '/knowledge/qa');
     }, 1000);
@@ -345,11 +336,6 @@ export default function KnowledgeEdit() {
 
   return (
     <div className="kb-add-page">
-      {/* Toast */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 页面标题 */}
       <div className="add-header">
         <Link to={backPath} className="back-btn">

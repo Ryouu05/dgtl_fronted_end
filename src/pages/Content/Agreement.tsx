@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GetCurrentAgreement, SaveAgreement, UpdateAgreement } from '@/api/agreement';
+import { useToast } from '@/hooks/useToast';
 import './Agreement.scss';
 
 export default function AgreementManagement() {
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [agreements, setAgreements] = useState({
     userAgreement: `欢迎使用琥珀AI数字人系统！
@@ -70,13 +69,6 @@ export default function AgreementManagement() {
     } catch (error) {
       console.error('加载协议失败:', error);
     }
-  };
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
   };
 
   const handleSave = async () => {
@@ -157,10 +149,10 @@ export default function AgreementManagement() {
         throw new Error(privacyRes?.message || '保存隐私政策失败');
       }
 
-      showToastMessage('协议保存成功！', 'success');
+      show('协议保存成功！', { type: 'success' });
     } catch (error: any) {
       console.error('保存协议失败:', error);
-      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+      show(error.message || '保存失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -168,10 +160,6 @@ export default function AgreementManagement() {
 
   return (
     <div className="agreement-page">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">

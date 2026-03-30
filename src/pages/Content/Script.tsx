@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GetCopywritingList, SaveCopywriting, UpdateCopywriting } from '@/api/copywriting';
+import { useToast } from '@/hooks/useToast';
 import './Script.scss';
 
 interface ScriptData {
@@ -25,10 +26,8 @@ interface ScriptData {
 }
 
 export default function ScriptManagement() {
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
   const [activeTab, setActiveTab] = useState<'voice' | 'avatar'>('voice');
 
   const [scriptData, setScriptData] = useState<ScriptData>({
@@ -61,13 +60,6 @@ export default function ScriptManagement() {
   useEffect(() => {
     loadScriptData();
   }, []);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadScriptData = async () => {
     try {
@@ -160,9 +152,9 @@ export default function ScriptManagement() {
         sort: 4
       });
 
-      showToastMessage('文案配置保存成功！', 'success');
+      show('文案配置保存成功！', { type: 'success' });
     } catch (error: any) {
-      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+      show(error.message || '保存失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -170,9 +162,6 @@ export default function ScriptManagement() {
 
   return (
     <div className="script-page">
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">

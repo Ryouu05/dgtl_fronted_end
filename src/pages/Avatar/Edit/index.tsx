@@ -5,6 +5,7 @@ import { GetDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
+import { useToast } from '@/hooks/useToast';
 import '../Add/Add.scss';
 import { copyToClipboard } from '../../../utils/clipboard';
 
@@ -32,13 +33,11 @@ interface FormData {
 export default function AvatarEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { show } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
   const clientLink = `https://example.com/client/avatar/${id || '1'}`;
   const [loading, setLoading] = useState(true);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
   const [figures, setFigures] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [voices, setVoices] = useState<any[]>([]);
@@ -61,16 +60,6 @@ export default function AvatarEdit() {
   };
 
   const [formData, setFormData] = useState<FormData>(defaultFormData);
-
-  const showToastMessage = (
-    message: string,
-    type: 'success' | 'error' | 'info' = 'success'
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   useEffect(() => {
     const loadAllData = async () => {
@@ -154,12 +143,12 @@ export default function AvatarEdit() {
   const validateStep = (step: number): boolean => {
     if (step === 1) {
       if (!formData.name.trim()) {
-        showToastMessage('请输入数字人名称', 'error');
+        show('请输入数字人名称', { type: 'error' });
         return false;
       }
     } else if (step === 2) {
       if (!formData.figure || !formData.background || !formData.voice) {
-        showToastMessage('请完整选择形象、背景和声音', 'error');
+        show('请完整选择形象、背景和声音', { type: 'error' });
         return false;
       }
     }
@@ -201,16 +190,16 @@ export default function AvatarEdit() {
 
       const res = await UpdateDigitalHuman(payload) as any;
       if (res?.code === 200) {
-        showToastMessage('保存成功', 'success');
+        show('保存成功', { type: 'success' });
         setTimeout(() => {
           navigate('/avatar');
         }, 1000);
       } else {
-        showToastMessage(res?.message || '保存失败', 'error');
+        show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存失败:', error);
-      showToastMessage(error.message || '保存失败', 'error');
+      show(error.message || '保存失败', { type: 'error' });
     }
   };
 
@@ -272,11 +261,6 @@ export default function AvatarEdit() {
 
   return (
     <div className="avatar-add-page">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
@@ -654,7 +638,7 @@ export default function AvatarEdit() {
                     className="client-link-btn primary"
                     onClick={() => {
                       copyToClipboard(clientLink).then((success) => {
-                        showToastMessage(success ? '链接已复制' : '链接复制失败', success ? 'success' : 'error');
+                        show(success ? '链接已复制' : '链接复制失败', { type: success ? 'success' : 'error' });
                       });
                     }}
                   >

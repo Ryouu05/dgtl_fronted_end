@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GetQAKnowledge, GetQAKnowledgeItemList, SaveQAItem, UpdateQAItem, RemoveQAItem } from '@/api/knowledge';
+import { useToast } from '@/hooks/useToast';
 import './QaDetail.scss';
 
 interface QaPair {
@@ -21,13 +22,11 @@ interface QaKnowledge {
 
 export default function QaDetail() {
   const { id } = useParams<{ id: string }>();
+  const { show } = useToast();
   const [kb, setKb] = useState<QaKnowledge | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
 
   // 从API获取知识库详情和问答列表
   useEffect(() => {
@@ -113,13 +112,6 @@ export default function QaDetail() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePairId, setDeletePairId] = useState<string | null>(null);
 
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
   const filteredPairs = qaPairs.filter(pair => {
     if (!searchKeyword) return true;
     const keyword = searchKeyword.toLowerCase();
@@ -145,7 +137,7 @@ export default function QaDetail() {
   // 保存问答
   const handleSave = async () => {
     if (!modalQuestion.trim() || !modalAnswer.trim()) {
-      showToastMessage('请填写完整的问题和答案', 'error');
+      show('请填写完整的问题和答案', { type: 'error' });
       return;
     }
 
@@ -168,10 +160,10 @@ export default function QaDetail() {
           setQaPairs(prev => prev.map(p =>
             p.id === editingPair.id ? { ...p, question: modalQuestion, answer: modalAnswer } : p
           ));
-          showToastMessage('问答修改成功', 'success');
+          show('问答修改成功', { type: 'success' });
           setShowModal(false);
         } else {
-          showToastMessage(res?.message || '修改失败', 'error');
+          show(res?.message || '修改失败', { type: 'error' });
         }
       } else {
         // 新增问答
@@ -199,15 +191,15 @@ export default function QaDetail() {
 
             setQaPairs(qaList);
           }
-          showToastMessage('问答添加成功', 'success');
+          show('问答添加成功', { type: 'success' });
           setShowModal(false);
         } else {
-          showToastMessage(res?.message || '添加失败', 'error');
+          show(res?.message || '添加失败', { type: 'error' });
         }
       }
     } catch (error) {
       console.error('保存问答失败:', error);
-      showToastMessage('保存失败，请重试', 'error');
+      show('保存失败，请重试', { type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -247,13 +239,13 @@ export default function QaDetail() {
             setQaPairs(qaList);
           }
         }
-        showToastMessage('问答删除成功', 'success');
+        show('问答删除成功', { type: 'success' });
       } else {
-        showToastMessage(res?.message || '删除失败', 'error');
+        show(res?.message || '删除失败', { type: 'error' });
       }
     } catch (error) {
       console.error('删除问答失败:', error);
-      showToastMessage('删除失败，请重试', 'error');
+      show('删除失败，请重试', { type: 'error' });
     } finally {
       setShowDeleteModal(false);
       setDeletePairId(null);
@@ -289,11 +281,6 @@ export default function QaDetail() {
 
   return (
     <div className="qa-detail-page">
-      {/* Toast */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">

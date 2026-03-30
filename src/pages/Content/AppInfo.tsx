@@ -2,14 +2,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import { GetApplication, GetApplicationList, SaveApplication, UpdateApplication, UploadAppIcon, UploadDemoVideo, UploadWechatQr } from '@/api/application';
+import { useToast } from '@/hooks/useToast';
 import './AppInfo.scss';
 
 export default function AppInfo() {
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [appInfo, setAppInfo] = useState({
     id: '',
@@ -41,13 +40,6 @@ export default function AppInfo() {
   useEffect(() => {
     loadAppInfo();
   }, []);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadAppInfo = async () => {
     setLoading(true);
@@ -109,12 +101,12 @@ export default function AppInfo() {
 
   const handleSave = async () => {
     if (!appInfo.appName.trim()) {
-      showToastMessage('请输入应用名称', 'error');
+      show('请输入应用名称', { type: 'error' });
       return;
     }
 
     if (appInfo.appName.trim().length < 5) {
-      showToastMessage('应用名称至少需要5个字符', 'error');
+      show('应用名称至少需要5个字符', { type: 'error' });
       return;
     }
 
@@ -157,13 +149,13 @@ export default function AppInfo() {
 
           if (!appIconUrl) {
             console.error('无法从响应中提取URL:', result);
-            showToastMessage('应用图标上传失败：未返回文件地址', 'error');
+            show('应用图标上传失败：未返回文件地址', { type: 'error' });
             setSaving(false);
             return;
           }
         } else {
           console.error('应用图标上传失败:', uploadRes?.message);
-          showToastMessage('应用图标上传失败', 'error');
+          show('应用图标上传失败', { type: 'error' });
           setSaving(false);
           return;
         }
@@ -189,13 +181,13 @@ export default function AppInfo() {
 
           if (!demoVideoUrl) {
             console.error('无法从响应中提取URL:', result);
-            showToastMessage('演示视频上传失败：未返回文件地址', 'error');
+            show('演示视频上传失败：未返回文件地址', { type: 'error' });
             setSaving(false);
             return;
           }
         } else {
           console.error('演示视频上传失败:', uploadRes?.message);
-          showToastMessage('演示视频上传失败', 'error');
+          show('演示视频上传失败', { type: 'error' });
           setSaving(false);
           return;
         }
@@ -221,13 +213,13 @@ export default function AppInfo() {
 
           if (!wechatQrUrl) {
             console.error('无法从响应中提取URL:', result);
-            showToastMessage('微信二维码上传失败：未返回文件地址', 'error');
+            show('微信二维码上传失败：未返回文件地址', { type: 'error' });
             setSaving(false);
             return;
           }
         } else {
           console.error('微信二维码上传失败:', uploadRes?.message);
-          showToastMessage('微信二维码上传失败', 'error');
+          show('微信二维码上传失败', { type: 'error' });
           setSaving(false);
           return;
         }
@@ -258,7 +250,7 @@ export default function AppInfo() {
 
       if (response.code === 200) {
         console.log('✓ 保存成功！');
-        showToastMessage('应用信息保存成功！', 'success');
+        show('应用信息保存成功！', { type: 'success' });
 
         // 清空待上传的文件对象（但不包括已上传的URL预览）
         setAppIcon(null);
@@ -271,11 +263,11 @@ export default function AppInfo() {
         await loadAppInfo();
       } else {
         console.error('保存失败:', response.message);
-        showToastMessage(response.message || '保存失败', 'error');
+        show(response.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存异常:', error);
-      showToastMessage(error.message || '保存失败', 'error');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -345,10 +337,6 @@ export default function AppInfo() {
 
   return (
     <div className="app-info-page">
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">

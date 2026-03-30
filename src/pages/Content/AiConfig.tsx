@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetAIAssistant, GetAIAssistantList, SaveAIAssistant, UpdateAIAssistant } from '@/api/aiAssistant.ts';
+import { useToast } from '@/hooks/useToast';
 import './AiConfig.scss';
 
 interface PresetQuestion {
@@ -10,10 +11,8 @@ interface PresetQuestion {
 }
 
 export default function AiConfig() {
+  const { show } = useToast();
   const [loading, setLoading] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
 
   const [config, setConfig] = useState({
     id: '',
@@ -33,13 +32,6 @@ export default function AiConfig() {
   useEffect(() => {
     loadAIConfig();
   }, []);
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const loadAIConfig = async () => {
     try {
@@ -111,18 +103,18 @@ export default function AiConfig() {
       console.log('AI配置保存响应:', response);
 
       if (response.code === 200) {
-        showToastMessage('AI配置保存成功！', 'success');
+        show('AI配置保存成功！', { type: 'success' });
         if (!config.id && response.result?.id) {
           console.log('保存成功，设置ID:', response.result.id);
           setConfig(prev => ({ ...prev, id: response.result.id }));
         }
       } else {
         console.error('保存失败，响应码:', response.code, '消息:', response.message);
-        showToastMessage(response.message || '保存失败', 'error');
+        show(response.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存AI配置异常:', error);
-      showToastMessage(error.message || '保存失败，请稍后重试', 'error');
+      show(error.message || '保存失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -144,9 +136,6 @@ export default function AiConfig() {
 
   return (
     <div className="ai-config-page">
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
