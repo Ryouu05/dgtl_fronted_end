@@ -219,27 +219,15 @@
     }
   }
 
-  .empty-state {
+  .word-empty-state {
     border: 1px dashed rgba(255, 255, 255, 0.15);
-    // 亮色模式
     [data-theme="light"] & {
-      border: rgba(0, 0, 0, 0.08);
+      border: 1px dashed rgba(0, 0, 0, 0.08);
     }
-    border-radius: 10px;
-    padding: 24px;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.4);
-    // 亮色模式
-    [data-theme="light"] & {
-      color: rgba(0, 0, 0, 0.4);
-    }
-    font-size: 14px;
 
-    // 暗色模式
     [data-theme="dark"] & {
       background: rgba(255, 255, 255, 0.03);
     }
-
   }
 
   // 复选框

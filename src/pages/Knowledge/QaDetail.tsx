@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GetQAKnowledge, GetQAKnowledgeItemList, SaveQAItem, UpdateQAItem, RemoveQAItem } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
+import EmptyState from '@/components/EmptyState';
 import './QaDetail.scss';
 
 interface QaPair {
@@ -329,10 +330,10 @@ export default function QaDetail() {
       {/* 问答列表 */}
       <div className="qa-list">
         {filteredPairs.length === 0 ? (
-          <div className="empty-state">
-            <i className="fas fa-inbox empty-icon"></i>
-            <p className="empty-text">{searchKeyword ? '未找到匹配的问答' : '暂无问答数据'}</p>
-          </div>
+          <EmptyState
+            icon="inbox"
+            text={searchKeyword ? '未找到匹配的问答' : '暂无问答数据'}
+          />
         ) : (
           filteredPairs.map((pair, index) => (
             <div key={pair.id} className="qa-item">

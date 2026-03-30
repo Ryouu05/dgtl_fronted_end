@@ -20,26 +20,6 @@
     gap: 12px;
   }
 
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-    color: rgba(255, 255, 255, 0.4);
-    // 亮色模式
-    [data-theme="light"] & {
-      color: rgba(0, 0, 0, 0.4);
-    }
-
-    .empty-icon {
-      font-size: 48px;
-      margin-bottom: 16px;
-    }
-
-    .empty-text {
-      font-size: 14px;
-      margin: 0;
-    }
-  }
-
   .qa-item {
     display: flex;
     gap: 16px;

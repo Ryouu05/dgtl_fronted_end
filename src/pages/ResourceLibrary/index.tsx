@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GetLibraryList } from '@/api/resourceLibrary';
 import { LibraryType, LibrarySource, type BaseLibrary } from '@/types/resourceLibrary';
+import EmptyState from '@/components/EmptyState';
 import './index.scss';
 
 interface ResourceItem extends BaseLibrary {
@@ -171,10 +172,7 @@ export default function ResourceLibraryList() {
             <p>加载中...</p>
           </div>
         ) : resourceList.length === 0 ? (
-          <div className="empty-state">
-            <i className="fas fa-inbox"></i>
-            <p>暂无资源库数据</p>
-          </div>
+          <EmptyState icon="inbox" text="暂无资源库数据" />
         ) : (
           <div className="table-wrapper">
             <table className="data-table">

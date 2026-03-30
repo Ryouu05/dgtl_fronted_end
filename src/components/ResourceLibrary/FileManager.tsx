@@ -33,6 +33,7 @@ import {
   UpdateDocFile,
   DeleteDocFile
 } from '@/api/resourceLibrary';
+import EmptyState from '@/components/EmptyState';
 import type { FileInfo } from '@/components/FileUpload';
 import './FileManager.scss';
 
@@ -383,10 +384,10 @@ export default function FileManager({
             <span>加载中...</span>
           </div>
         ) : files.length === 0 ? (
-          <div className="empty-state">
-            <i className={`fas fa-${isVideo ? 'video' : 'file-pdf'}`}></i>
-            <p>暂无文件，请上传{isVideo ? '视频' : '文档'}</p>
-          </div>
+          <EmptyState
+            icon={isVideo ? 'video' : 'file-pdf'}
+            text={`暂无文件，请上传${isVideo ? '视频' : '文档'}`}
+          />
         ) : (
           <div className="files-grid">
             {files.map(file => (

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GetDocKnowledge, GetDocKnowledgeFileList, UploadDocKnowledgeFile, RemoveDocKnowledgeFile } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
+import EmptyState from '@/components/EmptyState';
 import './DocDetail.scss';
 
 interface DocFile {
@@ -365,10 +366,10 @@ export default function DocDetail() {
       {/* 文档列表 */}
       <div className="doc-list">
         {filteredDocs.length === 0 ? (
-          <div className="empty-state">
-            <i className="fas fa-folder-open empty-icon"></i>
-            <p className="empty-text">{searchKeyword ? '未找到匹配的文档' : '暂无文档'}</p>
-          </div>
+          <EmptyState
+            icon="folder-open"
+            text={searchKeyword ? '未找到匹配的文档' : '暂无文档'}
+          />
         ) : (
           filteredDocs.map(doc => (
             <div key={doc.id} className="doc-item">

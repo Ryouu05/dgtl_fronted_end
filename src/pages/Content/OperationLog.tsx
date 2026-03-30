@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { get } from '@/api/axios-init';
+import EmptyState from '@/components/EmptyState';
 import './OperationLog.scss';
 
 interface OperationLog {
@@ -284,10 +285,7 @@ export default function OperationLog() {
             <p>加载中...</p>
           </div>
         ) : logs.length === 0 ? (
-          <div className="empty-state">
-            <i className="fas fa-inbox"></i>
-            <p>暂无操作日志</p>
-          </div>
+          <EmptyState icon="inbox" text="暂无操作日志" />
         ) : (
           <>
             <table className="log-table">

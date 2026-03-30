@@ -223,8 +223,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
 
-    .loading-container,
-    .empty-state {
+    .loading-container {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -239,11 +238,6 @@
       // 亮色模式
       [data-theme="light"] & {
         color: #a0aec0;
-      }
-
-      i {
-        font-size: 48px;
-        margin-bottom: 20px;
       }
     }
 

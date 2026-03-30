@@ -10,8 +10,7 @@
   }
 
   .files-section {
-    .loading-state,
-    .empty-state {
+    .loading-state {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -29,8 +28,7 @@
         color: rgba(0, 0, 0, 0.3);
       }
 
-      span,
-      p {
+      span {
         margin-top: 16px;
         font-size: 14px;
 

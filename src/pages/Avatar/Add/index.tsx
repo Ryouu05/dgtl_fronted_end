@@ -7,6 +7,7 @@ import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
+import EmptyState from '@/components/EmptyState';
 import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
@@ -609,7 +610,12 @@ export default function AvatarAdd() {
                   </div>
                 ))}
                 {formData.openingWords.length === 0 && (
-                  <div className="empty-state">暂无开场白，点击"新增"按钮添加</div>
+                  <EmptyState
+                    icon="comment-dots"
+                    text="暂无开场白，点击'新增'按钮添加"
+                    size="small"
+                    className="word-empty-state"
+                  />
                 )}
               </div>
             </div>
@@ -650,7 +656,12 @@ export default function AvatarAdd() {
                   </div>
                 ))}
                 {formData.waitingWords.length === 0 && (
-                  <div className="empty-state">暂无等待词，点击"新增"按钮添加</div>
+                  <EmptyState
+                    icon="hourglass-half"
+                    text="暂无等待词，点击'新增'按钮添加"
+                    size="small"
+                    className="word-empty-state"
+                  />
                 )}
               </div>
             </div>

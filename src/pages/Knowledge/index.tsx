@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
+import EmptyState from '@/components/EmptyState';
 import './Knowledge.scss';
 
 interface KnowledgeItem {
@@ -221,10 +222,7 @@ export default function KnowledgeList() {
             <p>加载中...</p>
           </div>
         ) : currentList.length === 0 ? (
-          <div className="empty-state">
-            <i className="fas fa-inbox"></i>
-            <p>暂无知识库数据</p>
-          </div>
+          <EmptyState icon="inbox" text="暂无知识库数据" />
         ) : (
           <div className="table-wrapper">
             <table className="data-table">

@@ -24,6 +24,7 @@ import {
   ToggleLibraryStatus,
   DeleteLibrary
 } from '@/api/resourceLibrary';
+import EmptyState from '@/components/EmptyState';
 import './LibraryList.scss';
 
 interface LibraryListProps {
@@ -317,16 +318,10 @@ export default function LibraryList({
 
         {/* 空状态 */}
         {!loading && libraries.length === 0 && (
-          <div className="empty-state">
-            <div className="empty-icon">
-              <i className={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}></i>
-            </div>
-            <p className="empty-text">
-              {searchKeyword || statusFilter
-                ? '没有找到匹配的资源库'
-                : '暂无资源库，点击上方按钮添加'}
-            </p>
-          </div>
+          <EmptyState
+            icon={libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}
+            text={searchKeyword || statusFilter ? '没有找到匹配的资源库' : '暂无资源库，点击上方按钮添加'}
+          />
         )}
 
         {/* 分页 */}

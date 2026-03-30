@@ -18,7 +18,7 @@ export function getFullImageUrl(url?: string | null): string {
   }
 
   // 从环境变量获取 API 基础 URL
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.40:10002/api/v1';
+  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
 
   // 提取基础 URL（去掉 /api/v1 后缀）
   const baseUrl = apiBaseUrl.replace(/\/api\/v\d+$/, '');
