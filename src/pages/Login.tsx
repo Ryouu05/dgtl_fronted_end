@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login as ApiLogin } from "@/api/auth";
+import { isAdmin } from "@/utils/auth";
 import "./Login.scss";
 
 type LoginType = "password" | "sms" | "wechat";
@@ -62,7 +63,8 @@ function Login() {
       if (res.code === 200) {
         saveLoginResult(res.result);
         showToastMessage("登录成功！", "success");
-        setTimeout(() => navigate("/dashboard"), 800);
+        const targetPath = isAdmin() ? "/dashboard" : "/home";
+        setTimeout(() => navigate(targetPath), 800);
       } else {
         showToastMessage(res.message || "账号或密码错误", "error");
       }
