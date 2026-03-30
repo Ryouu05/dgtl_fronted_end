@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
+import EmptyState from '@/components/EmptyState';
 import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
 import './Voice.scss';
 
@@ -373,7 +374,7 @@ export default function VoiceList() {
       </div>
 
       {/* 声音卡片网格 */}
-      <div className="voice-grid">
+      <div className={`voice-grid ${!loading && voiceData.length === 0 ? 'empty-container' : ''}`}>
         {loading ? (
           <div className="loading-state">
             <i className="fas fa-spinner fa-spin"></i> 加载中...
@@ -389,13 +390,11 @@ export default function VoiceList() {
             })
             .map(renderVoiceCard)
         ) : (
-          <div className="empty-state">
-            <div className="empty-icon">
-              <i className="fas fa-microphone"></i>
-            </div>
-            <p className="empty-text">暂无声音数据</p>
-            <p className="empty-hint">点击右上角"新增声音"按钮创建第一个声音</p>
-          </div>
+          <EmptyState
+            icon="microphone"
+            text="暂无声音数据"
+            hint='点击右上角"新增声音"按钮创建第一个声音'
+          />
         )}
       </div>
 

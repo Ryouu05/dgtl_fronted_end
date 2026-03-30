@@ -26,18 +26,10 @@
 
 优先使用DaisyUI，DaisyUI不能满足时，再使用tailwind
 
-每次编写、修改界面时，优先查看src/index.scss和src/styles/unified.scss文件，是否有通用的样式可以复用，
+每次编写、修改界面时，优先查看src/index.scss和src/styles/unified.scss文件，是否有通用的样式可以复用。
 还需要检查 @src/components/ 下是否有通用组件可以复用。当前默认主题是暗色系，还需要考虑到light主题
 
 通用的权限判断在src/utils/auth.ts中
 
 常量写在src/config/index.js中
 
-### 目前问题
-当前master分支与caolufeng进行合并的时候出了问题，合并后的分支为combine。
-
-master分支的ui、表单填写内容是正确的，combine分支的数据字段是正确的，当前在combine分支上。
-
-现在需要将master分支上的ui部分小心的迁移到combine分支上。
-
-master 分支路径：D:\project\web\manager-master

@@ -12,6 +12,14 @@
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 20px;
 
+    // 当列表为空时，居中显示空状态
+    &.empty-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 400px;
+    }
+
     .voice-card {
       background: rgba(255, 255, 255, 0.03);
       // 亮色模式
