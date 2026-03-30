@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import { GetBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 interface BackgroundData {
@@ -16,6 +17,7 @@ interface BackgroundData {
 export default function BackgroundEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { show } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<BackgroundData>({
@@ -67,7 +69,7 @@ export default function BackgroundEdit() {
     e.preventDefault();
 
     if (!id) {
-      alert('背景ID不存在');
+      show('背景ID不存在', { type: 'error' });
       return;
     }
 
@@ -108,14 +110,14 @@ export default function BackgroundEdit() {
       const res = await UpdateBackground(payload) as any;
 
       if (res?.code === 200) {
-        alert('保存成功');
+        show('保存成功', { type: 'success' });
         navigate('/background?t=' + Date.now());
       } else {
-        alert(res?.message || '保存失败');
+        show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存失败:', error);
-      alert(error.message || '保存失败');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setSaving(false);
     }

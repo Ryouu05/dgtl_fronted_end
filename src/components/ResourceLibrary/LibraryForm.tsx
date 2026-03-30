@@ -12,6 +12,7 @@ import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { CreateLibrary, UpdateLibrary } from '@/api/resourceLibrary';
 import { GetUserList } from '@/api/user';
+import { useToast } from '@/hooks/useToast';
 import './LibraryForm.scss';
 
 interface LibraryFormProps {
@@ -32,6 +33,7 @@ export default function LibraryForm({
   onTypeChange
 }: LibraryFormProps) {
   const navigate = useNavigate();
+  const { show } = useToast();
   const isEditMode = !!initialData;
 
   const [formData, setFormData] = useState({
@@ -71,17 +73,17 @@ export default function LibraryForm({
 
     // 验证
     if (!formData.name.trim()) {
-      alert('请输入资源库名称');
+      show('请输入资源库名称', { type: 'error' });
       return;
     }
 
     if (formData.name.length > 50) {
-      alert('资源库名称不能超过50个字符');
+      show('资源库名称不能超过50个字符', { type: 'error' });
       return;
     }
 
     if (ownerType === 'user' && !selectedUserId) {
-      alert('请选择用户');
+      show('请选择用户', { type: 'error' });
       return;
     }
 
@@ -110,7 +112,7 @@ export default function LibraryForm({
       navigate(`${listPath}?t=${Date.now()}`);
     } catch (error: any) {
       console.error('保存失败:', error);
-      alert(error.message || '保存失败');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setLoading(false);
     }

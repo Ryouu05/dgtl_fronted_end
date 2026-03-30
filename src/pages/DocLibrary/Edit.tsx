@@ -10,11 +10,13 @@ import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { GetLibraryList } from '@/api/resourceLibrary';
+import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
 export default function DocLibraryEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { show } = useToast();
   const userRole = localStorage.getItem('userRole') || 'user';
   const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isEditMode = !!id;
@@ -42,13 +44,13 @@ export default function DocLibraryEdit() {
         if (library) {
           setLibraryData(library);
         } else {
-          alert('未找到该资源库');
+          show('未找到该资源库', { type: 'error' });
           navigate('/resource-library/doc');
         }
       }
     } catch (error) {
       console.error('加载资源库详情失败:', error);
-      alert('加载失败，请重试');
+      show('加载失败，请重试', { type: 'error' });
       navigate('/resource-library/doc');
     } finally {
       setLoading(false);

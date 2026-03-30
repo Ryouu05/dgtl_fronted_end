@@ -4,6 +4,7 @@ import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { GetVoice, UpdateVoice, UploadVoicePreview } from '@/api/voice';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -20,6 +21,7 @@ const SAMPLE_TEXTS = [
 export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { show } = useToast();
   const [getType] = useState<GetType>('upload');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,7 +68,7 @@ export default function VoiceEdit() {
 
         if (!data) {
           console.error('响应中没有数据');
-          alert('未找到声音数据');
+          show('未找到声音数据', { type: 'error' });
           return;
         }
 
@@ -115,11 +117,11 @@ export default function VoiceEdit() {
         console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
       } else {
         console.error('获取声音数据失败:', res?.code, res?.message);
-        alert(res?.message || '获取声音数据失败');
+        show(res?.message || '获取声音数据失败', { type: 'error' });
       }
     } catch (error) {
       console.error('加载声音数据异常:', error);
-      alert('加载声音数据失败');
+      show('加载声音数据失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -129,7 +131,7 @@ export default function VoiceEdit() {
     e.preventDefault();
 
     if (!id) {
-      alert('声音ID不存在');
+      show('声音ID不存在', { type: 'error' });
       return;
     }
 
@@ -166,14 +168,14 @@ export default function VoiceEdit() {
       const res = await UpdateVoice(payload) as any;
 
       if (res?.code === 200) {
-        alert('保存成功');
+        show('保存成功', { type: 'success' });
         navigate('/voice?t=' + Date.now());
       } else {
-        alert(res?.message || '保存失败');
+        show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存失败:', error);
-      alert(error.message || '保存失败');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setSaving(false);
     }

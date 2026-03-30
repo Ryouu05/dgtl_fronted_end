@@ -4,6 +4,7 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
+import { useToast } from '@/hooks/useToast';
 import './Voice.scss';
 
 interface Voice {
@@ -19,6 +20,7 @@ interface Voice {
 }
 
 export default function VoiceList() {
+  const { show } = useToast();
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -184,15 +186,15 @@ export default function VoiceList() {
           setShowAudioModal(true);
         } else {
           console.error('无法从响应中提取音频URL');
-          alert('试听失败：未返回音频地址');
+          show('试听失败：未返回音频地址', { type: 'error' });
         }
       } else {
         console.error('试听响应码异常:', res?.code);
-        alert(res?.message || '试听失败，请重试');
+        show(res?.message || '试听失败，请重试', { type: 'error' });
       }
     } catch (error) {
       console.error('试听异常:', error);
-      alert('试听失败，请重试');
+      show('试听失败，请重试', { type: 'error' });
     }
   };
 
@@ -232,11 +234,11 @@ export default function VoiceList() {
           v.id === id ? { ...v, status: newStatus } : v
         ));
       } else {
-        alert(res?.message || '操作失败');
+        show(res?.message || '操作失败', { type: 'error' });
       }
     } catch (error) {
       console.error('切换状态失败:', error);
-      alert('操作失败');
+      show('操作失败', { type: 'error' });
     }
   };
 

@@ -8,12 +8,14 @@ import FileManager from '@/components/ResourceLibrary/FileManager';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { GetLibraryList } from '@/api/resourceLibrary';
+import { useToast } from '@/hooks/useToast';
 import { useState, useEffect } from 'react';
 import './Manage.scss';
 
 export default function DocLibraryManage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { show } = useToast();
   const userRole = localStorage.getItem('userRole') || 'user';
   const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const [library, setLibrary] = useState<BaseLibrary | null>(null);
@@ -39,7 +41,7 @@ export default function DocLibraryManage() {
         if (found) {
           setLibrary(found);
         } else {
-          alert('未找到该资源库');
+          show('未找到该资源库', { type: 'error' });
           navigate('/resource-library/doc');
         }
       }
