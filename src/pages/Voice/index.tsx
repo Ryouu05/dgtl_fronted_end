@@ -10,7 +10,6 @@ interface Voice {
   name: string;
   description: string;
   status: number; // 1=启用, 2=禁用
-  isSystem?: boolean;
   userId?: string; // 资源所有者ID（空=公共资源）
   createTime?: number;
   audioUrl?: string; // 试听音频URL
@@ -31,6 +30,7 @@ export default function VoiceList() {
 
   // 获取用户角色
   let userRole = localStorage.getItem('userRole') || 'user';
+  const currentUserId = localStorage.getItem('userId') || '';
   console.log('[Role] 原始userRole:', userRole, '类型:', typeof userRole);
 
   // 处理数字角色（0=管理员, 1=普通用户）
@@ -99,12 +99,10 @@ export default function VoiceList() {
             icon: item.icon,
             Icon: item.Icon
           });
-          console.log('isSystem相关:', {
-            isSystem: item.isSystem,
-            IsSystem: item.IsSystem,
-            is_system: item.is_system,
+          console.log('userId相关:', {
             userId: item.userId,
-            UserId: item.UserId
+            UserId: item.UserId,
+            is_system: item.is_system
           });
 
           // 处理各种可能的字段名
@@ -113,7 +111,6 @@ export default function VoiceList() {
             name: item.name || item.Name || '',
             description: item.description || item.Description || '',
             status: item.status || item.Status || 1,
-            isSystem: item.isSystem === true || item.isSystem === 1 || item.IsSystem === true || item.IsSystem === 1,
             userId: item.userId || item.UserId || '',
             createTime: item.createTime || item.CreateTime || item.create_at || Date.now(),
             audioUrl: item.audioUrl || item.AudioUrl || '',
@@ -126,12 +123,13 @@ export default function VoiceList() {
           return voice;
         });
 
-        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        // 根据当前tab筛选：system只显示公共资源（userId为空），mine只显示用户资源
         const filteredList = processedList.filter((item) => {
+          const isPublicResource = !item.userId;
           if (currentTab === 'system') {
-            return item.isSystem === true;
+            return isPublicResource;
           } else {
-            return item.isSystem === false;
+            return !isPublicResource;
           }
         });
 
@@ -279,7 +277,7 @@ export default function VoiceList() {
           </button>
           <div className="action-group">
             {/* 启用/禁用切换按钮：管理员可以操作所有声音，普通用户只能操作自己的声音 */}
-            {(userRole === 'admin' || !voice.isSystem) && (
+            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
               <button
                 onClick={() => handleToggleStatus(voice.id)}
                 className={`action-btn icon-btn toggle-btn ${voice.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
@@ -289,13 +287,13 @@ export default function VoiceList() {
               </button>
             )}
             {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
-            {(userRole === 'admin' || !voice.isSystem) && (
+            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
               <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
                 <i className="fas fa-edit"></i>
               </Link>
             )}
             {/* 删除按钮：管理员可以删除所有声音，普通用户只能删除自己的声音 */}
-            {(userRole === 'admin' || !voice.isSystem) && (
+            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
               <button
                 onClick={() => handleDelete(voice.id)}
                 className="action-btn icon-btn delete-btn"

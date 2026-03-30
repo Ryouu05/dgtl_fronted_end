@@ -11,6 +11,7 @@ interface KnowledgeBase {
   type: 'doc' | 'qa';
   status: 'enabled' | 'disabled';
   updateTime: string;
+  userId?: string | null;
 }
 
 interface QaPair {
@@ -30,14 +31,14 @@ interface DocFile {
 
 // 模拟数据（暂时复制，后续改用接口获取）
 const allKnowledgeBases: KnowledgeBase[] = [
-  { id: 1, name: '常见问题知识库', description: '收录用户常见问题及解答', type: 'qa', status: 'enabled', updateTime: '2026-03-14' },
-  { id: 2, name: '产品问答知识库', description: '产品相关问答知识', type: 'qa', status: 'enabled', updateTime: '2026-03-12' },
-  { id: 3, name: '服务咨询知识库', description: '服务咨询相关内容', type: 'qa', status: 'disabled', updateTime: '2026-03-09' },
-  { id: 4, name: '技术支持知识库', description: '技术支持问答合集', type: 'qa', status: 'enabled', updateTime: '2026-03-07' },
-  { id: 5, name: '产品介绍知识库', description: '产品功能和使用说明文档', type: 'doc', status: 'enabled', updateTime: '2026-03-15' },
-  { id: 6, name: '公司政策知识库', description: '公司内部制度与规范', type: 'doc', status: 'disabled', updateTime: '2026-03-10' },
-  { id: 7, name: '技术文档知识库', description: '技术架构与开发文档', type: 'doc', status: 'enabled', updateTime: '2026-03-08' },
-  { id: 8, name: '培训资料知识库', description: '员工培训教材资料', type: 'doc', status: 'enabled', updateTime: '2026-03-05' },
+  { id: 1, name: '常见问题知识库', description: '收录用户常见问题及解答', type: 'qa', status: 'enabled', updateTime: '2026-03-14', userId: null },
+  { id: 2, name: '产品问答知识库', description: '产品相关问答知识', type: 'qa', status: 'enabled', updateTime: '2026-03-12', userId: 'u-1001' },
+  { id: 3, name: '服务咨询知识库', description: '服务咨询相关内容', type: 'qa', status: 'disabled', updateTime: '2026-03-09', userId: 'u-1002' },
+  { id: 4, name: '技术支持知识库', description: '技术支持问答合集', type: 'qa', status: 'enabled', updateTime: '2026-03-07', userId: null },
+  { id: 5, name: '产品介绍知识库', description: '产品功能和使用说明文档', type: 'doc', status: 'enabled', updateTime: '2026-03-15', userId: null },
+  { id: 6, name: '公司政策知识库', description: '公司内部制度与规范', type: 'doc', status: 'disabled', updateTime: '2026-03-10', userId: 'u-1003' },
+  { id: 7, name: '技术文档知识库', description: '技术架构与开发文档', type: 'doc', status: 'enabled', updateTime: '2026-03-08', userId: 'u-1001' },
+  { id: 8, name: '培训资料知识库', description: '员工培训教材资料', type: 'doc', status: 'enabled', updateTime: '2026-03-05', userId: null },
 ];
 
 // 模拟问答对数据
@@ -68,9 +69,8 @@ export default function KnowledgeEdit() {
 
   const kb = allKnowledgeBases.find(k => k.id === Number(id));
 
-  // 模拟：判断是否为系统资源
-  // TODO: 实际应从API返回的数据中获取 isSystem 字段
-  const isSystemResource = true; // 示例：假设当前编辑的是系统资源
+  // 通过 userId 判定资源归属：userId 为空表示公共资源
+  const isSystemResource = !kb?.userId;
 
   // 判断是否为只读模式：普通用户编辑系统资源时启用
   const isReadOnly = userRole === 'user' && isSystemResource;

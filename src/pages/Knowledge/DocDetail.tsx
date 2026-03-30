@@ -20,7 +20,6 @@ interface DocKnowledge {
   status: 'enabled' | 'disabled';
   updateTime: string;
   description?: string;
-  isSystem?: boolean;
 }
 
 export default function DocDetail() {
@@ -29,6 +28,19 @@ export default function DocDetail() {
   const [kb, setKb] = useState<DocKnowledge | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
+
+  const normalizeFileList = (result: any): any[] => {
+    if (Array.isArray(result)) {
+      return result;
+    }
+    if (Array.isArray(result?.records)) {
+      return result.records;
+    }
+    if (Array.isArray(result?.list)) {
+      return result.list;
+    }
+    return [];
+  };
 
   // 从API获取知识库详情
   useEffect(() => {
@@ -43,7 +55,7 @@ export default function DocDetail() {
 
         const [kbRes, filesRes] = await Promise.all([
           GetDocKnowledge({ id }) as any,
-          GetDocKnowledgeFileList({ id }) as any
+          GetDocKnowledgeFileList({ kbId: id }) as any
         ]);
 
         console.log('知识库详情响应:', kbRes);
@@ -67,8 +79,7 @@ export default function DocDetail() {
             docCount: data.FileCount || data.fileCount || 0,
             status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
             updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
-            description: data.description || data.Description || '',
-            isSystem: data.isSystem === true || data.isSystem === 1
+            description: data.description || data.Description || ''
           };
 
           console.log('知识库详情:', kbDetail);
@@ -81,17 +92,7 @@ export default function DocDetail() {
 
         // 处理文件列表
         if (filesRes?.code === 200 && filesRes?.result) {
-          let fileList = filesRes.result;
-          // 如果result是数组，直接使用
-          if (Array.isArray(fileList)) {
-            // 是数组
-          } else if (fileList.records && Array.isArray(fileList.records)) {
-            fileList = fileList.records;
-          } else if (fileList.list && Array.isArray(fileList.list)) {
-            fileList = fileList.list;
-          } else {
-            fileList = [];
-          }
+          const fileList = normalizeFileList(filesRes.result);
 
           const formattedFiles = fileList.map((file: any) => ({
             id: file.id || file.Id || '',
@@ -162,7 +163,7 @@ export default function DocDetail() {
         // 创建FormData
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('knowledgeId', id);
+        formData.append('kbId', id);
 
         console.log('===== 开始上传文档 =====');
         console.log('文件名:', file.name);
@@ -182,9 +183,9 @@ export default function DocDetail() {
           show(`${file.name} 上传成功`, { type: 'success' });
 
           // 重新加载文件列表
-          const filesRes = await GetDocKnowledgeFileList({ id }) as any;
+          const filesRes = await GetDocKnowledgeFileList({ kbId: id }) as any;
           if (filesRes?.code === 200 && filesRes?.result) {
-            const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+            const fileList = normalizeFileList(filesRes.result);
             const formattedFiles = fileList.map((file: any) => ({
               id: file.id || file.Id || '',
               name: file.name || file.Name || file.originalName || '',
@@ -227,16 +228,16 @@ export default function DocDetail() {
       console.log('===== 删除文档 =====');
       console.log('文档ID:', deleteDocId);
 
-      const res = await RemoveDocKnowledgeFile({ id, fileId: deleteDocId }) as any;
+      const res = await RemoveDocKnowledgeFile({ id: deleteDocId }) as any;
       console.log('删除响应:', res);
 
       if (res?.code === 200) {
         show('文档删除成功', { type: 'success' });
 
         // 重新加载文件列表
-        const filesRes = await GetDocKnowledgeFileList({ id }) as any;
+        const filesRes = await GetDocKnowledgeFileList({ kbId: id }) as any;
         if (filesRes?.code === 200 && filesRes?.result) {
-          const fileList = Array.isArray(filesRes.result) ? filesRes.result : [];
+          const fileList = normalizeFileList(filesRes.result);
           const formattedFiles = fileList.map((file: any) => ({
             id: file.id || file.Id || '',
             name: file.name || file.Name || file.originalName || '',

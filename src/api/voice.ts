@@ -12,6 +12,8 @@ export const GetVoiceTaskStatus = (params: { taskId: string }) => get('/Voice/ta
 export const SaveVoice = (data: Params) => post('/Voice/save', data);
 export const UploadVoiceAudio = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
   post('/Voice/uploadAudio', data, undefined, onUploadProgress);
+export const UploadVoicePreview = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
+  post('/Voice/uploadPreview', data, undefined, onUploadProgress);
 export const UpdateVoice = (data: Params) => post('/Voice/update', data);
 export const RemoveVoice = (data: { id: string }) => post('/Voice/remove', data);
 export const ToggleVoiceStatus = (data: { id: string }) => post('/Voice/toggleStatus', data);

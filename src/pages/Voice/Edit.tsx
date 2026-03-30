@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, UpdateVoice, UploadVoiceAudio } from '@/api/voice';
+import { GetVoice, UpdateVoice, UploadVoicePreview } from '@/api/voice';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -26,21 +26,21 @@ export default function VoiceEdit() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    control: '',
+    controlCmd: '',
     previewImage: null as File | null,
-    auditionText: ''
+    sampleText: ''
   });
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
-  const [isSystemResource, setIsSystemResource] = useState(false);
+  const [isPublicResource, setIsPublicResource] = useState(false);
 
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
 
   // 判断是否为只读模式：普通用户编辑系统资源时启用
-  const isReadOnly = userRole === 'user' && isSystemResource;
+  const isReadOnly = userRole === 'user' && isPublicResource;
 
   useEffect(() => {
     if (id) {
@@ -74,9 +74,8 @@ export default function VoiceEdit() {
         console.log('- id:', data.id);
         console.log('- name:', data.name);
         console.log('- description:', data.description);
-        console.log('- control:', data.control);
-        console.log('- auditionText:', data.auditionText || data.audition_text || data.auditiontext);
-        console.log('- isSystem:', data.isSystem || data.is_system || data.IsSystem);
+        console.log('- controlCmd:', data.controlCmd || data.control_cmd || data.control);
+        console.log('- sampleText:', data.sampleText || data.sample_text || data.auditionText);
         console.log('- status:', data.status);
         console.log('- userId:', data.userId || data.user_id);
         console.log('所有字段名:', Object.keys(data));
@@ -95,9 +94,9 @@ export default function VoiceEdit() {
         const formData = {
           name: data.name || '',
           description: data.description || '',
-          control: data.control || '',
+          controlCmd: data.controlCmd || data.control_cmd || data.control || '',
           previewImage: null,
-          auditionText: data.auditionText || data.audition_text || data.auditiontext || ''
+          sampleText: data.sampleText || data.sample_text || data.auditionText || data.audition_text || data.auditiontext || ''
         };
 
         console.log('设置表单数据:', formData);
@@ -110,11 +109,10 @@ export default function VoiceEdit() {
           console.log('设置预览图:', previewUrl);
         }
 
-        const isSystem = data.isSystem === true || data.isSystem === 1 ||
-                         data.is_system === true || data.is_system === 1 ||
-                         data.IsSystem === true || data.IsSystem === 1;
-        setIsSystemResource(isSystem);
-        console.log('是否为系统资源:', isSystem);
+        const resourceUserId = data.userId || data.UserId || data.user_id || '';
+        const isPublic = !resourceUserId;
+        setIsPublicResource(isPublic);
+        console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
       } else {
         console.error('获取声音数据失败:', res?.code, res?.message);
         alert(res?.message || '获取声音数据失败');
@@ -142,17 +140,16 @@ export default function VoiceEdit() {
         id,
         name: formData.name,
         description: formData.description,
-        control: formData.control,
-        auditionText: formData.auditionText
+        controlCmd: formData.controlCmd,
+        sampleText: formData.sampleText
       };
 
       // 如果上传了新的预览图，先上传图片
       if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
         const formDataUpload = new FormData();
-        formDataUpload.append('id', id); // 添加 voiceId
         formDataUpload.append('file', uploadedFiles[0].file);
 
-        const uploadRes = await UploadVoiceAudio(formDataUpload) as any;
+        const uploadRes = await UploadVoicePreview(formDataUpload) as any;
         console.log('图片上传响应:', uploadRes);
 
         if (uploadRes?.code === 200 && uploadRes?.result) {
@@ -275,8 +272,8 @@ export default function VoiceEdit() {
           <div className="form-group">
             <label className="form-label">控制指令</label>
             <FormSelect
-              value={formData.control}
-              onChange={(e) => handleInputChange('control', e.target.value)}
+              value={formData.controlCmd}
+              onChange={(e) => handleInputChange('controlCmd', e.target.value)}
             >
               <option value="">不使用预设指令</option>
               <option value="mandarin">请用普通话表达</option>
@@ -295,8 +292,8 @@ export default function VoiceEdit() {
               className="form-textarea"
               placeholder="用于生成试听音频的文本"
               rows={2}
-              value={formData.auditionText}
-              onChange={(e) => handleInputChange('auditionText', e.target.value)}
+              value={formData.sampleText}
+              onChange={(e) => handleInputChange('sampleText', e.target.value)}
             />
           </div>
         </div>

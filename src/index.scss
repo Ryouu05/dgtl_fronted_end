@@ -1,7 +1,7 @@
+@use "./styles/unified";
 @import "tailwindcss";
 
 @plugin "daisyui";
-@import "./styles/unified";
 
 * {
   margin: 0;

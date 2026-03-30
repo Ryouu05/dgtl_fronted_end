@@ -31,7 +31,7 @@ interface PageResult {
 
 export default function FigureList() {
   const location = useLocation();
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const [currentTab, setCurrentTab] = useState<'system' | 'user'>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,8 +50,8 @@ export default function FigureList() {
 
   // 根据角色确定标签名称
   const tabLabels = isAdmin()
-    ? { system: '系统形象', mine: '用户形象' }
-    : { system: '公共形象', mine: '我的形象' };
+    ? { system: '系统形象', user: '用户形象' }
+    : { system: '公共形象', user: '我的形象' };
 
   // 根据角色确定页面标题和副标题
   const pageTitle = isAdmin() ? '形象管理' : '我的形象';
@@ -98,8 +98,10 @@ export default function FigureList() {
           console.log(`记录 ${index}:`, {
             id: item.id,
             name: item.name,
-            isSystem: item.isSystem,
-            userId: item.userId
+            userId: item.userId,
+            previewUrl: item.previewUrl,
+            sourceImageUrl: item.sourceImageUrl,
+            createType: item.createType
           });
         });
 
@@ -109,29 +111,20 @@ export default function FigureList() {
           gender: item.gender ?? '',
           description: item.description ?? '',
           status: item.status ?? 1,
-          isSystem: item.isSystem ?? false,
+          isSystem: !item.userId, // 根据 userId 是否为空判断是否为系统资源
           createType: item.createType ?? '',
           createTime: item.createTime ?? Date.now(),
           previewUrl: item.previewUrl ?? '',
           sourceImageUrl: item.sourceImageUrl ?? ''
         }));
 
-        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
-        const filteredList = processedList.filter((item) => {
-          if (currentTab === 'system') {
-            return item.isSystem === true;
-          } else {
-            return item.isSystem === false;
-          }
-        });
-
-        console.log('===== 筛选后的记录 ======');
-        console.log('筛选前数量:', processedList.length);
-        console.log('筛选后数量:', filteredList.length);
+        console.log('===== 处理后的记录 ======');
+        console.log('记录数量:', processedList.length);
         console.log('当前tab:', currentTab);
 
-        setFigureData(filteredList);
-        setTotal(filteredList.length);
+        // 后端已经根据 tab 参数筛选过了，直接使用
+        setFigureData(processedList);
+        setTotal(res.result.total ?? processedList.length);
       }
     } catch (error) {
       console.error('获取形象列表失败:', error);
@@ -213,10 +206,10 @@ export default function FigureList() {
           {tabLabels.system}
         </button>
         <button
-          className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => { setCurrentTab('mine'); setCurrentPage(1); }}
+          className={`tab-button ${currentTab === 'user' ? 'active' : ''}`}
+          onClick={() => { setCurrentTab('user'); setCurrentPage(1); }}
         >
-          {tabLabels.mine}
+          {tabLabels.user}
         </button>
       </div>
 
@@ -282,7 +275,7 @@ export default function FigureList() {
                   </div>
 
                   <p className="figure-desc" title={figure.description || ''}>
-                    {figure.gender ? `${figure.gender}性 · ` : ''}{figure.description || '暂无描述'}
+                    {figure.description || '暂无描述'}
                   </p>
 
                   {/* 形象元数据 */}

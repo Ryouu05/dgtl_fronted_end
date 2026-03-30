@@ -11,7 +11,6 @@ interface QaKnowledge {
   status: 'enabled' | 'disabled';
   updateTime: string;
   userId?: string | null;
-  isSystem?: boolean;
 }
 
 export default function QaKnowledge() {
@@ -68,17 +67,16 @@ export default function QaKnowledge() {
             qaCount: item.ItemCount || item.itemCount || 0,
             status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
             updateTime: createTime || '-',
-            userId: userId,
-            isSystem: !userId || userId === '' // userId为空或null就是公共资源
+            userId: userId
           };
         });
 
-        // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+        // 根据当前tab筛选：system显示userId为空的公共资源，mine显示userId非空的用户资源
         const filteredList = list.filter((item) => {
           if (currentTab === 'system') {
-            return item.isSystem === true;
+            return !item.userId;
           } else {
-            return item.isSystem === false;
+            return !!item.userId;
           }
         });
 

@@ -11,7 +11,7 @@ interface KnowledgeItem {
   contentUnit: string;
   status: 'enabled' | 'disabled';
   updateTime: string;
-  isSystem: boolean;
+  userId?: string | null;
 }
 
 export default function KnowledgeList() {
@@ -67,7 +67,7 @@ export default function KnowledgeList() {
               contentUnit: '份文档',
               status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
               updateTime: createTime,
-              isSystem: !userId || userId === '' // userId为空或null就是公共资源
+              userId
             };
           });
 
@@ -95,7 +95,7 @@ export default function KnowledgeList() {
               contentUnit: '条问答',
               status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
               updateTime: createTime,
-              isSystem: !userId || userId === '' // userId为空或null就是公共资源
+              userId
             };
           });
 
@@ -115,12 +115,12 @@ export default function KnowledgeList() {
     fetchKnowledgeList();
   }, [currentTab]);
 
-  // 根据当前tab筛选：system只显示isSystem=true，mine只显示isSystem=false
+  // 根据当前tab筛选：system显示userId为空的公共资源，mine显示userId非空的用户资源
   const currentList = knowledgeList.filter((item) => {
     if (currentTab === 'system') {
-      return item.isSystem === true;
+      return !item.userId;
     } else {
-      return item.isSystem === false;
+      return !!item.userId;
     }
   });
 

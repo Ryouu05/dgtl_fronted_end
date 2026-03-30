@@ -17,7 +17,6 @@ interface QaKnowledge {
   status: 'enabled' | 'disabled';
   updateTime: string;
   description?: string;
-  isSystem?: boolean;
 }
 
 export default function QaDetail() {
@@ -41,7 +40,7 @@ export default function QaDetail() {
         // 同时获取知识库详情和问答列表
         const [kbRes, itemsRes] = await Promise.all([
           GetQAKnowledge({ id }) as any,
-          GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any
+          GetQAKnowledgeItemList({ kbId: id, page: 1, pageSize: 1000 }) as any
         ]);
 
         console.log('知识库详情响应:', kbRes);
@@ -56,8 +55,7 @@ export default function QaDetail() {
             qaCount: data.ItemCount || data.itemCount || 0,
             status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
             updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
-            description: data.description || data.Description || '',
-            isSystem: data.isSystem === true || data.isSystem === 1
+            description: data.description || data.Description || ''
           };
 
           console.log('知识库详情:', kbDetail);
@@ -176,7 +174,7 @@ export default function QaDetail() {
 
         if (res?.code === 200) {
           // 重新加载列表
-          const itemsRes = await GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any;
+          const itemsRes = await GetQAKnowledgeItemList({ kbId: id, page: 1, pageSize: 1000 }) as any;
           if (itemsRes?.code === 200 && itemsRes?.result) {
             let items = itemsRes.result.records || itemsRes.result.list || itemsRes.result || [];
             if (!Array.isArray(items)) {
@@ -223,7 +221,7 @@ export default function QaDetail() {
       if (res?.code === 200) {
         // 重新加载列表
         if (id) {
-          const itemsRes = await GetQAKnowledgeItemList({ id, page: 1, pageSize: 1000 }) as any;
+          const itemsRes = await GetQAKnowledgeItemList({ kbId: id, page: 1, pageSize: 1000 }) as any;
           if (itemsRes?.code === 200 && itemsRes?.result) {
             let items = itemsRes.result.records || itemsRes.result.list || itemsRes.result || [];
             if (!Array.isArray(items)) {

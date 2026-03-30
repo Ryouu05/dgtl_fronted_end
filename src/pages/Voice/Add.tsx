@@ -255,20 +255,17 @@ export default function VoiceAdd() {
       // ownerType === 'system' 表示公共资源
       // ownerType === 'user' 表示私人资源
       if (ownerType === 'system') {
-        // 公共资源：isSystem = 1, userId 为空字符串
-        formDataSubmit.append('isSystem', '1');
+        // 公共资源：userId 为空字符串
         formDataSubmit.append('userId', '');
-        console.log('✓ 创建公共资源：isSystem = 1, userId = "" (空字符串)');
+        console.log('✓ 创建公共资源：userId = "" (空字符串)');
       } else if (ownerType === 'user') {
-        // 私有资源：isSystem = 0
-        formDataSubmit.append('isSystem', '0');
         if (userRole === 'admin' && selectedUserId) {
           // 管理员为指定用户创建资源
           formDataSubmit.append('userId', selectedUserId);
-          console.log('✓ 管理员为指定用户创建私有资源：isSystem = 0, userId =', selectedUserId);
+          console.log('✓ 管理员为指定用户创建私有资源：userId =', selectedUserId);
         } else {
           // 普通用户创建资源，不传userId，后端会自动使用当前登录用户
-          console.log('✓ 普通用户创建私有资源：isSystem = 0, userId不传，后端自动使用当前登录用户');
+          console.log('✓ 普通用户创建私有资源：userId不传，后端自动使用当前登录用户');
         }
       }
 

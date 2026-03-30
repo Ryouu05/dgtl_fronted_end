@@ -8,14 +8,14 @@ type Params = Record<string, unknown>;
 // ========== 文档知识库 ==========
 export const GetDocKnowledgeList = (params?: Params) => get('/DocKnowledge/list', params);
 export const GetDocKnowledge = (params: { id: string }) => get('/DocKnowledge/get', params);
-export const GetDocKnowledgeFileList = (params: { id: string }) => get('/DocKnowledge/fileList', params);
+export const GetDocKnowledgeFileList = (params: { kbId: string }) => get('/DocKnowledge/fileList', params);
 export const SaveDocKnowledge = (data: Params) => post('/DocKnowledge/save', data);
 export const UpdateDocKnowledge = (data: Params) => post('/DocKnowledge/update', data);
 export const RemoveDocKnowledge = (data: { id: string }) => post('/DocKnowledge/remove', data);
 export const ToggleDocKnowledgeStatus = (data: { id: string }) => post('/DocKnowledge/toggleStatus', data);
 export const UploadDocKnowledgeFile = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
   post('/DocKnowledge/uploadFile', data, undefined, onUploadProgress);
-export const RemoveDocKnowledgeFile = (data: { id: string; fileId: string }) =>
+export const RemoveDocKnowledgeFile = (data: { id: string }) =>
   post('/DocKnowledge/removeFile', data);
 
 // ========== 文档知识库（备用接口，尝试其他参数名）==========
@@ -25,7 +25,7 @@ export const GetDocKnowledgeFileListByKbId = (kbId: string) => get(`/DocKnowledg
 // ========== 问答知识库 ==========
 export const GetQAKnowledgeList = (params?: Params) => get('/QAKnowledge/list', params);
 export const GetQAKnowledge = (params: { id: string }) => get('/QAKnowledge/get', params);
-export const GetQAKnowledgeItemList = (params: { id: string; page?: number; pageSize?: number }) =>
+export const GetQAKnowledgeItemList = (params: { kbId: string; page?: number; pageSize?: number }) =>
   get('/QAKnowledge/itemList', params);
 export const SaveQAKnowledge = (data: Params) => post('/QAKnowledge/save', data);
 export const UpdateQAKnowledge = (data: Params) => post('/QAKnowledge/update', data);

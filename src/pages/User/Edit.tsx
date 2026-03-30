@@ -64,7 +64,6 @@ export default function UserEdit() {
         id: id,
         name: formData.name,
         phone: formData.phone,
-        email: formData.email || undefined,
         role: parseInt(formData.role)
       }) as any;
 
@@ -149,9 +148,10 @@ export default function UserEdit() {
               <input
                 type="email"
                 className="form-input"
-                placeholder="请输入邮箱"
+                placeholder="暂不支持"
                 value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
+                disabled
+                title="邮箱暂不支持修改"
               />
             </div>
           </div>

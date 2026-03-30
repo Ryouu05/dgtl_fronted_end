@@ -131,7 +131,6 @@ export default function KnowledgeAdd() {
             const formDataUpload = new FormData();
             formDataUpload.append('file', file);
             formDataUpload.append('kbId', kbId);
-            formDataUpload.append('id', kbId); // 兼容两种字段名
 
             console.log('上传文件，kbId:', kbId, '文件名:', file.name);
 
@@ -158,7 +157,7 @@ export default function KnowledgeAdd() {
           for (const file of qaFiles) {
             const formDataUpload = new FormData();
             formDataUpload.append('file', file);
-            formDataUpload.append('id', kbId);
+            formDataUpload.append('kbId', kbId);
 
             const importRes = await ImportQAItems(formDataUpload) as any;
             if (importRes?.code !== 200) {
