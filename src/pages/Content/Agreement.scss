@@ -24,6 +24,9 @@
   }
 
   // tab-container 和 tab-button 样式已移至 unified.scss
+  .tab-container {
+    max-width: 100%;
+  }
 
   .editor-section {
     margin-bottom: 24px;

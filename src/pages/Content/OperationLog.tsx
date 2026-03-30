@@ -182,30 +182,39 @@ export default function OperationLog() {
       {statistics && (
         <div className="stats-cards">
           <div className="stat-card">
-            <div className="stat-icon total">
-              <i className="fas fa-chart-line"></i>
-            </div>
-            <div className="stat-info">
-              <div className="stat-value">{statistics.totalOps}</div>
-              <div className="stat-label">总操作数</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon success">
-              <i className="fas fa-check-circle"></i>
-            </div>
-            <div className="stat-info">
-              <div className="stat-value">{statistics.successOps}</div>
-              <div className="stat-label">成功操作</div>
+            <div className="stat-header">
+              <div className="stat-info">
+                <div className="stat-label">总操作数</div>
+                <div className="stat-value primary">{statistics.totalOps}</div>
+                {/*<div className="stat-description">7天累计操作</div>*/}
+              </div>
+              <div className="stat-icon primary">
+                <i className="fas fa-chart-line"></i>
+              </div>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon failed">
-              <i className="fas fa-times-circle"></i>
+            <div className="stat-header">
+              <div className="stat-info">
+                <div className="stat-label">成功操作</div>
+                <div className="stat-value success">{statistics.successOps}</div>
+                <div className="stat-description">执行成功</div>
+              </div>
+              <div className="stat-icon success">
+                <i className="fas fa-check-circle"></i>
+              </div>
             </div>
-            <div className="stat-info">
-              <div className="stat-value">{statistics.failedOps}</div>
-              <div className="stat-label">失败操作</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-header">
+              <div className="stat-info">
+                <div className="stat-label">失败操作</div>
+                <div className="stat-value error">{statistics.failedOps}</div>
+                <div className="stat-description">执行失败</div>
+              </div>
+              <div className="stat-icon error">
+                <i className="fas fa-times-circle"></i>
+              </div>
             </div>
           </div>
         </div>

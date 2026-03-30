@@ -8,66 +8,157 @@
     margin-bottom: 20px;
 
     .stat-card {
-      background: white;
       border-radius: 12px;
       padding: 20px;
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+      cursor: default;
 
-      .stat-icon {
-        width: 50px;
-        height: 50px;
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
+      // 暗色模式
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 
-        &.total {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          color: white;
-        }
-
-        &.success {
-          background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
-          color: white;
-        }
-
-        &.failed {
-          background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
-          color: white;
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+          border-color: rgba(96, 93, 255, 0.3);
         }
       }
 
-      .stat-info {
-        flex: 1;
+      // 亮色模式
+      [data-theme="light"] & {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 
-        .stat-value {
-          font-size: 28px;
-          font-weight: bold;
-          color: #2d3748;
-          margin-bottom: 5px;
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+          border-color: rgba(96, 93, 255, 0.3);
         }
+      }
+    }
 
-        .stat-label {
-          font-size: 14px;
-          color: #718096;
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .stat-info {
+      flex: 1;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      margin-bottom: 8px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 8px;
+
+      &.primary {
+        color: #605DFF;
+      }
+
+      &.success {
+        color: #22c55e;
+      }
+
+      &.error {
+        color: #ef4444;
+      }
+    }
+
+    .stat-description {
+      font-size: 11px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      i {
+        font-size: 20px;
+      }
+
+      &.primary {
+        background: rgba(96, 93, 255, 0.15);
+
+        i {
+          color: #605DFF;
+        }
+      }
+
+      &.success {
+        background: rgba(34, 197, 94, 0.15);
+
+        i {
+          color: #22c55e;
+        }
+      }
+
+      &.error {
+        background: rgba(239, 68, 68, 0.15);
+
+        i {
+          color: #ef4444;
         }
       }
     }
   }
 
   .filter-bar {
-    background: white;
     border-radius: 12px;
     padding: 20px;
     margin-bottom: 20px;
     display: flex;
     gap: 15px;
     align-items: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
 
     .filter-select {
       flex: 1;
@@ -76,20 +167,36 @@
 
     .btn-reset {
       padding: 10px 20px;
-      background: #f7fafc;
-      border: 1px solid #e2e8f0;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 14px;
-      color: #4a5568;
       transition: all 0.3s;
 
-      &:hover {
-        background: #edf2f7;
-        border-color: #cbd5e0;
+      // 暗色模式
+      [data-theme="dark"] & {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: rgba(255, 255, 255, 0.8);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.3);
+        }
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        background: #f7fafc;
+        border: 1px solid #e2e8f0;
+        color: #4a5568;
+
+        &:hover {
+          background: #edf2f7;
+          border-color: #cbd5e0;
+        }
       }
 
       i {
@@ -99,10 +206,22 @@
   }
 
   .log-table-container {
-    background: white;
     border-radius: 12px;
     padding: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
 
     .loading-container,
     .empty-state {
@@ -111,7 +230,16 @@
       align-items: center;
       justify-content: center;
       padding: 60px 20px;
-      color: #a0aec0;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: #a0aec0;
+      }
 
       i {
         font-size: 48px;
@@ -125,26 +253,57 @@
 
       thead {
         tr {
-          background: #f7fafc;
+          // 暗色模式
+          [data-theme="dark"] & {
+            background: rgba(255, 255, 255, 0.05);
+          }
+
+          // 亮色模式
+          [data-theme="light"] & {
+            background: #f7fafc;
+          }
 
           th {
             padding: 15px;
             text-align: left;
             font-weight: 600;
-            color: #4a5568;
             font-size: 14px;
-            border-bottom: 2px solid #e2e8f0;
+
+            // 暗色模式
+            [data-theme="dark"] & {
+              color: rgba(255, 255, 255, 0.8);
+              border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            }
+
+            // 亮色模式
+            [data-theme="light"] & {
+              color: #4a5568;
+              border-bottom: 2px solid #e2e8f0;
+            }
           }
         }
       }
 
       tbody {
         tr {
-          border-bottom: 1px solid #e2e8f0;
           transition: background 0.2s;
 
-          &:hover {
-            background: #f7fafc;
+          // 暗色模式
+          [data-theme="dark"] & {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+            &:hover {
+              background: rgba(255, 255, 255, 0.05);
+            }
+          }
+
+          // 亮色模式
+          [data-theme="light"] & {
+            border-bottom: 1px solid #e2e8f0;
+
+            &:hover {
+              background: #f7fafc;
+            }
           }
 
           &:last-child {
@@ -154,7 +313,16 @@
           td {
             padding: 15px;
             font-size: 14px;
-            color: #2d3748;
+
+            // 暗色模式
+            [data-theme="dark"] & {
+              color: rgba(255, 255, 255, 0.8);
+            }
+
+            // 亮色模式
+            [data-theme="light"] & {
+              color: #2d3748;
+            }
 
             &.description-cell {
               max-width: 300px;
@@ -177,13 +345,13 @@
         font-weight: 500;
 
         &.status-success {
-          background: #c6f6d5;
-          color: #276749;
+          background: rgba(34, 197, 94, 0.15);
+          color: #22c55e;
         }
 
         &.status-failed {
-          background: #fed7d7;
-          color: #c53030;
+          background: rgba(239, 68, 68, 0.15);
+          color: #ef4444;
         }
       }
     }
@@ -195,30 +363,61 @@
       gap: 20px;
       margin-top: 20px;
       padding-top: 20px;
-      border-top: 1px solid #e2e8f0;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        border-top: 1px solid #e2e8f0;
+      }
 
       .pagination-btn {
         padding: 8px 16px;
-        background: white;
-        border: 1px solid #e2e8f0;
         border-radius: 8px;
         cursor: pointer;
         display: flex;
         align-items: center;
         gap: 8px;
         font-size: 14px;
-        color: #4a5568;
         transition: all 0.3s;
 
-        &:hover:not(:disabled) {
-          background: #667eea;
-          color: white;
-          border-color: #667eea;
+        // 暗色模式
+        [data-theme="dark"] & {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          color: rgba(255, 255, 255, 0.8);
+
+          &:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+          }
+
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
         }
 
-        &:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
+        // 亮色模式
+        [data-theme="light"] & {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          color: #4a5568;
+
+          &:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+          }
+
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
         }
 
         i {
@@ -228,7 +427,16 @@
 
       .pagination-info {
         font-size: 14px;
-        color: #718096;
+
+        // 暗色模式
+        [data-theme="dark"] & {
+          color: rgba(255, 255, 255, 0.6);
+        }
+
+        // 亮色模式
+        [data-theme="light"] & {
+          color: #718096;
+        }
       }
     }
   }
