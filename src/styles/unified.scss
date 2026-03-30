@@ -727,7 +727,7 @@
   line-height: 1.4;
   white-space: nowrap;
   z-index: 1000;
-  animation: slideDown 0.3s ease-out;
+  animation: fadeIn 0.3s ease-out;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   width: fit-content;
   height: fit-content;
@@ -750,14 +750,12 @@
   }
 }
 
-@keyframes slideDown {
+@keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(-20px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
   }
 }
 

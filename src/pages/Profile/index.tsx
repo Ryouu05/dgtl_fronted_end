@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
+import { UpdatePasswordInLogin } from '@/api/user';
 import './Profile.scss';
-import { UpdatePasswordInLogin } from '../../api/user';
+import { useToast } from '@/hooks/useToast';
 
 interface UserProfile {
   username: string;
@@ -16,6 +17,7 @@ interface UserProfile {
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [activeTab, setActiveTab] = useState<'basic' | 'password' | 'security'>('basic');
   const [loading, setLoading] = useState(false);
 
@@ -39,10 +41,6 @@ export default function Profile() {
     confirmPassword: ''
   });
 
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
-
   // 账号注销相关状态
   const [cancelAccountData, setCancelAccountData] = useState({
     confirmText: '',
@@ -61,16 +59,6 @@ export default function Profile() {
     });
   }, [userInfo]);
 
-  const showToastMessage = (
-    message: string,
-    type: 'success' | 'error' | 'info',
-  ) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
   // 更新基本信息
   const handleUpdateBasic = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +72,7 @@ export default function Profile() {
         phone: formData.phone
       });
       localStorage.setItem('username', formData.username);
-      showToastMessage('个人信息更新成功！', 'success');
+      show('个人信息更新成功！', { type: 'success' });
       setLoading(false);
     }, 500);
   };
@@ -95,19 +83,19 @@ export default function Profile() {
 
     // 验证
     if (!formData.currentPassword) {
-      showToastMessage('请输入当前密码', 'error');
+      show('请输入当前密码', { type: 'error' });
       return;
     }
     if (!formData.newPassword) {
-      showToastMessage('请输入新密码', 'error');
+      show('请输入新密码', { type: 'error' });
       return;
     }
     if (formData.newPassword.length < 6) {
-      showToastMessage('新密码长度不能少于6位', 'error');
+      show('新密码长度不能少于6位', { type: 'error' });
       return;
     }
     if (formData.newPassword !== formData.confirmPassword) {
-      showToastMessage('两次输入的密码不一致', 'error');
+      show('两次输入的密码不一致', { type: 'error' });
       return;
     }
 
@@ -121,7 +109,7 @@ export default function Profile() {
       });
 
       if (response.code === 200) {
-        showToastMessage('密码修改成功！请重新登录', 'success');
+        show('密码修改成功！请重新登录', { type: 'success' });
         setFormData({
           ...formData,
           currentPassword: '',
@@ -140,11 +128,11 @@ export default function Profile() {
           navigate('/login');
         }, 2000);
       } else {
-        showToastMessage(response.message || '密码修改失败', 'error');
+        show(response.message || '密码修改失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('修改密码失败:', error);
-      showToastMessage(error?.message || '密码修改失败，请检查网络连接', 'error');
+      show(error?.message || '密码修改失败，请检查网络连接', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -153,7 +141,7 @@ export default function Profile() {
   // 绑定微信
   const handleBindWechat = () => {
     // 模拟绑定微信
-    showToastMessage('微信绑定功能开发中...', 'info');
+    show('微信绑定功能开发中...', { type: 'info' });
   };
 
   // 解绑微信
@@ -164,7 +152,7 @@ export default function Profile() {
       wechatNickname: '',
       wechatAvatar: ''
     });
-    showToastMessage('微信已解绑', 'success');
+    show('微信已解绑', { type: 'success' });
   };
 
   // 注销账号 - 第一步验证
@@ -173,13 +161,13 @@ export default function Profile() {
 
     // 验证确认文本
     if (cancelAccountData.confirmText !== '确认注销') {
-      showToastMessage('请输入"确认注销"以继续', 'error');
+      show('请输入"确认注销"以继续', { type: 'error' });
       return;
     }
 
     // 验证协议勾选
     if (!cancelAccountData.agreedToPolicy) {
-      showToastMessage('请阅读并同意账号注销协议', 'error');
+      show('请阅读并同意账号注销协议', { type: 'error' });
       return;
     }
 
@@ -193,7 +181,7 @@ export default function Profile() {
 
     // 模拟API调用
     setTimeout(() => {
-      showToastMessage('账号注销成功，即将退出登录...', 'success');
+      show('账号注销成功，即将退出登录...', { type: 'success' });
       setLoading(false);
       setShowCancelConfirm(false);
 
@@ -216,11 +204,6 @@ export default function Profile() {
 
   return (
     <div className="profile-page">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 账号注销二次确认弹窗 */}
       {showCancelConfirm && (
         <div className="modal-overlay">

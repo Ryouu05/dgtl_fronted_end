@@ -2,11 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login as ApiLogin } from "@/api/auth";
 import { isAdmin } from "@/utils/auth";
+import { useToast } from '@/hooks/useToast';
 import "./Login.scss";
 
 type LoginType = "password" | "sms" | "wechat";
-type ToastType = "success" | "error" | "info";
-
 // 后端API响应格式
 interface ApiResponse<T = any> {
   code: number;
@@ -27,6 +26,7 @@ function saveLoginResult(result: Record<string, unknown>) {
 
 function Login() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [loginType, setLoginType] = useState<LoginType>("password");
   const [formData, setFormData] = useState({
     username: "",
@@ -35,21 +35,11 @@ function Login() {
   });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastType, setToastType] = useState<ToastType>("info");
-
-  const showToastMessage = (message: string, type: ToastType) => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.username || !formData.password) {
-      showToastMessage("请填写账号和密码", "error");
+      show("请填写账号和密码", { type: "error" });
       return;
     }
     setLoading(true);
@@ -62,15 +52,16 @@ function Login() {
       // 后端返回格式: {code, message, result}
       if (res.code === 200) {
         saveLoginResult(res.result);
-        showToastMessage("登录成功！", "success");
+        show("登录成功！", { type: "success" });
         const targetPath = isAdmin() ? "/dashboard" : "/home";
-        setTimeout(() => navigate(targetPath), 800);
+        // setTimeout(() => navigate(targetPath), 800);
+        navigate(targetPath)
       } else {
-        showToastMessage(res.message || "账号或密码错误", "error");
+        show(res.message || "账号或密码错误", { type: "error" });
       }
     } catch (err: unknown) {
       const e = err as { message?: string };
-      showToastMessage(e?.message || "网络错误，请检查连接", "error");
+      show(e?.message || "网络错误，请检查连接", { type: "error" });
     } finally {
       setLoading(false);
     }
@@ -78,11 +69,6 @@ function Login() {
 
   return (
     <div className="login-container">
-      {/* Toast 提示 */}
-      {showToast && (
-        <div className={`toast toast-${toastType}`}>{toastMessage}</div>
-      )}
-
       {/* 左侧视觉区 */}
       <div className="visual-section">
         <div className="visual-content">

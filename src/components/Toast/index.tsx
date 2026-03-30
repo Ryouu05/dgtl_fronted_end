@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 export interface ToastProps {
   /** Toast 消息内容 */
   message: string;
@@ -33,21 +31,7 @@ export default function Toast({
   message,
   type = 'info',
   show,
-  duration = 3000,
-  onClose,
 }: ToastProps) {
-  // 使用 useEffect 管理定时器生命周期，避免重复设置
-  useEffect(() => {
-    if (show && duration > 0) {
-      const timer = setTimeout(() => {
-        onClose?.();
-      }, duration);
-
-      // 清理函数：组件卸载或依赖变化时清除定时器
-      return () => clearTimeout(timer);
-    }
-  }, [show, duration, onClose]);
-
   if (!show) return null;
 
   return (
