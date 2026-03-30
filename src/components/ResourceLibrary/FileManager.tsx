@@ -34,6 +34,7 @@ import {
   DeleteDocFile
 } from '@/api/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
+import { useToast } from '@/hooks/useToast';
 import type { FileInfo } from '@/components/FileUpload';
 import './FileManager.scss';
 
@@ -51,6 +52,7 @@ export default function FileManager({
   isAdmin
 }: FileManagerProps) {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [files, setFiles] = useState<(VideoFile | DocFile)[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadFiles, setUploadFiles] = useState<FileInfo[]>([]);
@@ -112,20 +114,20 @@ export default function FileManager({
     // 验证文件类型
     if (libraryType === LibraryType.VIDEO) {
       if (!file.name.toLowerCase().endsWith('.mp4')) {
-        alert('请上传 MP4 格式的视频文件');
+        show('请上传 MP4 格式的视频文件', { type: 'error' });
         return;
       }
       if (file.size > 500 * 1024 * 1024) {
-        alert('视频文件不能超过 500MB');
+        show('视频文件不能超过 500MB', { type: 'error' });
         return;
       }
     } else {
       if (!file.name.toLowerCase().endsWith('.pdf')) {
-        alert('请上传 PDF 格式的文档文件');
+        show('请上传 PDF 格式的文档文件', { type: 'error' });
         return;
       }
       if (file.size > 200 * 1024 * 1024) {
-        alert('文档文件不能超过 200MB');
+        show('文档文件不能超过 200MB', { type: 'error' });
         return;
       }
     }
@@ -186,7 +188,7 @@ export default function FileManager({
       loadFiles();
     } catch (error) {
       console.error('上传失败:', error);
-      alert('上传失败，请重试');
+      show('上传失败，请重试', { type: 'error' });
     }
   };
 
@@ -243,7 +245,7 @@ export default function FileManager({
       loadFiles();
     } catch (error) {
       console.error('更新配置失败:', error);
-      alert('更新失败，请重试');
+      show('更新失败，请重试', { type: 'error' });
     }
   };
 
@@ -306,7 +308,7 @@ export default function FileManager({
       loadFiles();
     } catch (error) {
       console.error('删除失败:', error);
-      alert('删除失败，请重试');
+      show('删除失败，请重试', { type: 'error' });
     }
   };
 
@@ -321,7 +323,7 @@ export default function FileManager({
     if (!currentFile || !newFileName.trim()) return;
 
     if (newFileName.length > 50) {
-      alert('文件名不能超过50个字符');
+      show('文件名不能超过50个字符', { type: 'error' });
       return;
     }
 
@@ -338,7 +340,7 @@ export default function FileManager({
       loadFiles();
     } catch (error) {
       console.error('重命名失败:', error);
-      alert('重命名失败，请重试');
+      show('重命名失败，请重试', { type: 'error' });
     }
   };
 

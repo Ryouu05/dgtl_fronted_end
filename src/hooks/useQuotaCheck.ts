@@ -5,6 +5,7 @@
 
 import { useState, useCallback } from 'react';
 import { GetUserQuotaUsage, CheckCanCreateFigure, CheckCanCloneVoice, CheckStorageSpace } from '@/api/quota';
+import { useToast } from '@/hooks/useToast';
 
 export interface QuotaUsage {
   figureUsed: number;
@@ -29,6 +30,7 @@ export interface QuotaCheckOptions {
 export const useQuotaCheck = () => {
   const [loading, setLoading] = useState(false);
   const [quotaUsage, setQuotaUsage] = useState<QuotaUsage | null>(null);
+  const { show } = useToast();
 
   /**
    * 获取用户额度使用情况
@@ -83,7 +85,7 @@ export const useQuotaCheck = () => {
           const message = customMessage || result.message || '已达到使用限制，无法继续操作';
           console.log('❌ 额度检查失败:', message);
           if (showAlert) {
-            alert(message);
+            show(message, { type: 'warning' });
           }
           return false;
         }
@@ -104,7 +106,7 @@ export const useQuotaCheck = () => {
         setLoading(false);
       }
     }
-  }, [isAdmin]);
+  }, [isAdmin, show]);
 
   /**
    * 检查是否可以创建形象

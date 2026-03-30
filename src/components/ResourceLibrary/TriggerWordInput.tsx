@@ -4,6 +4,7 @@
  */
 
 import { useState, KeyboardEvent } from 'react';
+import { useToast } from '@/hooks/useToast';
 import './TriggerWordInput.scss';
 
 interface TriggerWordInputProps {
@@ -20,6 +21,7 @@ export default function TriggerWordInput({
   maxLength = 20
 }: TriggerWordInputProps) {
   const [inputValue, setInputValue] = useState('');
+  const { show } = useToast();
 
   // 解析触发词数组
   const tags = value
@@ -32,11 +34,11 @@ export default function TriggerWordInput({
     const trimmedTag = tag.trim();
     if (!trimmedTag) return;
     if (tags.includes(trimmedTag)) {
-      alert('该触发词已存在');
+      show('该触发词已存在', { type: 'warning' });
       return;
     }
     if (tags.length >= 10) {
-      alert('最多只能添加10个触发词');
+      show('最多只能添加10个触发词', { type: 'warning' });
       return;
     }
     onChange([...tags, trimmedTag].join(','));

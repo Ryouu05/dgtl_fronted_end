@@ -4,11 +4,13 @@ import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import { SaveBackground, UploadBackgroundImage } from '@/api/background';
 import { GetUserList } from '@/api/user';
+import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
 export default function BackgroundAdd() {
   const navigate = useNavigate();
+  const { show } = useToast();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -45,7 +47,7 @@ export default function BackgroundAdd() {
     e.preventDefault();
 
     if (!formData.image) {
-      alert('请上传背景图片');
+      show('请上传背景图片', { type: 'error' });
       return;
     }
 
@@ -58,7 +60,7 @@ export default function BackgroundAdd() {
       const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
 
       if (uploadRes?.code !== 200 || !uploadRes?.result) {
-        alert('图片上传失败，请重试');
+        show('图片上传失败，请重试', { type: 'error' });
         setLoading(false);
         return;
       }
@@ -74,7 +76,7 @@ export default function BackgroundAdd() {
         description: formData.description,
         url: imageUrl,
         type: 1, // 图片类型
-        orientation: formData.orientation // 横版/竖版
+        ...(isAdminUser ? { orientation: formData.orientation } : {}) // 管理员可设置横版/竖版
       };
 
       // 资源所有者信息
@@ -83,7 +85,7 @@ export default function BackgroundAdd() {
         payload.userId = '';
       } else if (ownerType === 'user') {
         if (!selectedUserId) {
-          alert('请选择用户');
+          show('请选择用户', { type: 'error' });
           setLoading(false);
           return;
         }
@@ -92,14 +94,14 @@ export default function BackgroundAdd() {
 
       const res = await SaveBackground(payload) as any;
       if (res?.code === 200) {
-        alert('保存成功');
+        show('保存成功', { type: 'success' });
         navigate('/background?t=' + Date.now());
       } else {
-        alert(res?.message || '保存失败');
+        show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存失败:', error);
-      alert(error.message || '保存失败');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -184,6 +186,12 @@ export default function BackgroundAdd() {
               uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
               icon={<i className="fas fa-image"></i>}
             />
+            {!isAdminUser && (
+              <div className="bg-image-specs">
+                <p>横版背景图，推荐比例16:9，分辨率不低于1K</p>
+                <p>竖版背景图，推荐比例3:4，分辨率不低于1K</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -213,16 +221,18 @@ export default function BackgroundAdd() {
               onChange={(e) => handleInputChange('description', e.target.value)}
             />
           </div>
-          <div className="form-group">
-            <label className="form-label">方向</label>
-            <FormSelect
-              value={formData.orientation}
-              onChange={(e) => handleInputChange('orientation', e.target.value)}
-            >
-              <option value="horizontal">横版</option>
-              <option value="vertical">竖版</option>
-            </FormSelect>
-          </div>
+          {isAdminUser && (
+            <div className="form-group">
+              <label className="form-label">方向</label>
+              <FormSelect
+                value={formData.orientation}
+                onChange={(e) => handleInputChange('orientation', e.target.value)}
+              >
+                <option value="horizontal">横版</option>
+                <option value="vertical">竖版</option>
+              </FormSelect>
+            </div>
+          )}
         </div>
 
         {/* 操作按钮 */}

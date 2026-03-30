@@ -5,6 +5,7 @@ import FormSelect from '@/components/FormSelect';
 import { SaveVoice, VoiceToText, SynthesizeSpeech } from '@/api/voice';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -20,6 +21,7 @@ const SAMPLE_TEXTS = [
 
 export default function VoiceAdd() {
   const navigate = useNavigate();
+  const { show } = useToast();
   // 获取用户角色
   const userRole = localStorage.getItem('userRole') || 'user';
   const [searchParams] = useSearchParams();
@@ -135,12 +137,12 @@ export default function VoiceAdd() {
   const handleClone = async () => {
     // 验证必填项
     if (!formData.name.trim()) {
-      alert('请输入声音名称');
+      show('请输入声音名称', { type: 'error' });
       return;
     }
 
     if (!formData.auditionText.trim()) {
-      alert('请输入试听文本');
+      show('请输入试听文本', { type: 'error' });
       return;
     }
 
@@ -174,11 +176,11 @@ export default function VoiceAdd() {
 
         console.log('✓ 声音克隆完成！');
       } else {
-        alert('声音克隆失败，请重试');
+        show('声音克隆失败，请重试', { type: 'error' });
       }
     } catch (error) {
       console.error('克隆异常:', error);
-      alert('声音克隆失败，请重试');
+      show('声音克隆失败，请重试', { type: 'error' });
     } finally {
       setIsCloning(false);
     }
@@ -188,13 +190,13 @@ export default function VoiceAdd() {
   const handleSave = async () => {
     // 检查是否上传了音频文件
     if (getType === 'upload' && !formData.audio) {
-      alert('请上传音频文件');
+      show('请上传音频文件', { type: 'error' });
       return;
     }
 
     // 检查是否录制了音频
     if (getType === 'record' && !recordedAudioUrl) {
-      alert('请录制音频');
+      show('请录制音频', { type: 'error' });
       return;
     }
 
@@ -291,15 +293,15 @@ export default function VoiceAdd() {
 
       if (res?.code === 200) {
         console.log('✓ 保存成功！');
-        alert('保存成功');
+        show('保存成功', { type: 'success' });
         navigate(`/voice?from=${fromParam}&t=` + Date.now());
       } else {
         console.error('保存失败:', res?.message);
-        alert(res?.message || '保存失败');
+        show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
       console.error('保存异常:', error);
-      alert(error.message || '保存失败');
+      show(error.message || '保存失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -345,7 +347,7 @@ export default function VoiceAdd() {
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           setMicBlockedReason('当前浏览器不支持麦克风录制，请使用最新版 Chrome/Edge。');
-          alert('您的浏览器不支持麦克风访问，请使用现代浏览器并确保使用 HTTPS 协议');
+          show('您的浏览器不支持麦克风访问，请使用现代浏览器并确保使用 HTTPS 协议', { type: 'warning' });
           return;
         }
 
@@ -396,21 +398,21 @@ export default function VoiceAdd() {
       } catch (err: any) {
         console.error('录制失败:', err);
         if (err.name === 'NotAllowedError') {
-          setMicBlockedReason('麦克风权限被拒绝，请在浏览器地址栏左侧站点权限中改为“允许”。');
-          alert('麦克风权限被拒绝。请在浏览器地址栏中允许麦克风访问权限。');
+          setMicBlockedReason('麦克风权限被拒绝，请在浏览器地址栏左侧站点权限中改为"允许"。');
+          show('麦克风权限被拒绝。请在浏览器地址栏中允许麦克风访问权限。', { type: 'warning' });
           setMicPermission('denied');
         } else if (err.name === 'NotFoundError') {
           setMicBlockedReason('未检测到麦克风设备，请检查系统音频输入设备。');
-          alert('未找到麦克风设备，请检查设备连接');
+          show('未找到麦克风设备，请检查设备连接', { type: 'error' });
         } else if (err.name === 'NotReadableError') {
           setMicBlockedReason('麦克风被其他应用占用或系统层面不可读，请关闭占用程序后重试。');
-          alert('麦克风当前不可用，可能被其他应用占用。');
+          show('麦克风当前不可用，可能被其他应用占用。', { type: 'error' });
         } else if (err.name === 'SecurityError') {
           setMicBlockedReason('浏览器安全策略阻止了录音，请检查是否为 HTTPS 页面。');
-          alert('浏览器安全策略阻止了录音，请检查页面访问协议。');
+          show('浏览器安全策略阻止了录音，请检查页面访问协议。', { type: 'error' });
         } else {
           setMicBlockedReason(err?.message || '未知错误导致麦克风不可用。');
-          alert('无法启动录音: ' + err.message);
+          show('无法启动录音: ' + err.message, { type: 'error' });
         }
       }
     } else {
@@ -501,12 +503,12 @@ export default function VoiceAdd() {
         audio.onended = () => setIsPlayingTTS(false);
         audio.play().catch(err => console.error('播放失败:', err));
       } else {
-        alert('语音合成失败，请重试');
+        show('语音合成失败，请重试', { type: 'error' });
         setIsPlayingTTS(false);
       }
     } catch (error) {
       console.error('TTS调用失败:', error);
-      alert('语音合成失败，请重试');
+      show('语音合成失败，请重试', { type: 'error' });
       setIsPlayingTTS(false);
     }
   };

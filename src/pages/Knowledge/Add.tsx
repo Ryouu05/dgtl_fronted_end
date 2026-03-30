@@ -12,6 +12,7 @@ import {
   ImportQAItems,
   SaveQAItem
 } from '@/api/knowledge';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
@@ -20,6 +21,7 @@ type QaInputType = 'upload' | 'manual';
 export default function KnowledgeAdd() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { show } = useToast();
   const isAdminUser = isAdmin();
   const typeParam = searchParams.get('type') as KbType | null;
   const fromParam = searchParams.get('from') || 'system';
@@ -61,12 +63,12 @@ export default function KnowledgeAdd() {
 
   const validateForm = () => {
     if (ownerType === 'user' && !selectedUserId) {
-      alert('请选择用户');
+      show('请选择用户', { type: 'error' });
       return false;
     }
 
     if (!formData.name.trim()) {
-      alert('请输入知识库名称');
+      show('请输入知识库名称', { type: 'error' });
       return false;
     }
 
@@ -102,7 +104,7 @@ export default function KnowledgeAdd() {
       if (ownerType === 'user') {
         // 私有资源：需要指定用户
         if (!selectedUserId) {
-          alert('请选择用户');
+          show('请选择用户', { type: 'error' });
           setLoading(false);
           return;
         }
@@ -121,7 +123,7 @@ export default function KnowledgeAdd() {
         if (res?.code === 200 && res?.result) {
           kbId = res.result.id || res.result;
         } else {
-          alert(res?.message || '创建知识库失败');
+          show(res?.message || '创建知识库失败', { type: 'error' });
           setLoading(false);
           return;
         }
@@ -148,7 +150,7 @@ export default function KnowledgeAdd() {
         if (res?.code === 200 && res?.result) {
           kbId = res.result.id || res.result;
         } else {
-          alert(res?.message || '创建知识库失败');
+          show(res?.message || '创建知识库失败', { type: 'error' });
           setLoading(false);
           return;
         }
@@ -185,11 +187,11 @@ export default function KnowledgeAdd() {
         }
       }
 
-      alert('保存成功');
+      show('保存成功', { type: 'success' });
       navigate(kbType === 'doc' ? `/knowledge/doc?from=${fromParam}` : `/knowledge/qa?from=${fromParam}`);
     } catch (error: any) {
       console.error('保存失败:', error);
-      alert(error.message || '保存失败，请稍后重试');
+      show(error.message || '保存失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
     }

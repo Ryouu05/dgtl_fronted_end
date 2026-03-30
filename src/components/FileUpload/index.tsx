@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useToast } from '@/hooks/useToast';
 import './index.scss';
 
 /**
@@ -83,6 +84,7 @@ export default function FileUpload({
   showImagePreview = false,
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const { show } = useToast();
 
   const previewUrls = useMemo(
     () =>
@@ -185,12 +187,12 @@ export default function FileUpload({
 
     // 检查文件数量限制
     if (!multiple && filesArray.length > 1) {
-      alert('只能上传一个文件');
+      show('只能上传一个文件', { type: 'error' });
       return;
     }
 
     if (!isReplaceMode && files.length + filesArray.length > maxFiles) {
-      alert(`最多只能上传 ${maxFiles} 个文件`);
+      show(`最多只能上传 ${maxFiles} 个文件`, { type: 'error' });
       return;
     }
 
@@ -221,7 +223,7 @@ export default function FileUpload({
 
     // 显示错误信息
     if (errorMessages.length > 0) {
-      alert(errorMessages.join('\n'));
+      show(errorMessages.join('\n'), { type: 'error' });
     }
 
     // 如果没有有效文件，直接返回

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetQAKnowledgeList, RemoveQAKnowledge, ToggleQAKnowledgeStatus } from '@/api/knowledge';
+import { useToast } from '@/hooks/useToast';
 import './Qa.scss';
 
 interface QaKnowledge {
@@ -28,6 +29,7 @@ const formatDateTime = (raw: unknown): string => {
 };
 
 export default function QaKnowledge() {
+  const { show } = useToast();
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
 
@@ -190,11 +192,11 @@ export default function QaKnowledge() {
         console.log(`✓ 问答知识库 ${id} 状态已更新`);
       } else {
         console.error('切换状态失败:', res?.message);
-        alert(res?.message || '切换状态失败');
+        show(res?.message || '切换状态失败', { type: 'error' });
       }
     } catch (error) {
       console.error('切换状态异常:', error);
-      alert('切换状态失败，请重试');
+      show('切换状态失败，请重试', { type: 'error' });
     }
   };
 
