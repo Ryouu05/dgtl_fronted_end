@@ -244,9 +244,11 @@ export default function AvatarList() {
       </div>
 
       {/* 数字人卡片网格 */}
-      <div className="card-grid">
+      <div className={`avatar-container ${getFilteredAvatars().length === 0 ? 'empty-container' : ''}`}>
         {getFilteredAvatars().length > 0 ? (
-          getFilteredAvatars().map(renderAvatarCard)
+          <div className="card-grid">
+            {getFilteredAvatars().map(renderAvatarCard)}
+          </div>
         ) : (
           <EmptyState
             icon="robot"
