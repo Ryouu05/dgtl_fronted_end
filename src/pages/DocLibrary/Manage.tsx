@@ -9,6 +9,7 @@ import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { GetLibraryList } from '@/api/resourceLibrary';
 import { useToast } from '@/hooks/useToast';
+import { isAdmin } from '@/utils/auth';
 import { useState, useEffect } from 'react';
 import './Manage.scss';
 
@@ -16,8 +17,6 @@ export default function DocLibraryManage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { show } = useToast();
-  const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const [library, setLibrary] = useState<BaseLibrary | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -33,7 +32,7 @@ export default function DocLibraryManage() {
       const res = await GetLibraryList(
         { page: 1, pageSize: 100 },
         LibraryType.DOC,
-        isAdmin
+        isAdmin()
       );
 
       if (res?.code === 200 && res?.result?.records) {
@@ -76,7 +75,7 @@ export default function DocLibraryManage() {
         libraryId={library.id}
         libraryName={library.name}
         libraryType={LibraryType.DOC}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin()}
       />
     </div>
   );

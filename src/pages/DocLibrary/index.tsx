@@ -7,6 +7,7 @@ import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import LibraryList from '@/components/ResourceLibrary/LibraryList';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
+import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
 export default function DocLibraryList() {
@@ -15,14 +16,11 @@ export default function DocLibraryList() {
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
 
-  const userRole = localStorage.getItem('userRole') || 'user';
-  // 后端定义: 0=管理员, 1=普通用户
-  const isAdmin = userRole === '0' || userRole === 'admin';
   const isUserPage = path?.startsWith('user/');
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = isAdmin ? '文档资源库管理' : '我的文档资源库';
-  const pageSubtitle = isAdmin
+  const pageTitle = isAdmin() ? '文档资源库管理' : '我的文档资源库';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的文档资源库'
     : '管理我的文档资源库';
 
@@ -34,7 +32,7 @@ export default function DocLibraryList() {
   // 处理编辑
   const handleEdit = (library: BaseLibrary) => {
     // 系统资源库只有管理员可以编辑
-    if (library.isSystem && !isAdmin) {
+    if (library.isSystem && !isAdmin()) {
       return;
     }
     navigate(`/${isUserPage ? 'user/' : ''}resource-library/doc/edit/${library.id}`);
@@ -61,7 +59,7 @@ export default function DocLibraryList() {
 
       <LibraryList
         libraryType={LibraryType.DOC}
-        isAdmin={isAdmin && !isUserPage}
+        isAdmin={isAdmin() && !isUserPage}
         onManage={handleManage}
         onEdit={handleEdit}
       />

@@ -65,16 +65,7 @@ export default function KnowledgeEdit() {
   const { id } = useParams<{ id: string }>();
   const { show } = useToast();
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
   const kb = allKnowledgeBases.find(k => k.id === Number(id));
-
-  // 通过 userId 判定资源归属：userId 为空表示公共资源
-  const isSystemResource = !kb?.userId;
-
-  // 判断是否为只读模式：普通用户编辑系统资源时启用
-  const isReadOnly = userRole === 'user' && isSystemResource;
 
   const [formData, setFormData] = useState({
     name: kb?.name ?? '',
@@ -391,7 +382,7 @@ export default function KnowledgeEdit() {
         <h1 className="page-title">编辑知识库</h1>
       </div>
 
-      <ReadOnlyWrapper isReadOnly={isReadOnly}>
+      <ReadOnlyWrapper ownerId={kb.userId}>
         <form onSubmit={handleSubmit} className="kb-form">
         {/* 知识库类型（只读） */}
         <div className="form-section">

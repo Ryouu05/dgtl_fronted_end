@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetDocKnowledgeList, RemoveDocKnowledge, ToggleDocKnowledgeStatus } from '@/api/knowledge';
+import { isAdmin } from '@/utils/auth';
 import './Doc.scss';
 
 interface DocKnowledge {
@@ -39,21 +40,18 @@ export default function DocKnowledge() {
   const [knowledgeList, setKnowledgeList] = useState<DocKnowledge[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
   // 根据角色确定标签名称
-  const tabLabels = userRole === 'admin'
+  const tabLabels = isAdmin()
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 
   // 根据角色和当前标签页确定页面标题和副标题
-  const pageTitle = userRole === 'admin'
+  const pageTitle = isAdmin()
     ? '文档知识库管理'
     : currentTab === 'system'
       ? '公共文档知识库'
       : '我的文档知识库';
-  const pageSubtitle = userRole === 'admin'
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的文档知识库'
     : currentTab === 'system'
       ? '管理公共文档知识库'

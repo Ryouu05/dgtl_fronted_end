@@ -38,12 +38,14 @@ export default defineConfig({
             '/upload/application': {
                 target: 'http://192.168.0.203:10002',
                 changeOrigin: true
-                // rewrite: path => path.replace(/^\/digitalhuman2d-api/, ''),
-                // configure: (proxy, options) => {
-                //     proxy.on('proxyReq', (proxyReq, req) => {
-                //         console.log(`[vite-proxy] ${req.method} ${req.url} -> ${options.target}${proxyReq.path}`)
-                //     })
-                // }
+            },
+            '/upload/background': {
+                target: 'http://192.168.0.203:10002',
+                changeOrigin: true
+            },
+            '/upload/voice': {
+                target: 'http://192.168.0.203:10002',
+                changeOrigin: true
             }
         }
     }

@@ -9,6 +9,7 @@ import { GetVoiceList } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
 import { isAdmin } from '@/utils/auth';
+import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
 import './Add.scss';
 
 interface FormData {
@@ -44,8 +45,6 @@ export default function AvatarAdd() {
 
   // 检查是否是管理员
   const isAdminUser = isAdmin();
-
-  console.warn(isAdmin)
 
   useEffect(() => {
     loadUserList();
@@ -247,6 +246,15 @@ export default function AvatarAdd() {
   const getBackgroundName = (value: string) => {
     const bg = backgrounds.find(b => b.id === value);
     return bg?.name || '请选择背景';
+  };
+
+  const getBackgroundOptionText = (bg: any) => {
+    const orientation = bg.orientation ? BACKGROUND_ORIENTATION_TEXT[bg.orientation] || '' : '';
+    const owner = bg.userId == null
+      ? (isAdminUser ? '系统' : '公共')
+      : (isAdminUser ? '用户' : '我的');
+    const tags = [orientation, owner].filter(Boolean).join(' · ');
+    return tags ? `${bg.name}（${tags}）` : bg.name;
   };
 
   const getVoiceName = (value: string) => {
@@ -458,7 +466,7 @@ export default function AvatarAdd() {
               <option value="">请选择背景</option>
               {backgrounds.map(bg => (
                 <option key={bg.id} value={bg.id}>
-                  {bg.name}
+                  {getBackgroundOptionText(bg)}
                 </option>
               ))}
             </FormSelect>
@@ -683,17 +691,17 @@ export default function AvatarAdd() {
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
+            type="submit"
+            className="btn btn-success"
+          >
+            创建
+          </button>
+          <button
             type="button"
             className="btn btn-cancel"
             onClick={() => navigate('/figure')}
           >
             取消
-          </button>
-          <button
-            type="submit"
-            className="btn btn-success"
-          >
-            创建
           </button>
         </div>
       </form>

@@ -621,18 +621,18 @@ export default function FigureAdd() {
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
-            type="button"
-            className="btn-cancel"
-            onClick={() => navigate('/avatar')}
-          >
-            取消
-          </button>
-          <button
             type="submit"
             className="btn-submit"
             disabled={isSubmitting}
           >
             {isSubmitting ? '创建中...' : '创建'}
+          </button>
+          <button
+            type="button"
+            className="btn-cancel"
+            onClick={() => navigate('/avatar')}
+          >
+            取消
           </button>
         </div>
       </form>

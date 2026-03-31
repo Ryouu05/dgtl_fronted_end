@@ -6,6 +6,7 @@
 import { useState, useCallback } from 'react';
 import { GetUserQuotaUsage, CheckCanCreateFigure, CheckCanCloneVoice, CheckStorageSpace } from '@/api/quota';
 import { useToast } from '@/hooks/useToast';
+import { isAdmin } from '@/utils/auth';
 
 export interface QuotaUsage {
   figureUsed: number;
@@ -51,10 +52,6 @@ export const useQuotaCheck = () => {
   /**
    * 检查是否为管理员（管理员不受额度限制）
    */
-  const isAdmin = useCallback(() => {
-    const userRole = localStorage.getItem('userRole') || 'user';
-    return userRole === 'admin';
-  }, []);
 
   /**
    * 通用额度检查

@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
 import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
 import { isAdmin } from '@/utils/auth';
+import { BACKGROUND_ORIENTATION_TEXT } from '@/config';
 import './Background.scss';
 
 interface Background {
@@ -133,9 +134,16 @@ export default function BackgroundList() {
         <div className="bg-details">
           <div className="bg-title-row">
             <h3 className="bg-name" title={bg.name}>{bg.name}</h3>
-            <span className={`bg-status-badge ${bg.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
-              {bg.status === 1 ? '已启用' : '已禁用'}
-            </span>
+            <div className="bg-badges">
+              {bg.orientation && (
+                <span className={`bg-orientation-badge ${bg.orientation === 'horizontal' ? 'orientation-horizontal' : 'orientation-vertical'}`}>
+                  {BACKGROUND_ORIENTATION_TEXT[bg.orientation] || bg.orientation}
+                </span>
+              )}
+              <span className={`bg-status-badge ${bg.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+                {bg.status === 1 ? '已启用' : '已禁用'}
+              </span>
+            </div>
           </div>
           <p className="bg-desc" title={bg.description || ''}>{bg.description || '暂无描述'}</p>
           <div className="bg-card-actions">
@@ -149,7 +157,7 @@ export default function BackgroundList() {
                 <i className={`fas fa-${bg.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
-            <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn" title="编辑">
+            <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
               <i className="fas fa-edit"></i>
             </Link>
             {(isAdmin() || !bg.userId) && (

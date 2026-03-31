@@ -280,9 +280,6 @@ export default function LibraryForm({
 
         {/* 操作按钮 */}
         <div className="form-actions">
-          <button type="button" className="btn-cancel" onClick={handleCancel}>
-            取消
-          </button>
           <button type="submit" className="btn-submit" disabled={loading}>
             {loading ? (
               <>
@@ -295,6 +292,9 @@ export default function LibraryForm({
                 确定
               </>
             )}
+          </button>
+          <button type="button" className="btn-cancel" onClick={handleCancel}>
+            取消
           </button>
         </div>
       </form>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
+import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { GetBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
@@ -30,7 +31,7 @@ export default function BackgroundEdit() {
     orientation: 'horizontal'
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
-  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
+  const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -54,10 +55,20 @@ export default function BackgroundEdit() {
           orientation: data.orientation || 'horizontal'
         });
 
-        // 设置当前图片URL
+        // 通过 FileUpload 的 url 属性回显已上传图片
         const imageUrl = data.previewUrl || data.url || data.imageUrl || '';
         if (imageUrl) {
-          setCurrentImageUrl(imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin));
+          setUploadedFiles([{
+            name: data.name || '背景图片',
+            size: 0,
+            url: imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin)
+          }]);
+        }
+
+        // 记录资源所属用户ID，用于只读判断
+        const resourceUserId = data.userId || data.UserId || data.user_id || '';
+        if (resourceUserId) {
+          setResourceOwnerId(String(resourceUserId));
         }
       }
     } catch (error) {
@@ -77,8 +88,9 @@ export default function BackgroundEdit() {
 
     setSaving(true);
     try {
-      // 如果上传了新图片，先上传图片
-      let imageUrl = currentImageUrl;
+      // 如果上传了新图片，先上传图片；否则使用已有图片URL
+      const existingUrl = uploadedFiles[0]?.url || '';
+      let imageUrl = existingUrl;
       if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
         const formDataUpload = new FormData();
         formDataUpload.append('file', uploadedFiles[0].file);
@@ -153,89 +165,86 @@ export default function BackgroundEdit() {
         <h1 className="page-title">编辑背景</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-form">
-        <div className="form-card">
-          <div className="form-group">
-            <label className="form-label">
-              名称 <span className="required">*</span>
-            </label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="请输入背景名称"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              required
-            />
+      <ReadOnlyWrapper ownerId={resourceOwnerId}>
+        <form onSubmit={handleSubmit} className="bg-form">
+          {/* 基本信息 */}
+          <div className="form-section">
+            <div className="section-title">基本信息</div>
+            <div className="form-group">
+              <label className="form-label">
+                名称 <span className="required">*</span>
+              </label>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="请输入背景名称"
+                value={formData.name}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">描述</label>
+              <textarea
+                className="form-textarea"
+                placeholder="请输入背景描述"
+                rows={3}
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">方向</label>
+              <FormSelect
+                value={formData.orientation?.toString() || 'horizontal'}
+                onChange={(e) => handleInputChange('orientation', e.target.value)}
+              >
+                <option value="horizontal">横版</option>
+                <option value="vertical">竖版</option>
+              </FormSelect>
+            </div>
+            <div className="form-group">
+              <label className="form-label">类型</label>
+              <FormSelect
+                value={formData.type.toString()}
+                onChange={(e) => handleInputChange('type', Number(e.target.value))}
+              >
+                <option value="1">图片</option>
+                <option value="2">视频</option>
+              </FormSelect>
+            </div>
+            <div className="form-group">
+              <label className="form-label">状态</label>
+              <FormSelect
+                value={formData.status.toString()}
+                onChange={(e) => handleInputChange('status', Number(e.target.value))}
+              >
+                <option value="1">启用</option>
+                <option value="2">禁用</option>
+              </FormSelect>
+            </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">描述</label>
-            <textarea
-              className="form-textarea"
-              placeholder="请输入背景描述"
-              rows={3}
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-            />
+          {/* 背景图片 */}
+          <div className="form-section">
+            <div className="section-title">背景图片</div>
+            <div className="form-group">
+              <FileUpload
+                accept="image/*"
+                maxFiles={1}
+                maxImageCount={1}
+                showImagePreview
+                maxSize={5 * 1024 * 1024}
+                files={uploadedFiles}
+                onFilesChange={handleFilesChange}
+                uploadText="点击或拖拽上传图片"
+                uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
+                icon={<i className="fas fa-image"></i>}
+              />
+            </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">方向</label>
-            <FormSelect
-              value={formData.orientation?.toString() || 'horizontal'}
-              onChange={(e) => handleInputChange('orientation', e.target.value)}
-            >
-              <option value="horizontal">横版</option>
-              <option value="vertical">竖版</option>
-            </FormSelect>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">类型</label>
-            <FormSelect
-              value={formData.type.toString()}
-              onChange={(e) => handleInputChange('type', Number(e.target.value))}
-            >
-              <option value="1">图片</option>
-              <option value="2">视频</option>
-            </FormSelect>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">状态</label>
-            <FormSelect
-              value={formData.status.toString()}
-              onChange={(e) => handleInputChange('status', Number(e.target.value))}
-            >
-              <option value="1">启用</option>
-              <option value="2">禁用</option>
-            </FormSelect>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">当前图片</label>
-            {currentImageUrl && (
-              <div className="current-image-preview">
-                <img src={currentImageUrl} alt="当前背景" />
-              </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">更换图片</label>
-            <FileUpload
-              accept="image/*"
-              maxFiles={1}
-              maxSize={5 * 1024 * 1024}
-              files={uploadedFiles}
-              onFilesChange={handleFilesChange}
-              uploadText="点击或拖拽上传新图片（可选）"
-              uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
-              icon={<i className="fas fa-image"></i>}
-            />
-          </div>
-
+          {/* 操作按钮 */}
           <div className="form-actions">
             <button type="submit" className="btn-submit" disabled={saving}>
               {saving ? (
@@ -254,8 +263,8 @@ export default function BackgroundEdit() {
               取消
             </Link>
           </div>
-        </div>
-      </form>
+        </form>
+      </ReadOnlyWrapper>
     </div>
   );
 }
