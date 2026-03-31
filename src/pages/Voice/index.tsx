@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
+import BaseImage from '@/components/BaseImage';
 import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import './Voice.scss';
@@ -246,10 +247,11 @@ export default function VoiceList() {
     <div key={voice.id} className="voice-card">
       <div className="voice-icon-wrapper">
         {voice.previewUrl ? (
-          <img
+          <BaseImage
             src={voice.previewUrl}
             alt={voice.name}
             className="voice-preview-image"
+            placeholderIcon="fas fa-microphone"
           />
         ) : (
           <div className="voice-icon">

@@ -9,6 +9,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 20px;
+    align-items: start; // 让卡片顶部对齐，保持各自高度不受同行卡片影响
   }
 
   // 容器样式
