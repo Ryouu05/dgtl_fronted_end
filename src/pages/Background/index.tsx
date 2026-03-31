@@ -135,7 +135,7 @@ export default function BackgroundList() {
           <div className="bg-title-row">
             <h3 className="bg-name" title={bg.name}>{bg.name}</h3>
             <div className="bg-badges">
-              {bg.orientation && (
+              {currentTab !== 'mine' && bg.orientation && (
                 <span className={`bg-orientation-badge ${bg.orientation === 'horizontal' ? 'orientation-horizontal' : 'orientation-vertical'}`}>
                   {BACKGROUND_ORIENTATION_TEXT[bg.orientation] || bg.orientation}
                 </span>
@@ -160,7 +160,7 @@ export default function BackgroundList() {
             <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
               <i className="fas fa-edit"></i>
             </Link>
-            {(isAdmin() || !bg.userId) && (
+            {(isAdmin() || currentTab === 'mine') && (
               <button
                 onClick={() => handleDelete(bg.id)}
                 className="action-btn icon-btn delete-btn"

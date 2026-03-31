@@ -19,6 +19,7 @@ export default function BackgroundAdd() {
   // 是否为编辑模式
   const isEdit = !!id;
   const isAdminUser = isAdmin();
+  const currentUserId = localStorage.getItem('userId') || '';
 
   const [formData, setFormData] = useState({
     name: '',
@@ -35,6 +36,7 @@ export default function BackgroundAdd() {
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
+  const readOnlyOwnerId = isEdit ? resourceOwnerId : currentUserId;
 
   useEffect(() => {
     if (isAdminUser) {
@@ -148,12 +150,12 @@ export default function BackgroundAdd() {
         name: formData.name,
         description: formData.description,
         type: formData.type,
-        status: formData.status,
-        orientation: formData.orientation
+        status: formData.status
       };
 
       if (isEdit) {
         payload.id = id;
+        payload.orientation = formData.orientation;
         if (imageUrl) payload.imageUrl = imageUrl;
       } else {
         payload.url = imageUrl;
@@ -238,7 +240,7 @@ export default function BackgroundAdd() {
         <h1 className="page-title">{isEdit ? '编辑背景' : '新增背景'}</h1>
       </div>
 
-      <ReadOnlyWrapper ownerId={resourceOwnerId}>
+      <ReadOnlyWrapper ownerId={readOnlyOwnerId}>
         <form onSubmit={handleSubmit} className="bg-form">
           {/* 资源所有者 - 仅新增模式的管理员可见 */}
           {!isEdit && isAdminUser && (
