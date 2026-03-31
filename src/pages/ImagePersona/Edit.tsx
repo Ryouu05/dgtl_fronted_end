@@ -1,21 +1,30 @@
 import type { FormEvent } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import FormSelect from '@/components/FormSelect';
-import { GetFigure, UpdateFigure, UploadFigureImage } from '@/api/figure';
+import { GetFigure, GetFigureVideoList, UpdateFigure, UploadFigureImage } from '@/api/figure';
 import { isAdmin } from '@/utils/auth';
+import { ACTION_TYPE, ACTION_TYPE_LABELS, type ActionType } from '@/utils/constants';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
-interface ActionVideo {
+// 后端视频数据结构
+interface AvatarVideo {
   id: string;
+  avatarId: string;
+  actionType: number;
   name: string;
-  fileName: string;
-  fileSize: string;
-  status: 'completed' | 'generating';
-  progress?: number;
-  triggers: string[];
+  videoUrl: string;
+  sort: number;
+  triggers?: string;
 }
+
+// 后端动作类型数字 -> 前端 ActionType 字符串 映射
+const ACTION_TYPE_NUMBER_MAP: Record<number, ActionType> = {
+  1: ACTION_TYPE.IDLE,
+  2: ACTION_TYPE.GREETING,
+  3: ACTION_TYPE.EXPLAINING,
+  4: ACTION_TYPE.CUSTOM,
+};
 
 interface Figure {
   id: string;
@@ -45,11 +54,13 @@ export default function FigureEdit() {
     status: true,
   });
 
-  const [actionVideos, setActionVideos] = useState<ActionVideo[]>([
-    { id: '1', name: '待机动作', fileName: 'idle.webm', fileSize: '8.5MB', status: 'completed', triggers: [] },
-    { id: '2', name: '打招呼动作', fileName: 'hello.webm', fileSize: '6.2MB', status: 'completed', triggers: ['你好', '打个招呼', '哈喽'] },
-    { id: '3', name: '讲解动作1', fileName: 'explain1.webm', fileSize: '12.3MB', status: 'completed', triggers: ['讲解', '介绍'] },
-  ]);
+  // 按动作类型分组的视频列表
+  const [videosMap, setVideosMap] = useState<Record<ActionType, AvatarVideo[]>>({
+    [ACTION_TYPE.IDLE]: [],
+    [ACTION_TYPE.GREETING]: [],
+    [ACTION_TYPE.EXPLAINING]: [],
+    [ACTION_TYPE.CUSTOM]: [],
+  });
 
   const loadFigureData = useCallback(async () => {
     if (!id) return;
@@ -90,9 +101,35 @@ export default function FigureEdit() {
     }
   }, [id]);
 
+  // 加载视频列表
+  const loadVideoList = useCallback(async () => {
+    if (!id) return;
+    try {
+      const res = await GetFigureVideoList({ avatarId: id }) as any;
+      if (res?.code === 200 && Array.isArray(res.result)) {
+        const map: Record<ActionType, AvatarVideo[]> = {
+          [ACTION_TYPE.IDLE]: [],
+          [ACTION_TYPE.GREETING]: [],
+          [ACTION_TYPE.EXPLAINING]: [],
+          [ACTION_TYPE.CUSTOM]: [],
+        };
+        for (const video of res.result) {
+          const type = ACTION_TYPE_NUMBER_MAP[video.actionType];
+          if (type) {
+            map[type].push(video);
+          }
+        }
+        setVideosMap(map);
+      }
+    } catch (error) {
+      console.error('加载视频列表失败:', error);
+    }
+  }, [id]);
+
   useEffect(() => {
     loadFigureData();
-  }, [loadFigureData]);
+    loadVideoList();
+  }, [loadFigureData, loadVideoList]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -144,10 +181,18 @@ export default function FigureEdit() {
 
   // 更新视频触发词
   const updateVideoTriggers = (videoId: string, triggersStr: string) => {
-    const newTriggers = triggersStr.split(',').map(t => t.trim()).filter(t => t);
-    setActionVideos(actionVideos.map(v =>
-      v.id === videoId ? { ...v, triggers: newTriggers } : v
-    ));
+    setVideosMap(prev => {
+      const newMap = { ...prev };
+      for (const type of Object.keys(newMap) as ActionType[]) {
+        if (newMap[type].some(v => v.id === videoId)) {
+          newMap[type] = newMap[type].map(v =>
+            v.id === videoId ? { ...v, triggers: triggersStr } : v
+          );
+          break;
+        }
+      }
+      return newMap;
+    });
   };
 
   const handleReUploadVideo = (videoId: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,16 +209,19 @@ export default function FigureEdit() {
       return;
     }
 
-    const formatFileSize = (bytes: number): string => {
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
-      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-    };
-
-    setActionVideos(prev => prev.map(v =>
-      v.id === videoId
-        ? { ...v, fileName: file.name, fileSize: formatFileSize(file.size), status: 'completed' as const }
-        : v
-    ));
+    // 更新视频在 map 中的记录
+    setVideosMap(prev => {
+      const newMap = { ...prev };
+      for (const type of Object.keys(newMap) as ActionType[]) {
+        if (newMap[type].some(v => v.id === videoId)) {
+          newMap[type] = newMap[type].map(v =>
+            v.id === videoId ? { ...v, name: file.name } : v
+          );
+          break;
+        }
+      }
+      return newMap;
+    });
 
     show('视频重新上传成功', { type: 'success' });
     e.target.value = '';
@@ -346,64 +394,52 @@ export default function FigureEdit() {
             <div className="edit-card">
               <h2 className="edit-card-title">动作视频管理</h2>
               <div className="edit-card-body">
-                {actionVideos.map(video => (
-                  <div key={video.id} className="video-item-expanded">
-                    <div className="video-header">
-                      <div className="video-thumbnail">
-                        <i className={`fas ${video.status === 'generating' ? 'fa-spinner fa-spin' : 'fa-play'} video-icon`}></i>
-                      </div>
-                      <div className="video-info">
-                        <div className="video-name">{video.name}</div>
-                        <div className={`video-meta ${video.status === 'generating' ? 'generating' : ''}`}>
-                          {video.status === 'generating'
-                            ? `生成中... ${video.progress}%`
-                            : `${video.fileName} · ${video.fileSize}`
-                          }
-                        </div>
-                      </div>
-                      {video.status === 'generating' ? (
-                        <div className="video-progress">
-                          <progress value={video.progress} max={100} className="progress-bar"></progress>
-                        </div>
-                      ) : (
-                        <>
-                          <span className="video-status-badge status-completed">已生成</span>
-                          <label className="btn-reupload-video" title="重新上传">
-                            <i className="fas fa-sync-alt"></i>
-                            重新上传
+                {[ACTION_TYPE.IDLE, ACTION_TYPE.GREETING, ACTION_TYPE.EXPLAINING, ACTION_TYPE.CUSTOM].map(actionType => {
+                  const videos = videosMap[actionType];
+                  if (!videos || videos.length === 0) return null;
+                  return (
+                    <div key={actionType} className="action-type-group">
+                      <div className="action-type-label">{ACTION_TYPE_LABELS[actionType]}</div>
+                      {videos.map(video => (
+                        <div key={video.id} className="video-item-expanded">
+                          <div className="video-header">
+                            <div className="video-thumbnail">
+                              <i className="fas fa-play video-icon"></i>
+                            </div>
+                            <div className="video-info">
+                              <div className="video-name">{video.name}</div>
+                            </div>
+                            <span className="video-status-badge status-completed">已生成</span>
+                            <label className="btn-reupload-video" title="重新上传">
+                              <i className="fas fa-sync-alt"></i>
+                              重新上传
+                              <input
+                                type="file"
+                                accept="video/webm"
+                                onChange={(e) => handleReUploadVideo(video.id, e)}
+                                className="hidden-input"
+                              />
+                            </label>
+                          </div>
+                          <div className="video-trigger-section">
+                            <label className="form-label">触发词</label>
                             <input
-                              type="file"
-                              accept="video/webm"
-                              onChange={(e) => handleReUploadVideo(video.id, e)}
-                              className="hidden-input"
+                              type="text"
+                              className="form-input"
+                              placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                              value={video.triggers || ''}
+                              onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
                             />
-                          </label>
-                        </>
-                      )}
+                            <span className="form-hint">输入触发后播放此视频的关键词，多个用逗号分隔</span>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    {video.status === 'completed' && (
-                      <div className="video-trigger-section">
-                        <label className="form-label">
-                          触发词
-                          {video.name.includes('待机') && <span className="required"> *</span>}
-                        </label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
-                          value={video.triggers.join(',')}
-                          onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
-                        />
-                        <span className="form-hint">
-                          {video.name.includes('待机')
-                            ? '待机动作通常不需要触发词，可以留空'
-                            : '输入触发后播放此视频的关键词，多个用逗号分隔'
-                          }
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
+                {Object.values(videosMap).every(v => v.length === 0) && (
+                  <div className="empty-videos">暂无动作视频</div>
+                )}
               </div>
             </div>
 
