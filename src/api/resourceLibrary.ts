@@ -21,6 +21,31 @@ import {
 } from '@/types/resourceLibrary';
 import { get, post } from './axios-init';
 
+function normalizeVideoFile(record: any): VideoFile {
+  const driveModeRaw = Number(record?.driveMode);
+  const driveMode = driveModeRaw === 2 ? VideoDriveMode.AUDIO : VideoDriveMode.TEXT;
+  return {
+    ...record,
+    config: {
+      triggerWords: record?.config?.triggerWords ?? record?.triggerWords ?? '',
+      enableNarrator: record?.config?.enableNarrator ?? Number(record?.enableNarrator) === 1,
+      driveMode: record?.config?.driveMode ?? driveMode,
+      narrationContent: record?.config?.narrationContent ?? record?.narrationContent ?? ''
+    }
+  } as VideoFile;
+}
+
+function normalizeDocFile(record: any): DocFile {
+  return {
+    ...record,
+    config: {
+      triggerWords: record?.config?.triggerWords ?? record?.triggerWords ?? '',
+      enableNarrator: record?.config?.enableNarrator ?? Number(record?.enableNarrator) === 1,
+      narrationContent: record?.config?.narrationContent ?? record?.narrationContent ?? ''
+    }
+  } as DocFile;
+}
+
 // ==================== 资源库接口 ====================
 
 /**
@@ -43,7 +68,7 @@ export async function GetLibraryList(
   };
 
   if (params.source) {
-    queryParams.source = params.source;
+    queryParams.source = params.source === LibrarySource.SYSTEM ? 1 : 2;
   }
   if (params.keyword) {
     queryParams.keyword = params.keyword;
@@ -55,18 +80,35 @@ export async function GetLibraryList(
   return get(endpoint, queryParams);
 }
 
+export async function GetLibrary(
+  params: { id: string },
+  libraryType: LibraryType
+): Promise<{ code: number; result: BaseLibrary }> {
+  const endpoint = libraryType === LibraryType.VIDEO ? '/VideoLibrary/get' : '/DocLibrary/get';
+  return get(endpoint, params);
+}
+
 /**
  * 创建资源库
  */
 export async function CreateLibrary(data: {
   name: string;
   description?: string;
-  isSystem: boolean;
   userId?: string;
   type: LibraryType;
 }): Promise<{ code: number; result: BaseLibrary }> {
   const endpoint = data.type === LibraryType.VIDEO ? '/VideoLibrary/save' : '/DocLibrary/save';
-  return post(endpoint, data);
+
+  // 转换数据格式以匹配后端期望
+  const requestData = {
+    name: data.name,
+    description: data.description || '',
+    // userId为空字符串表示公共资源，有值表示私有资源
+    ...(data.userId !== undefined && { userId: data.userId })
+  };
+
+  console.log('创建资源库请求数据:', requestData);
+  return post(endpoint, requestData);
 }
 
 /**
@@ -79,7 +121,15 @@ export async function UpdateLibrary(data: {
   type: LibraryType;
 }): Promise<{ code: number }> {
   const endpoint = data.type === LibraryType.VIDEO ? '/VideoLibrary/update' : '/DocLibrary/update';
-  return post(endpoint, data);
+
+  // 转换数据格式以匹配后端期望
+  const requestData = {
+    id: data.id,
+    name: data.name,
+    description: data.description || ''
+  };
+
+  return post(endpoint, requestData);
 }
 
 /**
@@ -90,7 +140,13 @@ export async function DeleteLibrary(data: {
   type: LibraryType;
 }): Promise<{ code: number }> {
   const endpoint = data.type === LibraryType.VIDEO ? '/VideoLibrary/remove' : '/DocLibrary/remove';
-  return post(endpoint, data);
+
+  // 转换数据格式以匹配后端期望
+  const requestData = {
+    id: data.id
+  };
+
+  return post(endpoint, requestData);
 }
 
 /**
@@ -111,7 +167,11 @@ export async function ToggleLibraryStatus(
 export async function GetVideoFileList(
   params: FileListParams
 ): Promise<{ code: number; result: FileListResponse<VideoFile> }> {
-  return get('/VideoLibrary/fileList', { libraryId: params.libraryId });
+  const res = await get('/VideoLibrary/fileList', { libraryId: params.libraryId }) as any;
+  if (res?.code === 200 && Array.isArray(res?.result?.records)) {
+    res.result.records = res.result.records.map((record: any) => normalizeVideoFile(record));
+  }
+  return res;
 }
 
 /**
@@ -144,7 +204,20 @@ export async function UpdateVideoFile(data: {
   config?: VideoFileConfig;
   status?: LibraryStatus;
 }): Promise<{ code: number }> {
-  return post('/VideoLibrary/updateFile', data);
+  const requestData: any = { id: data.id };
+  if (data.name !== undefined) {
+    requestData.name = data.name;
+  }
+  if (data.status !== undefined) {
+    requestData.status = data.status;
+  }
+  if (data.config) {
+    requestData.triggerWords = data.config.triggerWords;
+    requestData.enableNarrator = data.config.enableNarrator ? 1 : 0;
+    requestData.driveMode = data.config.driveMode === VideoDriveMode.TEXT ? 1 : 2;
+    requestData.narrationContent = data.config.narrationContent || '';
+  }
+  return post('/VideoLibrary/updateFile', requestData);
 }
 
 /**
@@ -165,7 +238,11 @@ export async function DeleteVideoFile(data: {
 export async function GetDocFileList(
   params: FileListParams
 ): Promise<{ code: number; result: FileListResponse<DocFile> }> {
-  return get('/DocLibrary/fileList', { libraryId: params.libraryId });
+  const res = await get('/DocLibrary/fileList', { libraryId: params.libraryId }) as any;
+  if (res?.code === 200 && Array.isArray(res?.result?.records)) {
+    res.result.records = res.result.records.map((record: any) => normalizeDocFile(record));
+  }
+  return res;
 }
 
 /**
@@ -197,7 +274,19 @@ export async function UpdateDocFile(data: {
   config?: DocFileConfig;
   status?: LibraryStatus;
 }): Promise<{ code: number }> {
-  return post('/DocLibrary/updateFile', data);
+  const requestData: any = { id: data.id };
+  if (data.name !== undefined) {
+    requestData.name = data.name;
+  }
+  if (data.status !== undefined) {
+    requestData.status = data.status;
+  }
+  if (data.config) {
+    requestData.triggerWords = data.config.triggerWords;
+    requestData.enableNarrator = data.config.enableNarrator ? 1 : 0;
+    requestData.narrationContent = data.config.narrationContent || '';
+  }
+  return post('/DocLibrary/updateFile', requestData);
 }
 
 /**

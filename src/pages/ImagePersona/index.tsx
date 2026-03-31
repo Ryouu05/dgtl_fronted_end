@@ -15,7 +15,7 @@ interface Figure {
   gender?: string;
   description?: string;
   status: number; // 1=启用, 2=禁用
-  isSystem?: boolean;
+  userId?: string;
   createType?: number; // 1=AI生成, 2=上传文件
   createTime?: number;
   previewUrl?: string;
@@ -111,7 +111,7 @@ export default function FigureList() {
           gender: item.gender ?? '',
           description: item.description ?? '',
           status: item.status ?? 1,
-          isSystem: !item.userId, // 根据 userId 是否为空判断是否为系统资源
+          userId: item.userId,
           createType: item.createType ?? '',
           createTime: item.createTime ?? Date.now(),
           previewUrl: item.previewUrl ?? '',
@@ -303,7 +303,7 @@ export default function FigureList() {
                     <Link to={`/avatar/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
                       <i className="fas fa-edit"></i>
                     </Link>
-                    {(isAdmin() || !figure.isSystem) && (
+                    {(isAdmin() || figure.userId) && (
                       <button
                         onClick={() => handleDelete(figure.id)}
                         className="action-btn icon-btn delete-btn"

@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Register as ApiRegister } from "@/api/auth";
+import { Register as ApiRegister, SendSmsCode } from "@/api/auth";
 import { useToast } from "@/hooks/useToast";
 import "./Register.scss";
 
-// 后端API响应格式
-interface ApiResponse<T = any> {
+interface ApiResponse<T = unknown> {
   code: number;
   message: string;
   result: T;
@@ -17,15 +16,53 @@ function Register() {
   const [formData, setFormData] = useState({
     username: "",
     phone: "",
+    smsCode: "",
     password: "",
     confirmPassword: "",
     agreeTerms: false,
   });
   const [loading, setLoading] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [countdown, setCountdown] = useState(0);
 
-  const sendSmsCode = () => {
-    // 短信验证码功能暂未开放，注册直接用账号+密码+手机号
-    show("短信验证码功能暂未开放", { type: "info" });
+  useEffect(() => {
+    if (countdown <= 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => setCountdown((prev) => prev - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [countdown]);
+
+  const handleSendSmsCode = async () => {
+    if (!formData.phone) {
+      show("请先输入手机号", { type: "error" });
+      return;
+    }
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    if (!phoneRegex.test(formData.phone)) {
+      show("请输入正确的手机号", { type: "error" });
+      return;
+    }
+
+    setSendingCode(true);
+    try {
+      const res = (await SendSmsCode({
+        phone: formData.phone,
+        scene: "register",
+      })) as ApiResponse;
+
+      if (res.code === 200) {
+        show("验证码已发送", { type: "success" });
+        setCountdown(60);
+      } else {
+        show(res.message || "验证码发送失败", { type: "error" });
+      }
+    } catch (err: unknown) {
+      const e = err as { message?: string };
+      show(e?.message || "验证码发送失败，请稍后重试", { type: "error" });
+    } finally {
+      setSendingCode(false);
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -42,6 +79,10 @@ function Register() {
     const phoneRegex = /^1[3-9]\d{9}$/;
     if (!phoneRegex.test(formData.phone)) {
       show("请输入正确的手机号", { type: "error" });
+      return;
+    }
+    if (!formData.smsCode) {
+      show("请输入短信验证码", { type: "error" });
       return;
     }
     if (!formData.password) {
@@ -63,17 +104,16 @@ function Register() {
 
     setLoading(true);
     try {
-      const res = await ApiRegister({
-        code: formData.username,
+      const res = (await ApiRegister({
+        username: formData.username,
         password: formData.password,
         phone: formData.phone,
-        name: formData.username,
-      }) as ApiResponse;
-      
-      // 后端返回格式: {code, message, result}
+        code: formData.smsCode,
+      })) as ApiResponse;
+
       if (res.code === 200) {
-        show("注册成功！即将跳转到登录页面...", { type: "success" });
-        setTimeout(() => navigate("/login"), 1500);
+        show("注册成功，即将跳转到登录页", { type: "success" });
+        setTimeout(() => navigate("/login"), 1200);
       } else {
         show(res.message || "注册失败，请稍后重试", { type: "error" });
       }
@@ -87,7 +127,6 @@ function Register() {
 
   return (
     <div className="register-container">
-      {/* 左侧视觉区 */}
       <div className="visual-section">
         <div className="visual-content">
           <div className="logo-circle">
@@ -99,7 +138,6 @@ function Register() {
         </div>
       </div>
 
-      {/* 右侧表单区 */}
       <div className="form-section">
         <div className="form-card">
           <h2 className="form-title">创建账号</h2>
@@ -112,26 +150,10 @@ function Register() {
                 className="form-input"
                 placeholder="请输入用户名"
                 value={formData.username}
-                onChange={(e) =>
-                  setFormData({ ...formData, username: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 required
               />
             </div>
-
-            {/*<div className="form-group">*/}
-            {/*  <label className="form-label">邮箱</label>*/}
-            {/*  <input*/}
-            {/*    type="email"*/}
-            {/*    className="form-input"*/}
-            {/*    placeholder="请输入邮箱"*/}
-            {/*    value={formData.email}*/}
-            {/*    onChange={(e) =>*/}
-            {/*      setFormData({ ...formData, email: e.target.value })*/}
-            {/*    }*/}
-            {/*    required*/}
-            {/*  />*/}
-            {/*</div>*/}
 
             <div className="form-group">
               <label className="form-label">手机号</label>
@@ -140,11 +162,32 @@ function Register() {
                 className="form-input"
                 placeholder="请输入手机号"
                 value={formData.phone}
-                onChange={(e) =>
-                  setFormData({ ...formData, phone: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 required
               />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">短信验证码</label>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="请输入验证码"
+                  value={formData.smsCode}
+                  onChange={(e) => setFormData({ ...formData, smsCode: e.target.value })}
+                  required
+                />
+                <button
+                  type="button"
+                  className="submit-button"
+                  onClick={handleSendSmsCode}
+                  disabled={sendingCode || countdown > 0}
+                  style={{ width: "130px", flexShrink: 0 }}
+                >
+                  {countdown > 0 ? `${countdown}s` : sendingCode ? "发送中..." : "发送验证码"}
+                </button>
+              </div>
             </div>
 
             <div className="form-group">
@@ -154,9 +197,7 @@ function Register() {
                 className="form-input"
                 placeholder="请输入密码（至少6位）"
                 value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 required
               />
             </div>
@@ -168,9 +209,7 @@ function Register() {
                 className="form-input"
                 placeholder="请再次输入密码"
                 value={formData.confirmPassword}
-                onChange={(e) =>
-                  setFormData({ ...formData, confirmPassword: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                 required
               />
             </div>
@@ -180,9 +219,7 @@ function Register() {
                 <input
                   type="checkbox"
                   checked={formData.agreeTerms}
-                  onChange={(e) =>
-                    setFormData({ ...formData, agreeTerms: e.target.checked })
-                  }
+                  onChange={(e) => setFormData({ ...formData, agreeTerms: e.target.checked })}
                   required
                 />
                 <span>
@@ -198,16 +235,11 @@ function Register() {
               </label>
             </div>
 
-            <button
-              type="submit"
-              className="submit-button"
-              disabled={loading}
-            >
+            <button type="submit" className="submit-button" disabled={loading}>
               {loading ? "注册中..." : "注册"}
             </button>
           </form>
 
-          {/* 返回登录入口 */}
           <div className="login-link">
             已有账号？{" "}
             <a onClick={() => navigate("/login")} className="link">

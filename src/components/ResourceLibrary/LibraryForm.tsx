@@ -42,7 +42,7 @@ export default function LibraryForm({
   });
 
   const [ownerType, setOwnerType] = useState<'system' | 'user'>(
-    initialData?.isSystem ? 'system' : 'user'
+    !initialData?.userId ? 'system' : 'user'
   );
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -102,8 +102,8 @@ export default function LibraryForm({
         await CreateLibrary({
           name: formData.name,
           description: formData.description,
-          isSystem: ownerType === 'system',
-          userId: ownerType === 'user' ? selectedUserId : undefined,
+          // userId为空表示公共资源，有值表示私有资源
+          userId: ownerType === 'user' ? selectedUserId : '',
           type: libraryType
         });
       }
@@ -230,13 +230,13 @@ export default function LibraryForm({
             <div className="section-title">来源信息</div>
             <div className="form-group">
               <div className="readonly-value">
-                {initialData.isSystem ? (
+                {!initialData.userId ? (
                   <span className="system-badge">
-                    <i className="fas fa-globe"></i> 系统资源库
+                    <i className="fas fa-globe"></i> 公共资源库
                   </span>
                 ) : (
                   <span className="user-badge">
-                    <i className="fas fa-user"></i> 用户资源库
+                    <i className="fas fa-user"></i> 私有资源库
                     {initialData.userName && ` (${initialData.userName})`}
                   </span>
                 )}

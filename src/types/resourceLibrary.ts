@@ -11,8 +11,8 @@ export enum LibraryType {
 
 // 资源库来源
 export enum LibrarySource {
-  SYSTEM = 'system',
-  USER = 'user'
+  SYSTEM = 'system',  // 公共资源
+  USER = 'user'       // 私有资源
 }
 
 // 视频驱动方式
@@ -36,7 +36,6 @@ export interface BaseLibrary {
   status: LibraryStatus;
   createTime: number;
   updateTime: number;
-  isSystem: boolean;
   userId?: string;
   userName?: string;
   previewUrl?: string;

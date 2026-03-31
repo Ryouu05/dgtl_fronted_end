@@ -1,63 +1,68 @@
-/**
- * 用户角色类型
- */
-export type UserRole = 'admin' | 'user';
+export type UserRole = "admin" | "user";
 
-/**
- * 从 localStorage 获取用户角色
- *
- * localStorage 中 userRole 的值：
- * - '0' 或 'admin': 管理员
- * - 其他值: 普通用户
- */
+const ADMIN_ROLE_VALUES = ["0", "admin"] as const;
+const USER_ROLE_VALUE = "1" as const;
+const AUTH_EXPIRE_AT_KEY = "authExpireAt";
+
+function readAuthValue(key: string): string {
+  return localStorage.getItem(key) || sessionStorage.getItem(key) || "";
+}
+
+function clearAuthStorage() {
+  const keys = ["token", "refreshToken", "isLoggedIn", "username", "userRole", "userId", AUTH_EXPIRE_AT_KEY];
+  keys.forEach((key) => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
+}
+
+function isAuthExpired(): boolean {
+  const rawExpireAt = readAuthValue(AUTH_EXPIRE_AT_KEY);
+  if (!rawExpireAt) {
+    return false;
+  }
+  const expireAt = Number(rawExpireAt);
+  if (!Number.isFinite(expireAt)) {
+    return false;
+  }
+  return Date.now() > expireAt;
+}
+
 export function getUserRole(): UserRole {
-  // 统一以 isAdmin() 的判断为准
-  return isAdmin() ? 'admin' : 'user';
+  const role = readAuthValue("userRole").toLowerCase();
+  return ADMIN_ROLE_VALUES.includes(role as (typeof ADMIN_ROLE_VALUES)[number]) ? "admin" : "user";
 }
 
-/**
- * 判断当前用户是否是管理员
- */
 export function isAdmin(): boolean {
-  const role = (localStorage.getItem('userRole') || '').toLowerCase();
-  return role === '0' || role === 'admin';
+  const role = readAuthValue("userRole").toLowerCase();
+  return ADMIN_ROLE_VALUES.includes(role as (typeof ADMIN_ROLE_VALUES)[number]);
 }
 
-/**
- * 设置用户角色（仅用于开发测试）
- */
 export function setUserRole(role: UserRole): void {
-  // 管理员设置为 '0'，普通用户设置为 '1'
-  const roleValue = role === 'admin' ? '0' : '1';
-  localStorage.setItem('userRole', roleValue);
-  window.location.reload(); // 重新加载页面以应用新角色
-}
-
-/**
- * 清除用户角色设置
- */
-export function clearUserRole(): void {
-  localStorage.removeItem('userRole');
+  const roleValue = role === "admin" ? ADMIN_ROLE_VALUES[0] : USER_ROLE_VALUE;
+  localStorage.setItem("userRole", roleValue);
+  sessionStorage.setItem("userRole", roleValue);
   window.location.reload();
 }
 
-/**
- * 检查用户是否已登录
- */
-export function isLoggedIn(): boolean {
-  return localStorage.getItem('isLoggedIn') === 'true' &&
-         !!localStorage.getItem('token');
+export function clearUserRole(): void {
+  localStorage.removeItem("userRole");
+  sessionStorage.removeItem("userRole");
+  window.location.reload();
 }
 
-/**
- * 登出操作（清除登录状态）
- */
+export function isLoggedIn(): boolean {
+  if (isAuthExpired()) {
+    clearAuthStorage();
+    return false;
+  }
+
+  const isLogged = readAuthValue("isLoggedIn") === "true";
+  const token = readAuthValue("token");
+  return isLogged && !!token;
+}
+
 export function logout(): void {
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-  localStorage.removeItem('isLoggedIn');
-  localStorage.removeItem('username');
-  localStorage.removeItem('userRole');
-  localStorage.removeItem('userId');
-  window.location.href = '/#/login';
+  clearAuthStorage();
+  window.location.href = "/#/login";
 }

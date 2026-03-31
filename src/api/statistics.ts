@@ -13,3 +13,12 @@ export const GetStatisticsTrend = (params?: Params) => get('/Statistics/trend', 
 
 /** 用户统计概览 */
 export const GetUserOverview = (params?: Params) => get('/Statistics/userOverview', params);
+
+/** 资源类型分布统计 */
+export const GetResourceDistribution = (params?: Params) => get('/Statistics/resourceDistribution', params);
+
+/** 模型运行状态统计 */
+export const GetModelStatus = (params?: Params) => get('/Statistics/modelStatus', params);
+
+/** 存储使用状态统计 */
+export const GetStorageStatus = (params?: Params) => get('/Statistics/storageStatus', params);

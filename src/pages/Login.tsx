@@ -2,29 +2,55 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login as ApiLogin } from "@/api/auth";
 import { isAdmin } from "@/utils/auth";
-import { useToast } from '@/hooks/useToast';
+import { useToast } from "@/hooks/useToast";
 import "./Login.scss";
 
 type LoginType = "password" | "sms" | "wechat";
-// 后端API响应格式
-interface ApiResponse<T = any> {
+
+interface ApiResponse<T = unknown> {
   code: number;
   message: string;
   result: T;
 }
 
-// 登录成功后持久化用户信息
-function saveLoginResult(result: Record<string, unknown>) {
-  const rawRole = String(result.role ?? '');
-  const normalizedRole = rawRole === '0' || rawRole.toLowerCase() === 'admin' ? 'admin' : 'user';
+const AUTH_EXPIRE_AT_KEY = "authExpireAt";
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-  // 后端返回字段：access_token, refresh_token + 嵌入的 UserInfo 字段
-  localStorage.setItem("token", (result.access_token ?? result.accessToken) as string);
-  localStorage.setItem("refreshToken", (result.refresh_token ?? result.refreshToken) as string);
-  localStorage.setItem("isLoggedIn", "true");
-  localStorage.setItem("username", (result.name as string) ?? "");
+function saveLoginResult(result: Record<string, unknown>, remember: boolean) {
+  const rawRole = String(result.role ?? "");
+  const normalizedRole = rawRole === "0" || rawRole.toLowerCase() === "admin" ? "admin" : "user";
+  const token = String(result.access_token ?? result.accessToken ?? "");
+  const refreshToken = String(result.refresh_token ?? result.refreshToken ?? "");
+  const username = String(result.name ?? "");
+  const userId = String(result.id ?? "");
+
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("refreshToken");
+  sessionStorage.removeItem("isLoggedIn");
+  sessionStorage.removeItem(AUTH_EXPIRE_AT_KEY);
+
+  if (remember) {
+    localStorage.setItem("token", token);
+    localStorage.setItem("refreshToken", refreshToken);
+    localStorage.setItem("isLoggedIn", "true");
+    localStorage.setItem(AUTH_EXPIRE_AT_KEY, String(Date.now() + THIRTY_DAYS_MS));
+  } else {
+    localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem(AUTH_EXPIRE_AT_KEY);
+    sessionStorage.setItem("token", token);
+    sessionStorage.setItem("refreshToken", refreshToken);
+    sessionStorage.setItem("isLoggedIn", "true");
+  }
+
+  // Keep profile info in both storages for compatibility with existing reads.
+  localStorage.setItem("username", username);
   localStorage.setItem("userRole", normalizedRole);
-  localStorage.setItem("userId", String(result.id ?? ""));
+  localStorage.setItem("userId", userId);
+  sessionStorage.setItem("username", username);
+  sessionStorage.setItem("userRole", normalizedRole);
+  sessionStorage.setItem("userId", userId);
 }
 
 function Login() {
@@ -45,20 +71,19 @@ function Login() {
       show("请填写账号和密码", { type: "error" });
       return;
     }
+
     setLoading(true);
     try {
-      const res = await ApiLogin({
+      const res = (await ApiLogin({
         code: formData.username,
         password: formData.password,
-      }) as ApiResponse;
-      
-      // 后端返回格式: {code, message, result}
+      })) as ApiResponse<Record<string, unknown>>;
+
       if (res.code === 200) {
-        saveLoginResult(res.result);
-        show("登录成功！", { type: "success" });
+        saveLoginResult(res.result, formData.remember);
+        show("登录成功", { type: "success" });
         const targetPath = isAdmin() ? "/dashboard" : "/home";
-        // setTimeout(() => navigate(targetPath), 800);
-        navigate(targetPath)
+        navigate(targetPath);
       } else {
         show(res.message || "账号或密码错误", { type: "error" });
       }
@@ -72,7 +97,6 @@ function Login() {
 
   return (
     <div className="login-container">
-      {/* 左侧视觉区 */}
       <div className="visual-section">
         <div className="visual-content">
           <div className="logo-circle">
@@ -84,34 +108,22 @@ function Login() {
         </div>
       </div>
 
-      {/* 右侧表单区 */}
       <div className="form-section">
         <div className="form-card">
           <h2 className="form-title">登录</h2>
 
-          {/* 登录方式切换标签 */}
           <div className="login-tabs">
-            <button
-              className={`tab-button ${loginType === "password" ? "active" : ""}`}
-              onClick={() => setLoginType("password")}
-            >
+            <button className={`tab-button ${loginType === "password" ? "active" : ""}`} onClick={() => setLoginType("password")}>
               密码登录
             </button>
-            <button
-              className={`tab-button ${loginType === "sms" ? "active" : ""}`}
-              onClick={() => setLoginType("sms")}
-            >
+            <button className={`tab-button ${loginType === "sms" ? "active" : ""}`} onClick={() => setLoginType("sms")}>
               短信登录
             </button>
-            <button
-              className={`tab-button ${loginType === "wechat" ? "active" : ""}`}
-              onClick={() => setLoginType("wechat")}
-            >
+            <button className={`tab-button ${loginType === "wechat" ? "active" : ""}`} onClick={() => setLoginType("wechat")}>
               微信登录
             </button>
           </div>
 
-          {/* 密码登录模块 */}
           {loginType === "password" && (
             <form className="login-form" onSubmit={handlePasswordLogin}>
               <div className="form-group">
@@ -121,12 +133,11 @@ function Login() {
                   className="form-input"
                   placeholder="请输入账号/手机号"
                   value={formData.username}
-                  onChange={(e) =>
-                    setFormData({ ...formData, username: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   required
                 />
               </div>
+
               <div className="form-group">
                 <label className="form-label">密码</label>
                 <div className="password-input-wrapper">
@@ -135,9 +146,7 @@ function Login() {
                     className="form-input"
                     placeholder="请输入密码"
                     value={formData.password}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     required
                   />
                   <button
@@ -151,29 +160,24 @@ function Login() {
                   </button>
                 </div>
               </div>
+
               <div className="form-group checkbox-group">
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={formData.remember}
-                    onChange={(e) =>
-                      setFormData({ ...formData, remember: e.target.checked })
-                    }
+                    onChange={(e) => setFormData({ ...formData, remember: e.target.checked })}
                   />
                   <span>记住我（30天免登录）</span>
                 </label>
               </div>
-              <button
-                type="submit"
-                className="submit-button"
-                disabled={loading}
-              >
+
+              <button type="submit" className="submit-button" disabled={loading}>
                 {loading ? "登录中..." : "登录"}
               </button>
             </form>
           )}
 
-          {/* 短信登录 - 暂未开放 */}
           {loginType === "sms" && (
             <div className="coming-soon">
               <div className="coming-soon-icon">
@@ -184,7 +188,6 @@ function Login() {
             </div>
           )}
 
-          {/* 微信登录 - 暂未开放 */}
           {loginType === "wechat" && (
             <div className="coming-soon">
               <div className="coming-soon-icon">
@@ -195,7 +198,6 @@ function Login() {
             </div>
           )}
 
-          {/* 底部条款 */}
           <div className="terms">
             登录即表示同意{" "}
             <a onClick={() => navigate("/user-agreement")} className="link">
@@ -207,7 +209,6 @@ function Login() {
             </a>
           </div>
 
-          {/* 注册入口 */}
           {loginType === "password" && (
             <div className="register-link">
               还没有账号？{" "}

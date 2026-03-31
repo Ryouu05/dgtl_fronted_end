@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
-import { GetUserList, ToggleUserStatus, RemoveUser } from '@/api/user';
+import { GetUserList, ToggleUserStatus, RemoveUser, ResetPassword } from '@/api/user';
+import { isAdmin } from '@/utils/auth';
 import './User.scss';
 
 interface User {
@@ -35,6 +36,13 @@ export default function UserManagement() {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
+  const [passwordUserName, setPasswordUserName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -129,6 +137,62 @@ export default function UserManagement() {
     setSelectedUserIds([]);
     setShowBatchDeleteModal(false);
     fetchUsers();
+  };
+
+  const handleChangePassword = (userId: string, userName: string) => {
+    setPasswordUserId(userId);
+    setPasswordUserName(userName);
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setShowPasswordModal(true);
+  };
+
+  const confirmChangePassword = async () => {
+    if (!passwordUserId) return;
+
+    // 验证密码
+    if (!newPassword.trim()) {
+      setPasswordError('请输入新密码');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setPasswordError('密码长度至少6位');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('两次输入的密码不一致');
+      return;
+    }
+
+    setChangingPassword(true);
+    setPasswordError('');
+
+    try {
+      await ResetPassword({ id: passwordUserId, password: newPassword });
+      setShowPasswordModal(false);
+      setPasswordUserId(null);
+      setPasswordUserName('');
+      setNewPassword('');
+      setConfirmPassword('');
+      // 可选：显示成功提示
+      alert(`用户 "${passwordUserName}" 的密码已成功修改`);
+    } catch (error: any) {
+      setPasswordError(error?.message || '修改密码失败，请重试');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const cancelChangePassword = () => {
+    setShowPasswordModal(false);
+    setPasswordUserId(null);
+    setPasswordUserName('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
   };
 
   const formatTime = (ts: number) => {
@@ -268,6 +332,15 @@ export default function UserManagement() {
                     <Link to={`/user/edit/${user.id}`} className="action-btn" title="编辑">
                       <i className="fas fa-edit"></i>
                     </Link>
+                    {isAdmin() && (
+                      <button
+                        onClick={() => handleChangePassword(user.id, user.name)}
+                        className="action-btn btn-password"
+                        title="修改密码"
+                      >
+                        <i className="fas fa-key"></i>
+                      </button>
+                    )}
                     <button
                       onClick={() => toggleStatus(user.id, user.status)}
                       className={`action-btn ${user.status === 1 ? 'btn-warning' : 'btn-success'}`}
@@ -335,6 +408,101 @@ export default function UserManagement() {
         onCancel={() => setShowBatchDeleteModal(false)}
         onConfirm={confirmBatchDelete}
       />
+
+      {/* 修改密码弹窗 */}
+      {showPasswordModal && (
+        <div className="modal-overlay" onClick={cancelChangePassword}>
+          <div className="password-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>修改用户密码</h3>
+              <button
+                className="modal-close-btn"
+                onClick={cancelChangePassword}
+                aria-label="关闭"
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="user-info-display">
+                <i className="fas fa-user"></i>
+                <span>用户: <strong>{passwordUserName}</strong></span>
+              </div>
+
+              <div className="form-group">
+                <label>新密码 *</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="请输入新密码（至少6位）"
+                  disabled={changingPassword}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>确认密码 *</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="请再次输入新密码"
+                  disabled={changingPassword}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      confirmChangePassword();
+                    }
+                  }}
+                />
+              </div>
+
+              {passwordError && (
+                <div className="error-message">
+                  <i className="fas fa-exclamation-circle"></i>
+                  {passwordError}
+                </div>
+              )}
+
+              <div className="password-strength-indicator">
+                <div className="strength-label">密码强度:</div>
+                <div className="strength-bars">
+                  <div className={`strength-bar ${newPassword.length >= 6 ? 'active' : ''}`}></div>
+                  <div className={`strength-bar ${newPassword.length >= 8 && /[A-Z]/.test(newPassword) ? 'active' : ''}`}></div>
+                  <div className={`strength-bar ${newPassword.length >= 8 && /[A-Z]/.test(newPassword) && /[0-9]/.test(newPassword) ? 'active' : ''}`}></div>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button
+                className="btn-cancel"
+                onClick={cancelChangePassword}
+                disabled={changingPassword}
+              >
+                取消
+              </button>
+              <button
+                className="btn-confirm"
+                onClick={confirmChangePassword}
+                disabled={changingPassword}
+              >
+                {changingPassword ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    修改中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-key"></i>
+                    确认修改
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
