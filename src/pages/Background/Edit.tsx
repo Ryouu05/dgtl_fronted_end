@@ -31,6 +31,7 @@ export default function BackgroundEdit() {
     orientation: 'horizontal'
   });
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
+  const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -62,6 +63,12 @@ export default function BackgroundEdit() {
             size: 0,
             url: imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin)
           }]);
+        }
+
+        // 记录资源所属用户ID，用于只读判断
+        const resourceUserId = data.userId || data.UserId || data.user_id || '';
+        if (resourceUserId) {
+          setResourceOwnerId(String(resourceUserId));
         }
       }
     } catch (error) {
@@ -158,7 +165,7 @@ export default function BackgroundEdit() {
         <h1 className="page-title">编辑背景</h1>
       </div>
 
-      <ReadOnlyWrapper>
+      <ReadOnlyWrapper ownerId={resourceOwnerId}>
         <form onSubmit={handleSubmit} className="bg-form">
           {/* 基本信息 */}
           <div className="form-section">

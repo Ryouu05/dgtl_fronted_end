@@ -21,7 +21,6 @@ import VoiceAdd from '@/pages/Voice/Add';
 import VoiceEdit from '@/pages/Voice/Edit';
 import BackgroundList from '@/pages/Background';
 import BackgroundAdd from '@/pages/Background/Add';
-import BackgroundEdit from '@/pages/Background/Edit';
 import KnowledgeList from '@/pages/Knowledge';
 import DocKnowledge from '@/pages/Knowledge/Doc';
 import QaKnowledge from '@/pages/Knowledge/Qa';
@@ -185,10 +184,10 @@ const router = createHashRouter([
             )
           },
           {
-            path: 'background/edit/:id',
+            path: 'background/add/:id',
             element: (
               <MainLayout>
-                <BackgroundEdit />
+                <BackgroundAdd />
               </MainLayout>
             )
           },

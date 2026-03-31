@@ -382,7 +382,7 @@ export default function KnowledgeEdit() {
         <h1 className="page-title">编辑知识库</h1>
       </div>
 
-      <ReadOnlyWrapper>
+      <ReadOnlyWrapper ownerId={kb.userId}>
         <form onSubmit={handleSubmit} className="kb-form">
         {/* 知识库类型（只读） */}
         <div className="form-section">

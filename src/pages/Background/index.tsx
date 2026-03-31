@@ -157,7 +157,7 @@ export default function BackgroundList() {
                 <i className={`fas fa-${bg.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
-            <Link to={`/background/edit/${bg.id}`} className="action-btn icon-btn" title="编辑">
+            <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
               <i className="fas fa-edit"></i>
             </Link>
             {(isAdmin() || !bg.userId) && (

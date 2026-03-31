@@ -763,52 +763,6 @@ $success-color: #22c55e;
     flex: 1;
   }
 
-  .checkbox-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    user-select: none;
-
-    input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      border: 2px solid $text-white-op-4;
-      border-radius: 6px;
-      background: $bg-white-op-05;
-      cursor: pointer;
-      appearance: none;
-      position: relative;
-      transition: all 0.2s ease;
-      flex-shrink: 0;
-
-      &:hover {
-        border-color: $primary-color;
-      }
-
-      &:checked {
-        background: $primary-color;
-        border-color: $primary-color;
-
-        &::after {
-          content: '✓';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          color: $text-white;
-          font-size: 12px;
-          font-weight: bold;
-        }
-      }
-    }
-
-    span {
-      font-size: 14px;
-      color: $text-white-op-8;
-    }
-  }
-
   // ==================== 操作按钮 ====================
   .form-actions {
     display: flex;
