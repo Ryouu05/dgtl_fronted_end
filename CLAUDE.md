@@ -38,3 +38,7 @@ import时，除了本级目录可以使用"./"引入外，其余统一使用“@
 消息提示使用src/hooks/useToast，参考src/components/FileUpload/index.tsx组件的使用
 
 取消按钮统一放右侧，如果只有一个按钮时，就占满整行
+
+## 注意：
+
+当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并

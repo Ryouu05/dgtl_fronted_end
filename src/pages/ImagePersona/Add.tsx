@@ -363,17 +363,6 @@ export default function FigureAdd() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">性别</label>
-            <FormSelect
-              value={formData.gender}
-              onChange={(e) => updateField('gender', e.target.value)}
-            >
-              <option value="female">女性</option>
-              <option value="male">男性</option>
-            </FormSelect>
-          </div>
-
-          <div className="form-group">
             <label className="form-label">描述</label>
             <textarea
               className="form-textarea"
@@ -444,7 +433,7 @@ export default function FigureAdd() {
               maxImageCount={1}
               showImagePreview={true}
               uploadText="拖拽图片到此处或点击上传"
-              uploadHint="支持 JPG、JPEG、PNG 格式，不超过10MB"
+              uploadHint="支持 JPG、JPEG、PNG 格式，推荐9:16竖屏尺寸，绿幕背景，不超过10MB"
               files={formData.imageFile ? [{
                 name: formData.imageFile.name,
                 size: formData.imageFile.size,

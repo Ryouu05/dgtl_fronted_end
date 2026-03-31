@@ -305,10 +305,6 @@ export default function FigureEdit() {
                 <span className="info-value">{formData.name}</span>
               </div>
               <div className="preview-info-item">
-                <span className="info-label">性别：</span>
-                <span className="info-value">{formData.gender === 'male' ? '男性' : '女性'}</span>
-              </div>
-              <div className="preview-info-item">
                 <span className="info-label">状态：</span>
                 <span className={`status-badge ${formData.status ? 'status-enabled' : 'status-disabled'}`}>
                   {formData.status ? '启用' : '禁用'}
@@ -333,16 +329,6 @@ export default function FigureEdit() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="form-input"
                   />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">性别</label>
-                  <FormSelect
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                  >
-                    <option value="female">女性</option>
-                    <option value="male">男性</option>
-                  </FormSelect>
                 </div>
                 <div className="form-group">
                   <label className="form-label">描述</label>
@@ -418,22 +404,6 @@ export default function FigureEdit() {
                     )}
                   </div>
                 ))}
-              </div>
-            </div>
-
-            {/* 状态设置 */}
-            <div className="edit-card">
-              <h2 className="edit-card-title">状态设置</h2>
-              <div className="edit-card-body">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.checked })}
-                    className="checkbox-input"
-                  />
-                  <span className="checkbox-text">启用该形象</span>
-                </label>
               </div>
             </div>
 
