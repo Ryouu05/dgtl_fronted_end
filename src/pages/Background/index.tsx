@@ -229,15 +229,15 @@ export default function BackgroundList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <FormSelect
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="toolbar-filter-select"
-        >
-          <option value="">全部类型</option>
-          <option value="1">图片</option>
-          <option value="2">视频</option>
-        </FormSelect>
+        {/*<FormSelect*/}
+        {/*  value={typeFilter}*/}
+        {/*  onChange={(e) => setTypeFilter(e.target.value)}*/}
+        {/*  className="toolbar-filter-select"*/}
+        {/*>*/}
+        {/*  <option value="">全部类型</option>*/}
+        {/*  <option value="1">图片</option>*/}
+        {/*  <option value="2">视频</option>*/}
+        {/*</FormSelect>*/}
         <FormSelect
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
