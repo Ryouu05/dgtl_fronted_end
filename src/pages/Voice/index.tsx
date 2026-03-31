@@ -280,7 +280,7 @@ export default function VoiceList() {
             )}
             {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
             {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
-              <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
+              <Link to={`/voice/add/${voice.id}`} className="action-btn icon-btn">
                 <i className="fas fa-edit"></i>
               </Link>
             )}

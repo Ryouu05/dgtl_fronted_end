@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
-import { SaveVoice, VoiceToText, SynthesizeSpeech } from '@/api/voice';
+import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
+import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview } from '@/api/voice';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
@@ -22,16 +23,26 @@ const SAMPLE_TEXTS = [
 
 export default function VoiceAdd() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const { show } = useToast();
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
+
+  // 是否为编辑模式
+  const isEdit = !!id;
+  const isAdminUser = isAdmin();
+
+  // 额度检查 hook
+  const { canCloneVoice } = useQuotaCheck();
+
   const [getType, setGetType] = useState<GetType>('upload');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    control: '',
-    previewImage: null,
-    auditionText: '您好，很高兴为您服务。'
+    controlCmd: '',
+    previewImage: null as File | null,
+    sampleText: '您好，很高兴为您服务。',
+    enabled: true
   });
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
@@ -42,6 +53,9 @@ export default function VoiceAdd() {
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
 
   // 录音相关状态
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
@@ -58,49 +72,23 @@ export default function VoiceAdd() {
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
 
-  // 检查是否是管理员
-  const isAdminUser = isAdmin();
-
-  // 额度检查 hook
-  const { canCloneVoice } = useQuotaCheck();
-
-  const loadUserList = async () => {
-    try {
-      console.log('Voice: 开始加载用户列表...');
-      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      console.log('Voice: 用户列表响应:', res);
-      console.log('Voice: 响应码:', res?.code);
-      console.log('Voice: 响应结果:', res?.result);
-
-      if (res?.code === 200) {
-        let records = res?.result?.records || res?.result?.list || res?.result || [];
-        if (!Array.isArray(records)) {
-          console.warn('Voice: records 不是数组，转为空数组:', records);
-          records = [];
-        }
-
-        // 处理字段映射（Go后端返回大写字段名）
-        const mappedRecords = records.map((item: any) => ({
-          id: item.Id || item.id || item.baseEntity?.id || '',
-          name: item.Name || item.name || item.baseEntity?.name || '',
-          code: item.Code || item.code || '',
-          phone: item.Phone || item.phone || '',
-          email: item.Email || item.email || ''
-        }));
-
-        console.log('Voice: 用户列表数据（映射后）:', mappedRecords);
-        console.log('Voice: 用户数量:', mappedRecords.length);
-        setUserList(mappedRecords);
-      } else {
-        console.error('Voice: 获取用户列表失败，响应码:', res?.code);
-      }
-    } catch (error) {
-      console.error('Voice: 加载用户列表异常:', error);
+  // 加载用户列表
+  useEffect(() => {
+    if (isAdminUser) {
+      loadUserList();
     }
-  };
+  }, []);
+
+  // 编辑模式加载已有数据
+  useEffect(() => {
+    if (id) {
+      loadVoiceData(id);
+    }
+  }, [id]);
 
   // 检查麦克风权限状态（不主动申请）
   useEffect(() => {
+    if (isEdit) return; // 编辑模式不需要麦克风权限
     const checkMicPermission = async () => {
       try {
         if (typeof window !== 'undefined' && !window.isSecureContext) {
@@ -121,50 +109,104 @@ export default function VoiceAdd() {
       }
     };
     checkMicPermission();
-  }, []);
+  }, [isEdit]);
 
-  // 加载用户列表
-  useEffect(() => {
-    loadUserList();
-  }, []);
+  const loadUserList = async () => {
+    try {
+      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
+      if (res?.code === 200) {
+        let records = res?.result?.records || res?.result?.list || res?.result || [];
+        if (!Array.isArray(records)) {
+          records = [];
+        }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+        // 处理字段映射（Go后端返回大写字段名）
+        const mappedRecords = records.map((item: any) => ({
+          id: item.Id || item.id || item.baseEntity?.id || '',
+          name: item.Name || item.name || item.baseEntity?.name || '',
+          code: item.Code || item.code || '',
+          phone: item.Phone || item.phone || '',
+          email: item.Email || item.email || ''
+        }));
+
+        setUserList(mappedRecords);
+      }
+    } catch (error) {
+      console.error('Voice: 加载用户列表异常:', error);
+    }
+  };
+
+  // 编辑模式：加载已有声音数据
+  const loadVoiceData = async (voiceId: string) => {
+    setPageLoading(true);
+    try {
+      const res = await GetVoice({ id: voiceId }) as any;
+
+      if (res?.code === 200) {
+        const data = res?.result || res?.data;
+
+        if (!data) {
+          show('未找到声音数据', { type: 'error' });
+          return;
+        }
+
+        setFormData({
+          name: data.name || '',
+          description: data.description || '',
+          controlCmd: data.controlCmd || data.control_cmd || data.control || '',
+          previewImage: null,
+          sampleText: data.sampleText || data.sample_text || data.auditionText || data.audition_text || data.auditiontext || ''
+        });
+
+        // 如果有预览图URL，设置到文件列表中显示
+        const previewUrl = data.previewUrl || data.PreviewUrl || '';
+        if (previewUrl) {
+          setUploadedFiles([{ url: previewUrl, name: '预览图', size: 0 }]);
+        }
+
+        // 记录资源所属用户ID，用于只读判断
+        const resourceUserId = data.userId || data.UserId || data.user_id || '';
+        if (resourceUserId) {
+          setResourceOwnerId(String(resourceUserId));
+        }
+      } else {
+        show(res?.message || '获取声音数据失败', { type: 'error' });
+      }
+    } catch (error) {
+      console.error('加载声音数据异常:', error);
+      show('加载声音数据失败', { type: 'error' });
+    } finally {
+      setPageLoading(false);
+    }
+  };
+
+  // 新增模式提交
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // 直接执行保存，后端会自动处理声音克隆
     await handleSave();
   };
 
   // 克隆声音（TTS合成）
   const handleClone = async () => {
-    // 验证必填项
     if (!formData.name.trim()) {
       show('请输入声音名称', { type: 'error' });
       return;
     }
 
-    if (!formData.auditionText.trim()) {
+    if (!formData.sampleText.trim()) {
       show('请输入试听文本', { type: 'error' });
       return;
     }
 
     // ===== 额度检查 =====
-    console.log('开始声音克隆额度检查...');
     const canClone = await canCloneVoice({ showLoading: true, showAlert: true });
     if (!canClone) {
-      console.log('额度检查失败：无法克隆声音');
       return;
     }
-    console.log('✓ 额度检查通过');
 
     setIsCloning(true);
     try {
-      console.log('===== 开始克隆声音 =====');
-      console.log('试听文本:', formData.auditionText);
-
-      // 调用 TTS 接口合成语音
-      const res = await SynthesizeSpeech({ text: formData.auditionText }) as any;
-      console.log('TTS响应:', res);
+      const res = await SynthesizeSpeech({ text: formData.sampleText }) as any;
 
       if (res?.code === 200 && res?.result?.url) {
         const audioUrl = res.result.url;
@@ -175,8 +217,6 @@ export default function VoiceAdd() {
         const audio = new Audio(audioUrl);
         audio.onended = () => setIsPlayingTTS(false);
         audio.play().catch(err => console.error('播放失败:', err));
-
-        console.log('✓ 声音克隆完成！');
       } else {
         show('声音克隆失败，请重试', { type: 'error' });
       }
@@ -188,7 +228,7 @@ export default function VoiceAdd() {
     }
   };
 
-  // 保存声音
+  // 新增模式：保存声音
   const handleSave = async () => {
     // 检查是否上传了音频文件
     if (getType === 'upload' && !formData.audio) {
@@ -204,16 +244,6 @@ export default function VoiceAdd() {
 
     setLoading(true);
     try {
-      console.log('===== 开始保存声音 =====');
-      console.log('表单数据:', {
-        name: formData.name,
-        description: formData.description,
-        control: formData.control,
-        auditionText: formData.auditionText,
-        ownerType,
-        selectedUserId
-      });
-
       // 准备音频文件
       const audioFile = getType === 'upload' ? (formData.audio as File) : null;
       let fileToUpload: File | null = null;
@@ -221,9 +251,7 @@ export default function VoiceAdd() {
       if (getType === 'upload' && audioFile) {
         fileToUpload = audioFile;
       } else if (getType === 'record' && recordedChunks.length > 0) {
-        // 将录制的 webm 格式转换为 wav（因为后端不支持 webm）
         const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
-        // 转换为 File 对象，命名为 .wav（虽然实际是 webm 格式，但浏览器通常可以处理）
         fileToUpload = new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
       }
 
@@ -233,72 +261,37 @@ export default function VoiceAdd() {
       if (formData.description) {
         formDataSubmit.append('description', formData.description);
       }
-
-      // 添加控制指令
-      if (formData.control) {
-        formDataSubmit.append('controlCmd', formData.control);
-        console.log('添加控制指令:', formData.control);
+      if (formData.controlCmd) {
+        formDataSubmit.append('controlCmd', formData.controlCmd);
       }
-
-      // 添加试听文本
-      if (formData.auditionText) {
-        formDataSubmit.append('sampleText', formData.auditionText);
-        console.log('添加试听文本:', formData.auditionText);
+      if (formData.sampleText) {
+        formDataSubmit.append('sampleText', formData.sampleText);
       }
-
-      // 如果有预览图，添加到 FormData
-      console.log('检查预览图:', formData.previewImage, '类型:', typeof formData.previewImage);
       if (formData.previewImage) {
-        const previewFile = formData.previewImage as File;
-        console.log('准备上传预览图:', previewFile.name, previewFile.type, previewFile.size);
-        formDataSubmit.append('previewImage', previewFile);
-      } else {
-        console.log('没有预览图上传');
+        formDataSubmit.append('previewImage', formData.previewImage as File);
       }
-
-      // 如果有音频文件，添加到 FormData
       if (fileToUpload) {
-        console.log('准备上传音频文件:', fileToUpload.name, fileToUpload.type, fileToUpload.size);
         formDataSubmit.append('file', fileToUpload);
       }
 
+      // 添加状态
+      formDataSubmit.append('status', formData.enabled ? '1' : '2');
+
       // 处理资源所有者类型
-      // ownerType === 'system' 表示公共资源
-      // ownerType === 'user' 表示私人资源
       if (ownerType === 'system') {
-        // 公共资源：userId 为空字符串
         formDataSubmit.append('userId', '');
-        console.log('✓ 创建公共资源：userId = "" (空字符串)');
       } else if (ownerType === 'user') {
         if (isAdmin() && selectedUserId) {
-          // 管理员为指定用户创建资源
           formDataSubmit.append('userId', selectedUserId);
-          console.log('✓ 管理员为指定用户创建私有资源：userId =', selectedUserId);
-        } else {
-          // 普通用户创建资源，不传userId，后端会自动使用当前登录用户
-          console.log('✓ 普通用户创建私有资源：userId不传，后端自动使用当前登录用户');
         }
       }
 
-      // 打印 FormData 内容（用于调试）
-      console.log('FormData 内容:');
-      for (let [key, value] of formDataSubmit.entries()) {
-        console.log(`  ${key}:`, value instanceof File ? `File(${value.name}, ${value.type}, ${value.size} bytes)` : value);
-      }
-
-      console.log('正在提交声音数据...');
       const res = await SaveVoice(formDataSubmit as any) as any;
-      console.log('===== 保存响应 =====');
-      console.log('响应码:', res?.code);
-      console.log('响应消息:', res?.message);
-      console.log('响应结果:', res?.result);
 
       if (res?.code === 200) {
-        console.log('✓ 保存成功！');
         show('保存成功', { type: 'success' });
         navigate(`/voice?from=${fromParam}&t=` + Date.now());
       } else {
-        console.error('保存失败:', res?.message);
         show(res?.message || '保存失败', { type: 'error' });
       }
     } catch (error: any) {
@@ -306,6 +299,58 @@ export default function VoiceAdd() {
       show(error.message || '保存失败', { type: 'error' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // 编辑模式：保存修改
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!id) {
+      show('声音ID不存在', { type: 'error' });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload: Record<string, unknown> = {
+        id,
+        name: formData.name,
+        description: formData.description,
+        controlCmd: formData.controlCmd,
+        sampleText: formData.sampleText
+      };
+
+      // 如果上传了新的预览图，先上传图片
+      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
+        const formDataUpload = new FormData();
+        formDataUpload.append('file', uploadedFiles[0].file);
+
+        const uploadRes = await UploadVoicePreview(formDataUpload) as any;
+
+        if (uploadRes?.code === 200 && uploadRes?.result) {
+          const imageUrl = typeof uploadRes.result === 'string'
+            ? uploadRes.result
+            : uploadRes.result?.url || uploadRes.result?.Url;
+          if (imageUrl) {
+            payload.previewUrl = imageUrl;
+          }
+        }
+      }
+
+      const res = await UpdateVoice(payload) as any;
+
+      if (res?.code === 200) {
+        show('保存成功', { type: 'success' });
+        navigate('/voice?t=' + Date.now());
+      } else {
+        show(res?.message || '保存失败', { type: 'error' });
+      }
+    } catch (error: any) {
+      console.error('保存失败:', error);
+      show(error.message || '保存失败', { type: 'error' });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -323,7 +368,6 @@ export default function VoiceAdd() {
 
     // 如果上传的是音频文件，调用 ASR 识别
     if (field === 'audio' && file) {
-      // 异步调用 ASR，不阻塞 UI
       recognizeAudio(file);
     }
   };
@@ -439,43 +483,27 @@ export default function VoiceAdd() {
   const recognizeAudio = async (audioFile: File) => {
     setIsRecognizing(true);
     try {
-      console.log('开始ASR识别:', audioFile.name);
       const formData = new FormData();
       formData.append('file', audioFile);
 
       const res = await VoiceToText(formData) as any;
-      console.log('ASR识别完整响应:', JSON.stringify(res));
 
-      // 尝试多种响应格式
       let recognizedText = '';
 
       if (res?.code === 200) {
-        // 格式1: res.result.text
         if (res?.result?.text) {
           recognizedText = res.result.text;
-        }
-        // 格式2: res.result.data.text
-        else if (res?.result?.data?.text) {
+        } else if (res?.result?.data?.text) {
           recognizedText = res.result.data.text;
-        }
-        // 格式3: res.data.text
-        else if (res?.data?.text) {
+        } else if (res?.data?.text) {
           recognizedText = res.data.text;
-        }
-        // 格式4: 直接在 result 中
-        else if (typeof res?.result === 'string') {
+        } else if (typeof res?.result === 'string') {
           recognizedText = res.result;
         }
       }
 
-      console.log('识别结果文本:', recognizedText);
-
       if (recognizedText) {
-        // 将识别结果填充到试听文本
-        setFormData(prev => ({ ...prev, auditionText: recognizedText }));
-        console.log('已更新试听文本:', recognizedText);
-      } else {
-        console.warn('ASR识别未返回文本，响应:', res);
+        setFormData(prev => ({ ...prev, sampleText: recognizedText }));
       }
     } catch (error) {
       console.error('ASR识别失败:', error);
@@ -490,17 +518,12 @@ export default function VoiceAdd() {
 
     setIsPlayingTTS(true);
     try {
-      console.log('TTS合成文本:', text);
-
-      // 调用 TTS 接口
       const res = await SynthesizeSpeech({ text }) as any;
-      console.log('TTS响应:', res);
 
       if (res?.code === 200 && res?.result?.url) {
         const audioUrl = res.result.url;
         setTtsAudioUrl(audioUrl);
 
-        // 自动播放
         const audio = new Audio(audioUrl);
         audio.onended = () => setIsPlayingTTS(false);
         audio.play().catch(err => console.error('播放失败:', err));
@@ -519,148 +542,164 @@ export default function VoiceAdd() {
     setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
   };
 
+  // 加载已有数据时的 loading
+  if (pageLoading) {
+    return (
+      <div className="voice-add-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="voice-add-page">
       <div className="add-header">
         <Link to="/voice" className="back-btn">
           <i className="fas fa-arrow-left"></i>
         </Link>
-        <h1 className="page-title">新增声音</h1>
+        <h1 className="page-title">{isEdit ? '编辑声音' : '新增声音'}</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="voice-form">
-        {/* 资源所有者 - 仅管理员可见 */}
-        {isAdminUser && (
-        <div className="form-section">
-          <div className="section-title">资源所有者</div>
-          <div className="owner-type-wrapper">
-            <button
-              type="button"
-              className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
-              onClick={() => {
-                setOwnerType('system');
-                setSelectedUserId('');
-              }}
-            >
-              <i className="fas fa-globe"></i>
-              <span>公共资源</span>
-            </button>
-            <button
-              type="button"
-              className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
-              onClick={() => setOwnerType('user')}
-            >
-              <i className="fas fa-user"></i>
-              <span>指定用户</span>
-            </button>
-          </div>
-
-          {ownerType === 'user' && (
-            <div className="form-group" style={{ marginTop: '16px' }}>
-              <label className="form-label">
-                用户 <span className="required">*</span>
-              </label>
-              <FormSelect
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
+      <ReadOnlyWrapper ownerId={resourceOwnerId}>
+        <form onSubmit={isEdit ? handleEditSubmit : handleAddSubmit} className="voice-form">
+          {/* 资源所有者 - 仅新增模式的管理员可见 */}
+          {!isEdit && isAdminUser && (
+          <div className="form-section">
+            <div className="section-title">资源所有者</div>
+            <div className="owner-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+                onClick={() => {
+                  setOwnerType('system');
+                  setSelectedUserId('');
+                }}
               >
-                <option value="">请选择用户</option>
-                {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
-                  </option>
-                ))}
-              </FormSelect>
+                <i className="fas fa-globe"></i>
+                <span>公共资源</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+                onClick={() => setOwnerType('user')}
+              >
+                <i className="fas fa-user"></i>
+                <span>指定用户</span>
+              </button>
             </div>
+
+            {ownerType === 'user' && (
+              <div className="form-group" style={{ marginTop: '16px' }}>
+                <label className="form-label">
+                  用户 <span className="required">*</span>
+                </label>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                >
+                  <option value="">请选择用户</option>
+                  {userList.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                    </option>
+                  ))}
+                </FormSelect>
+              </div>
+            )}
+          </div>
           )}
-        </div>
-        )}
 
-        {/* 获取方式 */}
-        <div className="form-section">
-          <div className="section-title">获取方式</div>
-          <div className="get-type-wrapper">
-            <button
-              type="button"
-              className={`type-option ${getType === 'upload' ? 'active' : ''}`}
-              onClick={() => setGetType('upload')}
-            >
-              <i className="fas fa-cloud-upload-alt"></i>
-              <span>上传音频</span>
-            </button>
-            <button
-              type="button"
-              className={`type-option ${getType === 'record' ? 'active' : ''}`}
-              onClick={() => setGetType('record')}
-            >
-              <i className="fas fa-microphone"></i>
-              <span>录制音频</span>
-            </button>
+          {/* 获取方式 - 仅新增模式 */}
+          {!isEdit && (
+          <div className="form-section">
+            <div className="section-title">获取方式</div>
+            <div className="get-type-wrapper">
+              <button
+                type="button"
+                className={`type-option ${getType === 'upload' ? 'active' : ''}`}
+                onClick={() => setGetType('upload')}
+              >
+                <i className="fas fa-cloud-upload-alt"></i>
+                <span>上传音频</span>
+              </button>
+              <button
+                type="button"
+                className={`type-option ${getType === 'record' ? 'active' : ''}`}
+                onClick={() => setGetType('record')}
+              >
+                <i className="fas fa-microphone"></i>
+                <span>录制音频</span>
+              </button>
+            </div>
           </div>
-        </div>
+          )}
 
-        {/* 预览图 */}
-        <div className="form-section">
-          <div className="section-title">预览图</div>
-          <div className="form-group">
-            <FileUpload
-              accept="image/*"
-              maxFiles={1}
-              maxSize={5 * 1024 * 1024}
-              files={uploadedFiles}
-              onFilesChange={handlePreviewFilesChange}
-              uploadText="点击或拖拽上传预览图"
-              uploadHint="支持 JPG、PNG 格式，建议尺寸 200x200px"
-              icon={<i className="fas fa-image"></i>}
-            />
-          </div>
-        </div>
-
-        {/* 基本信息 */}
-        <div className="form-section">
-          <div className="section-title">基本信息</div>
-          <div className="form-row">
+          {/* 预览图 */}
+          <div className="form-section">
+            <div className="section-title">预览图</div>
             <div className="form-group">
-              <label className="form-label">
-                名称 <span className="required">*</span>
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="请输入声音名称"
-                value={formData.name}
-                onChange={(e) => handleInputChange('name', e.target.value)}
-                required
+              <FileUpload
+                accept="image/*"
+                maxFiles={1}
+                maxImageCount={1}
+                showImagePreview={true}
+                maxSize={5 * 1024 * 1024}
+                files={uploadedFiles}
+                onFilesChange={handlePreviewFilesChange}
+                uploadText={isEdit ? "点击上传预览图" : "点击或拖拽上传预览图"}
+                uploadHint="支持 JPG、PNG 格式，建议尺寸 200x200px"
+                icon={<i className="fas fa-image"></i>}
               />
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">描述</label>
-            <textarea
-              className="form-textarea"
-              placeholder="请输入声音描述"
-              rows={3}
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">控制指令</label>
-            <FormSelect
-              value={formData.control}
-              onChange={(e) => handleInputChange('control', e.target.value)}
-            >
-              <option value="">不使用预设指令</option>
-              <option value="mandarin">请用普通话表达</option>
-              <option value="calm">请用平静的语调</option>
-              <option value="cheerful">请用欢快的语调</option>
-            </FormSelect>
+
+          {/* 基本信息 */}
+          <div className="form-section">
+            <div className="section-title">基本信息</div>
+            <div className="form-row">
+              <div className="form-group">
+                <label className="form-label">
+                  名称 <span className="required">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="请输入声音名称"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">描述</label>
+              <textarea
+                className="form-textarea"
+                placeholder="请输入声音描述"
+                rows={3}
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">控制指令</label>
+              <FormSelect
+                value={formData.controlCmd}
+                onChange={(e) => handleInputChange('controlCmd', e.target.value)}
+              >
+                <option value="">不使用预设指令</option>
+                <option value="mandarin">请用普通话表达</option>
+                <option value="calm">请用平静的语调</option>
+                <option value="cheerful">请用欢快的语调</option>
+              </FormSelect>
+            </div>
           </div>
 
-        </div>
-
-        {/* 上传音频区域 */}
-        {getType === 'upload' && (
+          {/* 上传音频区域 - 仅新增模式 */}
+          {!isEdit && getType === 'upload' && (
           <div className="form-section">
             <div className="section-title">音频上传</div>
             <FileUpload
@@ -690,15 +729,15 @@ export default function VoiceAdd() {
                 className="form-textarea"
                 placeholder="识别后的文本将显示在这里，您可以手动校验..."
                 rows={3}
-                value={formData.auditionText}
-                onChange={(e) => handleInputChange('auditionText', e.target.value)}
+                value={formData.sampleText}
+                onChange={(e) => handleInputChange('sampleText', e.target.value)}
               />
             </div>
           </div>
-        )}
+          )}
 
-        {/* 录制音频区域 */}
-        {getType === 'record' && (
+          {/* 录制音频区域 - 仅新增模式 */}
+          {!isEdit && getType === 'record' && (
           <div className="form-section">
             <div className="section-title">音频录制</div>
 
@@ -789,7 +828,6 @@ export default function VoiceAdd() {
                 type="button"
                 className="action-btn"
                 onClick={() => {
-                  // 清除之前的录音
                   setRecordedChunks([]);
                   setRecordedAudioUrl('');
                   setRecordTime(0);
@@ -799,56 +837,86 @@ export default function VoiceAdd() {
               </button>
             </div>
           </div>
-        )}
+          )}
 
-        {/* 可选字段 */}
-        <div className="form-section">
-          <div className="section-title">试听文本</div>
-          <div className="form-group">
-            <label className="form-label">试听文本</label>
-            <textarea
-              className="form-textarea"
-              placeholder="用于生成试听音频的文本"
-              rows={2}
-              value={formData.auditionText}
-              onChange={(e) => handleInputChange('auditionText', e.target.value)}
-            />
-            {ttsAudioUrl && (
-              <audio src={ttsAudioUrl} controls className="tts-audio" />
-            )}
+          {/* 试听文本 */}
+          <div className="form-section">
+            <div className="section-title">试听文本</div>
+            <div className="form-group">
+              <label className="form-label">试听文本</label>
+              <textarea
+                className="form-textarea"
+                placeholder="用于生成试听音频的文本"
+                rows={2}
+                value={formData.sampleText}
+                onChange={(e) => handleInputChange('sampleText', e.target.value)}
+              />
+              {!isEdit && ttsAudioUrl && (
+                <audio src={ttsAudioUrl} controls className="tts-audio" />
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* 操作按钮 */}
-        <div className="form-actions">
-          <button type="submit" className="btn-submit" disabled={loading || isCloning}>
-            {isCloning ? (
-              <>
-                <i className="fas fa-spinner fa-spin"></i>
-                克隆中...
-              </>
-            ) : loading ? (
-              <>
-                <i className="fas fa-spinner fa-spin"></i>
-                保存中...
-              </>
-            ) : isCloned ? (
-              <>
-                <i className="fas fa-check"></i>
-                完成创建
-              </>
-            ) : (
-              <>
-                <i className="fas fa-magic"></i>
-                开始克隆
-              </>
-            )}
-          </button>
-          <Link to="/voice" className="btn-cancel">
-            取消
-          </Link>
-        </div>
-      </form>
+          {/* 状态设置 - 仅新增模式 */}
+          {!isEdit && (
+          <div className="form-section">
+            <div className="section-title">状态设置</div>
+            <label className="checkbox-item">
+              <input
+                type="checkbox"
+                checked={formData.enabled}
+                onChange={(e) => setFormData(prev => ({ ...prev, enabled: e.target.checked }))}
+              />
+              <span>创建后立即启用</span>
+            </label>
+          </div>
+          )}
+
+          {/* 操作按钮 */}
+          <div className="form-actions">
+            <button type="submit" className="btn-submit" disabled={isEdit ? saving : (loading || isCloning)}>
+              {isEdit ? (
+                saving ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    保存中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-save"></i>
+                    保存修改
+                  </>
+                )
+              ) : (
+                isCloning ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    克隆中...
+                  </>
+                ) : loading ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    保存中...
+                  </>
+                ) : isCloned ? (
+                  <>
+                    <i className="fas fa-check"></i>
+                    完成创建
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-magic"></i>
+                    开始克隆
+                  </>
+                )
+              )}
+            </button>
+            <Link to="/voice" className="btn-cancel">
+              取消
+            </Link>
+          </div>
+        </form>
+      </ReadOnlyWrapper>
     </div>
   );
 }

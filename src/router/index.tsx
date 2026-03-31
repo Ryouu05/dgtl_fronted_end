@@ -18,7 +18,6 @@ import ImagePersonaAdd from '@/pages/ImagePersona/Add';
 import ImagePersonaEdit from '@/pages/ImagePersona/Edit';
 import VoiceList from '@/pages/Voice';
 import VoiceAdd from '@/pages/Voice/Add';
-import VoiceEdit from '@/pages/Voice/Edit';
 import BackgroundList from '@/pages/Background';
 import BackgroundAdd from '@/pages/Background/Add';
 import KnowledgeList from '@/pages/Knowledge';
@@ -160,10 +159,10 @@ const router = createHashRouter([
             )
           },
           {
-            path: 'voice/edit/:id',
+            path: 'voice/add/:id',
             element: (
               <MainLayout>
-                <VoiceEdit />
+                <VoiceAdd />
               </MainLayout>
             )
           },
