@@ -36,13 +36,6 @@ export default function VoiceEdit() {
   const [recordTime, setRecordTime] = useState(0);
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
-  const [isPublicResource, setIsPublicResource] = useState(false);
-
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
-  // 判断是否为只读模式：普通用户编辑系统资源时启用
-  const isReadOnly = userRole === 'user' && isPublicResource;
 
   useEffect(() => {
     if (id) {
@@ -113,7 +106,8 @@ export default function VoiceEdit() {
 
         const resourceUserId = data.userId || data.UserId || data.user_id || '';
         const isPublic = !resourceUserId;
-        setIsPublicResource(isPublic);
+        // isPublic 记录日志，无需手动判断权限
+        console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
         console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
       } else {
         console.error('获取声音数据失败:', res?.code, res?.message);
@@ -224,7 +218,7 @@ export default function VoiceEdit() {
         <h1 className="page-title">编辑声音</h1>
       </div>
 
-      <ReadOnlyWrapper isReadOnly={isReadOnly}>
+      <ReadOnlyWrapper>
         <form onSubmit={handleSubmit} className="voice-form">
         {/* 预览图 */}
         <div className="form-section">

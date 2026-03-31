@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import { LibraryType } from '@/types/resourceLibrary';
+import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
 type ResourceType = 'video' | 'doc';
@@ -25,9 +26,6 @@ export default function ResourceLibraryAdd() {
     typeParam || 'video'
   );
 
-  const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdminUser = userRole === '0' || userRole === 'admin';
-
   const libraryType = selectedType === 'video'
     ? LibraryType.VIDEO
     : LibraryType.DOC;
@@ -43,7 +41,7 @@ export default function ResourceLibraryAdd() {
     <div className="resource-library-add-page">
       <LibraryForm
         libraryType={libraryType}
-        isAdmin={isAdminUser}
+        isAdmin={isAdmin()}
         returnPath={getReturnPath()}
         showTypeSelector={showTypeSelector}
         onTypeChange={(type: ResourceType) => setSelectedType(type)}

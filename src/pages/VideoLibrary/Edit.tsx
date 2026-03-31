@@ -10,6 +10,7 @@ import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { GetLibraryList } from '@/api/resourceLibrary';
+import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
@@ -17,8 +18,6 @@ export default function VideoLibraryEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { show } = useToast();
-  const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isEditMode = !!id;
   const [libraryData, setLibraryData] = useState<BaseLibrary | undefined>(undefined);
   const [loading, setLoading] = useState(false);
@@ -36,7 +35,7 @@ export default function VideoLibraryEdit() {
       const res = await GetLibraryList(
         { page: 1, pageSize: 1 },
         LibraryType.VIDEO,
-        isAdmin
+        isAdmin()
       );
 
       if (res?.code === 200 && res?.result?.records) {
@@ -71,7 +70,7 @@ export default function VideoLibraryEdit() {
       <LibraryForm
         libraryType={LibraryType.VIDEO}
         initialData={libraryData}
-        isAdmin={isAdmin}
+        isAdmin={isAdmin()}
       />
     </div>
   );

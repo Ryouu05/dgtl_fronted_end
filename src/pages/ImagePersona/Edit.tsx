@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetFigure, UpdateFigure, UploadFigureImage } from '@/api/figure';
+import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
@@ -32,8 +33,6 @@ export default function FigureEdit() {
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
   const [figureData, setFigureData] = useState<Figure | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [removeBackground, setRemoveBackground] = useState(false); // 是否去除背景
@@ -269,7 +268,7 @@ export default function FigureEdit() {
             <div className="preview-card-header">
               <h3 className="preview-card-title">形象预览</h3>
               {/* AI生成方式的形象显示重新上传按钮 - 仅管理员可见 */}
-              {userRole === 'admin' && figureData?.createType === 'ai' && (
+              {isAdmin() && figureData?.createType === 'ai' && (
                 <label className="btn-reupload-image" title="重新上传形象图片">
                   <i className={`fas ${uploadingImage ? 'fa-spinner fa-spin' : 'fa-upload'}`}></i>
                   {uploadingImage ? '上传中...' : '重新上传'}

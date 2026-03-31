@@ -7,6 +7,7 @@ import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import LibraryList from '@/components/ResourceLibrary/LibraryList';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
+import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
 export default function VideoLibraryList() {
@@ -15,13 +16,11 @@ export default function VideoLibraryList() {
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
 
-  const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0' || userRole === 'admin' /* 管理员 */;
   const isUserPage = path?.startsWith('user/');
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = isAdmin ? '视频资源库管理' : '我的视频资源库';
-  const pageSubtitle = isAdmin
+  const pageTitle = isAdmin() ? '视频资源库管理' : '我的视频资源库';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的视频资源库'
     : '管理我的视频资源库';
 
@@ -33,7 +32,7 @@ export default function VideoLibraryList() {
   // 处理编辑
   const handleEdit = (library: BaseLibrary) => {
     // 系统资源库只有管理员可以编辑
-    if (library.isSystem && !isAdmin) {
+    if (library.isSystem && !isAdmin()) {
       return;
     }
     navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/edit/${library.id}`);
@@ -60,7 +59,7 @@ export default function VideoLibraryList() {
 
       <LibraryList
         libraryType={LibraryType.VIDEO}
-        isAdmin={isAdmin && !isUserPage}
+        isAdmin={isAdmin() && !isUserPage}
         onManage={handleManage}
         onEdit={handleEdit}
       />

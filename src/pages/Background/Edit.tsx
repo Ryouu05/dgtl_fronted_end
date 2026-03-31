@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
+import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { GetBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
@@ -153,7 +154,8 @@ export default function BackgroundEdit() {
         <h1 className="page-title">编辑背景</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-form">
+      <ReadOnlyWrapper>
+        <form onSubmit={handleSubmit} className="bg-form">
         <div className="form-card">
           <div className="form-group">
             <label className="form-label">
@@ -256,6 +258,7 @@ export default function BackgroundEdit() {
           </div>
         </div>
       </form>
+      </ReadOnlyWrapper>
     </div>
   );
 }

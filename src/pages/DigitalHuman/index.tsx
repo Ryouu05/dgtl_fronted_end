@@ -5,6 +5,7 @@ import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import { GetDigitalHumanList, RemoveDigitalHuman } from '@/api/digitalHuman';
 import { useToast } from '@/hooks/useToast';
+import { isAdmin } from '@/utils/auth';
 import './Avatar.scss';
 
 interface Avatar {
@@ -27,12 +28,9 @@ export default function AvatarList() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [avatars, setAvatars] = useState<Avatar[]>([]);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
   // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '数字人管理' : '我的数字人';
-  const pageSubtitle = userRole === 'admin'
+  const pageTitle = isAdmin() ? '数字人管理' : '我的数字人';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的数字人角色'
     : '管理我的数字人角色';
 
@@ -154,7 +152,7 @@ export default function AvatarList() {
         </div>
         <div className="avatar-card-actions">
           {/* 管理员专属：启用/禁用切换按钮 */}
-          {userRole === 'admin' && (
+          {isAdmin() && (
             <button
               onClick={() => handleToggleStatus(avatar.id)}
               className={`action-btn toggle-btn ${avatar.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
@@ -166,7 +164,7 @@ export default function AvatarList() {
           <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
             <i className="fas fa-edit"></i>
           </Link>
-          {(userRole === 'admin' || !avatar.isSystem) && (
+          {(isAdmin() || !avatar.isSystem) && (
             <button
               onClick={() => handleDelete(avatar.id)}
               className="action-btn delete-btn"
@@ -199,13 +197,13 @@ export default function AvatarList() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          {userRole === 'admin' ? '系统数字人' : '公共数字人'}
+          {isAdmin() ? '系统数字人' : '公共数字人'}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          {userRole === 'admin' ? '用户数字人' : '我的数字人'}
+          {isAdmin() ? '用户数字人' : '我的数字人'}
         </button>
       </div>
 

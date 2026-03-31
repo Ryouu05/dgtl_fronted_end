@@ -1,23 +1,26 @@
 import React, { Children, cloneElement, isValidElement } from 'react';
 import type { ReactElement } from 'react';
+import { isAdmin } from '@/utils/auth';
 import './ReadOnlyWrapper.scss';
 
 interface ReadOnlyWrapperProps {
   children: React.ReactNode;
-  isReadOnly: boolean;
 }
 
 /**
  * ReadOnlyWrapper - 只读包装器组件
  *
- * 当 isReadOnly=true 时：
+ * 非管理员用户自动进入只读模式：
  * - 将所有表单控件转换为只读显示
  * - 隐藏所有提交/保存按钮
  * - 禁用所有交互操作
  */
-export default function ReadOnlyWrapper({ children, isReadOnly }: ReadOnlyWrapperProps) {
+export default function ReadOnlyWrapper({ children }: ReadOnlyWrapperProps) {
+  // 非管理员即为只读模式
+  const readOnly = !isAdmin();
+
   // 如果不是只读模式，直接返回原内容
-  if (!isReadOnly) {
+  if (!readOnly) {
     return <>{children}</>;
   }
 

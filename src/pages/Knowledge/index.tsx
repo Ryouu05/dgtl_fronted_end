@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
 import EmptyState from '@/components/EmptyState';
+import { isAdmin } from '@/utils/auth';
 import './Knowledge.scss';
 
 interface KnowledgeItem {
@@ -34,11 +35,8 @@ export default function KnowledgeList() {
   const [knowledgeList, setKnowledgeList] = useState<KnowledgeItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-
   // 根据角色确定标签名称
-  const tabLabels = userRole === 'admin'
+  const tabLabels = isAdmin()
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 

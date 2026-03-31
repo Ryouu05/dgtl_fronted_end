@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import BaseImage from '@/components/BaseImage';
 import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
+import { isAdmin } from '@/utils/auth';
 import './Voice.scss';
 
 interface Voice {
@@ -33,29 +34,16 @@ export default function VoiceList() {
   const [loading, setLoading] = useState(false);
 
   // 获取用户角色
-  let userRole = localStorage.getItem('userRole') || 'user';
   const currentUserId = localStorage.getItem('userId') || '';
-  console.log('[Role] 原始userRole:', userRole, '类型:', typeof userRole);
-
-  // 处理数字角色（0=管理员, 1=普通用户）
-  if (userRole === '0' || userRole === 0) {
-    userRole = 'admin';
-    console.log('[Role] 转换为admin');
-  } else if (userRole === '1' || userRole === 1) {
-    userRole = 'user';
-    console.log('[Role] 转换为user');
-  }
-
-  console.log('[Role] 最终userRole:', userRole, '是否为admin:', userRole === 'admin');
 
   // 根据角色确定标签名称
-  const tabLabels = userRole === 'admin'
+  const tabLabels = isAdmin()
     ? { system: '系统声音', mine: '用户声音' }
     : { system: '公共声音', mine: '我的声音' };
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '声音管理' : '我的声音';
-  const pageSubtitle = userRole === 'admin'
+  const pageTitle = isAdmin() ? '声音管理' : '我的声音';
+  const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的数字人声音'
     : '管理我的数字人声音';
 
@@ -69,8 +57,7 @@ export default function VoiceList() {
     try {
       console.log('===== 获取声音列表 =====');
       console.log('当前标签:', currentTab);
-      console.log('用户角色:', userRole);
-      console.log('用户角色类型:', typeof userRole);
+      console.log('用户角色:', isAdmin() ? 'admin' : 'user');
 
       const res = await GetVoiceList({ tab: currentTab }) as any;
       console.log('声音列表响应:', res);
@@ -282,7 +269,7 @@ export default function VoiceList() {
           </button>
           <div className="action-group">
             {/* 启用/禁用切换按钮：管理员可以操作所有声音，普通用户只能操作自己的声音 */}
-            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
+            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
               <button
                 onClick={() => handleToggleStatus(voice.id)}
                 className={`action-btn icon-btn toggle-btn ${voice.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}
@@ -292,13 +279,13 @@ export default function VoiceList() {
               </button>
             )}
             {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
-            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
+            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
               <Link to={`/voice/edit/${voice.id}`} className="action-btn icon-btn">
                 <i className="fas fa-edit"></i>
               </Link>
             )}
             {/* 删除按钮：管理员可以删除所有声音，普通用户只能删除自己的声音 */}
-            {(userRole === 'admin' || (!!voice.userId && voice.userId === currentUserId)) && (
+            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
               <button
                 onClick={() => handleDelete(voice.id)}
                 className="action-btn icon-btn delete-btn"

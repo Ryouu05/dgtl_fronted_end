@@ -6,6 +6,7 @@ import { SaveVoice, VoiceToText, SynthesizeSpeech } from '@/api/voice';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
+import { isAdmin } from '@/utils/auth';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -22,8 +23,6 @@ const SAMPLE_TEXTS = [
 export default function VoiceAdd() {
   const navigate = useNavigate();
   const { show } = useToast();
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
   const [getType, setGetType] = useState<GetType>('upload');
@@ -268,7 +267,7 @@ export default function VoiceAdd() {
         formDataSubmit.append('userId', '');
         console.log('✓ 创建公共资源：userId = "" (空字符串)');
       } else if (ownerType === 'user') {
-        if (userRole === 'admin' && selectedUserId) {
+        if (isAdmin() && selectedUserId) {
           // 管理员为指定用户创建资源
           formDataSubmit.append('userId', selectedUserId);
           console.log('✓ 管理员为指定用户创建私有资源：userId =', selectedUserId);

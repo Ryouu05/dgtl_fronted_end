@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { UpdatePasswordInLogin } from '@/api/user';
 import './Profile.scss';
 import { useToast } from '@/hooks/useToast';
+import { getUserRole } from '@/utils/auth';
 
 interface UserProfile {
   username: string;
@@ -29,7 +30,7 @@ export default function Profile() {
     wechatBound: false,
     wechatNickname: '',
     wechatAvatar: '',
-    role: localStorage.getItem('userRole') || 'admin'
+    role: getUserRole()
   });
 
   // 表单状态

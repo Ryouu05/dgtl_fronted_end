@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { GetLibraryList, ToggleLibraryStatus } from '@/api/resourceLibrary';
 import { LibraryType, LibrarySource, LibraryStatus, type BaseLibrary } from '@/types/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
+import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
 interface ResourceItem extends BaseLibrary {
@@ -14,12 +15,8 @@ export default function ResourceLibraryList() {
   const [resourceList, setResourceList] = useState<ResourceItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 获取用户角色
-  const userRole = localStorage.getItem('userRole') || 'user';
-  const isAdmin = userRole === '0' || userRole === 'admin';
-
   // 根据角色确定标签名称
-  const tabLabels = isAdmin
+  const tabLabels = isAdmin()
     ? { system: '系统资源库', mine: '用户资源库' }
     : { system: '公共资源库', mine: '我的资源库' };
 
