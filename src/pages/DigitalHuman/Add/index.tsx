@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { SaveDigitalHuman } from '@/api/digitalHuman';
+import { GetDigitalHuman, SaveDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
 import { GetUserList } from '@/api/user';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
 import { isAdmin } from '@/utils/auth';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
+import { copyToClipboard } from '@/utils/clipboard';
 import './Add.scss';
 
 interface FormData {
@@ -34,11 +35,18 @@ interface FormData {
 
 export default function AvatarAdd() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
   const { show } = useToast();
+
+  // 是否为编辑模式
+  const isEdit = !!id;
+  const clientLink = isEdit ? `https://example.com/client/figure/${id}` : '';
+
   const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(false);
   const [figures, setFigures] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [voices, setVoices] = useState<any[]>([]);
@@ -46,28 +54,73 @@ export default function AvatarAdd() {
   // 检查是否是管理员
   const isAdminUser = isAdmin();
 
+  const [formData, setFormData] = useState<FormData>({
+    name: '',
+    description: '',
+    setting: '',
+    intro: '',
+    figure: '',
+    background: '',
+    voice: '',
+    voiceSpeed: 1.0,
+    voicePitch: 1.0,
+    knowledgeBases: [],
+    openingWords: [''],
+    waitingWords: [''],
+    enabled: true
+  });
+
   useEffect(() => {
-    loadUserList();
+    if (isAdminUser) {
+      loadUserList();
+    }
     loadFigures();
     loadBackgrounds();
     loadVoices();
   }, []);
 
+  useEffect(() => {
+    if (id) {
+      loadDigitalHumanData(id);
+    }
+  }, [id]);
+
+  const loadDigitalHumanData = async (editId: string) => {
+    setPageLoading(true);
+    try {
+      const res = await GetDigitalHuman({ id: editId }) as any;
+      if (res?.code === 200 && res?.result) {
+        const data = res.result;
+        setFormData({
+          name: data.name || '',
+          description: data.description || '',
+          setting: data.setting || '',
+          intro: data.introduction || '',
+          figure: data.avatarId || '',
+          background: data.backgroundId || '',
+          voice: data.voiceId || '',
+          voiceSpeed: data.voiceSpeed || 1.0,
+          voicePitch: data.voicePitch || 1.0,
+          knowledgeBases: data.knowledgeIds ? JSON.parse(data.knowledgeIds) : [],
+          openingWords: data.greetings ? JSON.parse(data.greetings) : [''],
+          waitingWords: data.waitWords ? JSON.parse(data.waitWords) : [''],
+          enabled: data.status === 1
+        });
+      }
+    } catch (error) {
+      console.error('加载数字人数据失败:', error);
+      show('加载数据失败', { type: 'error' });
+    } finally {
+      setPageLoading(false);
+    }
+  };
+
   const loadUserList = async () => {
     try {
-      console.log('Avatar: 开始加载用户列表...');
       const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      console.log('Avatar: 用户列表响应:', res);
-      console.log('Avatar: 响应码:', res?.code);
-      console.log('Avatar: 响应结果:', res?.result);
-
       if (res?.code === 200) {
         const records = res?.result?.records || res?.result?.list || [];
-        console.log('Avatar: 用户列表数据:', records);
-        console.log('Avatar: 用户数量:', records.length);
         setUserList(records);
-      } else {
-        console.error('Avatar: 获取用户列表失败，响应码:', res?.code);
       }
     } catch (error) {
       console.error('Avatar: 加载用户列表异常:', error);
@@ -109,22 +162,6 @@ export default function AvatarAdd() {
       console.error('Avatar: 加载声音列表失败:', error);
     }
   };
-
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    description: '',
-    setting: '',
-    intro: '',
-    figure: '',
-    background: '',
-    voice: '',
-    voiceSpeed: 1.0,
-    voicePitch: 1.0,
-    knowledgeBases: [],
-    openingWords: [''],
-    waitingWords: [''],
-    enabled: true
-  });
 
   const validateField = (field: keyof FormData, value: any) => {
     switch (field) {
@@ -208,31 +245,45 @@ export default function AvatarAdd() {
         knowledgeIds,
       };
 
-      if (ownerType === 'system') {
-        // 公共资源：userId 为空字符串
-        payload.userId = '';
-      } else if (ownerType === 'user') {
-        if (!selectedUserId) {
-          show('请选择用户', { type: 'error' });
-          setLoading(false);
-          return;
+      if (isEdit) {
+        // 编辑模式
+        payload.id = id;
+        payload.status = formData.enabled ? 1 : 2;
+        const res = await UpdateDigitalHuman(payload) as any;
+        if (res?.code === 200) {
+          show('保存成功', { type: 'success' });
+          setTimeout(() => {
+            navigate('/figure?t=' + Date.now());
+          }, 1000);
+        } else {
+          show(res?.message || '保存失败', { type: 'error' });
         }
-        payload.userId = selectedUserId;
-      }
-
-      console.log('提交数字人数据:', payload);
-      const res = await SaveDigitalHuman(payload) as any;
-      if (res?.code === 200) {
-        show('创建成功', { type: 'success' });
-        setTimeout(() => {
-          navigate('/figure?t=' + Date.now());
-        }, 1500);
       } else {
-        show(res?.message || '创建失败', { type: 'error' });
+        // 新增模式
+        if (ownerType === 'system') {
+          payload.userId = '';
+        } else if (ownerType === 'user') {
+          if (!selectedUserId) {
+            show('请选择用户', { type: 'error' });
+            setLoading(false);
+            return;
+          }
+          payload.userId = selectedUserId;
+        }
+
+        const res = await SaveDigitalHuman(payload) as any;
+        if (res?.code === 200) {
+          show('创建成功', { type: 'success' });
+          setTimeout(() => {
+            navigate('/figure?t=' + Date.now());
+          }, 1500);
+        } else {
+          show(res?.message || '创建失败', { type: 'error' });
+        }
       }
     } catch (error: any) {
-      console.error('创建失败:', error);
-      show(error.message || '创建失败', { type: 'error' });
+      console.error(isEdit ? '保存失败:' : '创建失败:', error);
+      show(error.message || (isEdit ? '保存失败' : '创建失败'), { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -261,6 +312,7 @@ export default function AvatarAdd() {
     const voice = voices.find(v => v.id === value);
     return voice?.name || '请选择声音';
   };
+
   const toggleKnowledgeBase = (kb: string) => {
     setFormData(prev => ({
       ...prev,
@@ -291,6 +343,18 @@ export default function AvatarAdd() {
     }));
   };
 
+  // 编辑模式下加载中
+  if (pageLoading) {
+    return (
+      <div className="avatar-add-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="avatar-add-page">
       {/* 页面标题 */}
@@ -299,39 +363,14 @@ export default function AvatarAdd() {
           <Link to="/figure" className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
-          <h1 className="page-title">新增数字人</h1>
+          <h1 className="page-title">{isEdit ? '编辑数字人' : '新增数字人'}</h1>
         </div>
       </div>
-
-      {/* 进度步骤 - 已注释，改为单页表单 */}
-      {/*
-      <div className="steps-container">
-        <div className={`step-item ${currentStep >= 1 ? 'active' : ''}`}>
-          <div className="step-number">1</div>
-          <div className="step-label">基本信息</div>
-        </div>
-        <div className={`step-line ${currentStep >= 2 ? 'active' : ''}`}></div>
-        <div className={`step-item ${currentStep >= 2 ? 'active' : ''}`}>
-          <div className="step-number">2</div>
-          <div className="step-label">形象声音</div>
-        </div>
-        <div className={`step-line ${currentStep >= 3 ? 'active' : ''}`}></div>
-        <div className={`step-item ${currentStep >= 3 ? 'active' : ''}`}>
-          <div className="step-number">3</div>
-          <div className="step-label">知识库</div>
-        </div>
-        <div className={`step-line ${currentStep >= 4 ? 'active' : ''}`}></div>
-        <div className={`step-item ${currentStep >= 4 ? 'active' : ''}`}>
-          <div className="step-number">4</div>
-          <div className="step-label">确认</div>
-        </div>
-      </div>
-      */}
 
       {/* 表单内容 */}
       <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="avatar-form">
-        {/* 资源所有者 - 仅管理员可见 */}
-        {isAdminUser && (
+        {/* 资源所有者 - 仅管理员且新增模式可见 */}
+        {isAdminUser && !isEdit && (
           <div className="form-section">
             <div className="section-title">资源所有者</div>
             <div className="owner-type-wrapper">
@@ -684,17 +723,55 @@ export default function AvatarAdd() {
               checked={formData.enabled}
               onChange={(e) => updateField('enabled', e.target.checked)}
             />
-            <span>创建后立即启用</span>
+            <span>{isEdit ? '启用数字人' : '创建后立即启用'}</span>
           </label>
         </div>
+
+        {/* 区块5：客户端链接 - 仅编辑模式 */}
+        {isEdit && (
+          <div className="form-section">
+            <div className="section-title">客户端链接</div>
+            <div className="client-link-card">
+              <div className="client-link-row">
+                <input
+                  type="text"
+                  value={clientLink}
+                  className="client-link-input"
+                  readOnly
+                />
+                <button
+                  type="button"
+                  className="client-link-btn primary"
+                  onClick={() => {
+                    copyToClipboard(clientLink).then((success) => {
+                      show(success ? '链接已复制' : '链接复制失败', { type: success ? 'success' : 'error' });
+                    });
+                  }}
+                >
+                  <i className="fas fa-copy"></i>
+                  复制
+                </button>
+                <button type="button" className="client-link-btn secondary">
+                  <i className="fas fa-qrcode"></i>
+                  二维码
+                </button>
+              </div>
+              <div className="client-link-tip">
+                <i className="fas fa-info-circle"></i>
+                <span>此链接可用于客户端访问该数字人</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
             type="submit"
             className="btn btn-success"
+            disabled={loading}
           >
-            创建
+            {loading ? '提交中...' : (isEdit ? '保存' : '创建')}
           </button>
           <button
             type="button"

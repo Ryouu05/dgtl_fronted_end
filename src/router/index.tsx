@@ -12,7 +12,7 @@ import Dashboard from '@/pages/Dashboard';
 import Home from '@/pages/Home';
 import DigitalHumanList from '@/pages/DigitalHuman';
 import DigitalHumanAdd from '@/pages/DigitalHuman/Add';
-import DigitalHumanEdit from '@/pages/DigitalHuman/Edit';
+// DigitalHumanEdit 已合并到 DigitalHumanAdd
 import ImagePersonaList from '@/pages/ImagePersona';
 import ImagePersonaAdd from '@/pages/ImagePersona/Add';
 import ImagePersonaEdit from '@/pages/ImagePersona/Edit';
@@ -138,7 +138,7 @@ const router = createHashRouter([
             path: 'figure/edit/:id',
             element: (
               <MainLayout>
-                <DigitalHumanEdit />
+                <DigitalHumanAdd />
               </MainLayout>
             )
           },
