@@ -46,8 +46,6 @@ export default function AvatarAdd() {
   // 检查是否是管理员
   const isAdminUser = isAdmin();
 
-  console.warn(isAdmin)
-
   useEffect(() => {
     loadUserList();
     loadFigures();

@@ -58,6 +58,9 @@ export default function VoiceAdd() {
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
 
+  // 检查是否是管理员
+  const isAdminUser = isAdmin();
+
   // 额度检查 hook
   const { canCloneVoice } = useQuotaCheck();
 
@@ -526,7 +529,8 @@ export default function VoiceAdd() {
       </div>
 
       <form onSubmit={handleSubmit} className="voice-form">
-        {/* 资源所有者 */}
+        {/* 资源所有者 - 仅管理员可见 */}
+        {isAdminUser && (
         <div className="form-section">
           <div className="section-title">资源所有者</div>
           <div className="owner-type-wrapper">
@@ -570,6 +574,7 @@ export default function VoiceAdd() {
             </div>
           )}
         </div>
+        )}
 
         {/* 获取方式 */}
         <div className="form-section">
