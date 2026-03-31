@@ -25,6 +25,7 @@ import {
   DeleteLibrary
 } from '@/api/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
+import { getFullImageUrl } from '@/utils/image';
 import './LibraryList.scss';
 
 interface LibraryListProps {
@@ -229,12 +230,22 @@ export default function LibraryList({
                 <tr key={library.id}>
                   <td>
                     <div className="preview-cell">
-                      <BaseImage
-                        src={library.previewUrl}
-                        alt={library.name}
-                        placeholderIcon={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}
-                        containerClassName="preview-image"
-                      />
+                      {libraryType === LibraryType.VIDEO && library.previewUrl ? (
+                        <video
+                          src={getFullImageUrl(library.previewUrl)}
+                          className="preview-video"
+                          muted
+                          playsInline
+                          preload="metadata"
+                        />
+                      ) : (
+                        <BaseImage
+                          src={library.previewUrl}
+                          alt={library.name}
+                          placeholderIcon={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}
+                          containerClassName="preview-image"
+                        />
+                      )}
                     </div>
                   </td>
                   <td>
@@ -257,8 +268,8 @@ export default function LibraryList({
                   )}
                   {!isAdmin && (
                     <td>
-                      {library.isSystem ? (
-                        <span className="system-badge">系统</span>
+                      {!library.userId ? (
+                        <span className="system-badge">公共</span>
                       ) : (
                         <span className="user-badge">我的</span>
                       )}
@@ -286,7 +297,7 @@ export default function LibraryList({
                         className="action-btn edit-btn"
                         onClick={() => onEdit(library)}
                         title="编辑"
-                        disabled={library.isSystem && !isAdmin}
+                        disabled={!library.userId && !isAdmin}
                       >
                         <i className="fas fa-edit"></i>
                       </button>
@@ -305,7 +316,7 @@ export default function LibraryList({
                         className="action-btn delete-btn"
                         onClick={() => handleDelete(library.id)}
                         title="删除"
-                        disabled={library.isSystem && !isAdmin}
+                        disabled={!library.userId && !isAdmin}
                       >
                         <i className="fas fa-trash"></i>
                       </button>

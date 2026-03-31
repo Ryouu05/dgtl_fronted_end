@@ -12,15 +12,15 @@ export const SmsLogin = (data: { phone: string; code: string }) =>
   post('/UserInfo/smsLogin', data);
 
 /** 发送短信验证码 */
-export const SendSmsCode = (data: { phone: string }) =>
+export const SendSmsCode = (data: { phone: string; scene: string; wechat_openid?: string }) =>
   post('/UserInfo/sendSmsCode', data);
 
 /** 用户注册 */
 export const Register = (data: {
+  username: string;
   code: string;
   password: string;
-  phone?: string;
-  name?: string;
+  phone: string;
 }) => post('/UserInfo/register', data);
 
 /** 刷新 token */

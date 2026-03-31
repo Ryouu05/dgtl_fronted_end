@@ -11,4 +11,4 @@ export const GenerateDigitalHumanUrl = (params: { id: string }) => get('/Digital
 export const SaveDigitalHuman = (data: Params) => post('/DigitalHuman/save', data);
 export const UpdateDigitalHuman = (data: Params) => post('/DigitalHuman/update', data);
 export const RemoveDigitalHuman = (data: { id: string }) => post('/DigitalHuman/remove', data);
-export const ToggleDigitalHumanStatus = (data: { id: string }) => post('/DigitalHuman/toggleStatus', data);
+export const ToggleDigitalHumanStatus = (data: { id: string; status: number }) => post('/DigitalHuman/toggleStatus', data);

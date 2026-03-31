@@ -34,8 +34,12 @@ export const ToggleUserStatus = (data: { id: string; status: number }) =>
   post('/UserInfo/toggleStatus', data);
 
 /** 修改密码（管理员） */
-export const UpdatePassword = (data: { id: string; password: string }) =>
+export const UpdatePassword = (data: { id: string; password: string; newPassword: string }) =>
   post('/UserInfo/updatePassword', data);
+
+/** 重置密码（管理员专用，无需旧密码） */
+export const ResetPassword = (data: { id: string; password: string }) =>
+  post('/UserInfo/resetPassword', data);
 
 /** 修改自己的密码（登录后） */
 export const UpdatePasswordInLogin = (data: { password: string; newPassword: string }) =>

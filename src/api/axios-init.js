@@ -6,6 +6,16 @@ import axios from 'axios';
 
 const DEFAULT_API_PATH = 'digitalhuman2d-api';
 const TOKEN_STORAGE_KEY = 'token';
+const AUTH_EXPIRE_AT_KEY = 'authExpireAt';
+
+function readAuthValue(key) {
+  return localStorage.getItem(key) || sessionStorage.getItem(key) || '';
+}
+
+function clearAuthValue(key) {
+  localStorage.removeItem(key);
+  sessionStorage.removeItem(key);
+}
 
 function isAbsoluteUrl(url) {
   return /^https?:\/\//i.test(url);
@@ -71,7 +81,10 @@ function notifyError(message) {
 }
 
 function handleUnauthorized(message = '登录状态失效，请重新登录') {
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
+  clearAuthValue(TOKEN_STORAGE_KEY);
+  clearAuthValue('refreshToken');
+  clearAuthValue('isLoggedIn');
+  clearAuthValue(AUTH_EXPIRE_AT_KEY);
   notifyError(message);
 
   if (typeof window !== 'undefined') {
@@ -90,7 +103,7 @@ const service = axios.create({
 
 service.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = readAuthValue(TOKEN_STORAGE_KEY);
 
     if (token) {
       config.headers.Authorization = token;
@@ -125,9 +138,9 @@ service.interceptors.request.use(
 function getCurrentUser() {
   try {
     return {
-      id: localStorage.getItem('userId') || '',
-      username: localStorage.getItem('username') || '匿名用户',
-      role: localStorage.getItem('userRole') || 'user'
+      id: readAuthValue('userId') || '',
+      username: readAuthValue('username') || 'Anonymous',
+      role: readAuthValue('userRole') || 'user'
     };
   } catch (e) {
     console.error('获取用户信息失败:', e);

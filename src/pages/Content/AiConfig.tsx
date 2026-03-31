@@ -2,12 +2,20 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetAIAssistant, GetAIAssistantList, SaveAIAssistant, UpdateAIAssistant } from '@/api/aiAssistant.ts';
+import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
 import './AiConfig.scss';
 
 interface PresetQuestion {
   id: number;
   question: string;
+}
+
+interface KnowledgeBase {
+  id: string;
+  name: string;
+  type: 'doc' | 'qa';
+  status: 'enabled' | 'disabled';
 }
 
 export default function AiConfig() {
@@ -22,15 +30,14 @@ export default function AiConfig() {
     maxTokens: 2000,
     temperature: 0.7
   });
-  const [presetQuestions, setPresetQuestions] = useState<PresetQuestion[]>([
-    { id: 1, question: '如何使用数字人系统？' },
-    { id: 2, question: '如何创建新的数字人？' },
-    { id: 3, question: '如何上传形象和声音？' }
-  ]);
+  const [presetQuestions, setPresetQuestions] = useState<PresetQuestion[]>([]);
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
+  const [loadingKB, setLoadingKB] = useState(false);
   const [newQuestion, setNewQuestion] = useState('');
 
   useEffect(() => {
     loadAIConfig();
+    loadKnowledgeBases();
   }, []);
 
   const loadAIConfig = async () => {
@@ -63,16 +70,82 @@ export default function AiConfig() {
         });
         if (latestRecord.presetQuestions) {
           try {
-            setPresetQuestions(JSON.parse(latestRecord.presetQuestions));
+            // 后端返回的可能是数组格式，也可能是JSON字符串
+            let questions = latestRecord.presetQuestions;
+            if (typeof questions === 'string') {
+              questions = JSON.parse(questions);
+            }
+            // 将字符串数组转换为PresetQuestion对象数组
+            if (Array.isArray(questions)) {
+              setPresetQuestions(questions.map((q: string, index: number) => ({
+                id: index + 1,
+                question: q
+              })));
+            }
           } catch (e) {
             console.error('解析presetQuestions失败:', e);
           }
         }
       } else {
         console.log('没有找到已保存的AI配置，使用默认值');
+        // 设置默认的预设问题
+        setPresetQuestions([
+          { id: 1, question: '如何使用数字人系统？' },
+          { id: 2, question: '如何创建新的数字人？' },
+          { id: 3, question: '如何上传形象和声音？' }
+        ]);
       }
     } catch (error) {
       console.error('加载AI配置失败:', error);
+    }
+  };
+
+  const loadKnowledgeBases = async () => {
+    setLoadingKB(true);
+    try {
+      console.log('开始加载知识库列表...');
+      const [docRes, qaRes] = await Promise.all([
+        GetDocKnowledgeList({ tab: 'system' }) as any,
+        GetQAKnowledgeList({ tab: 'system' }) as any
+      ]);
+
+      console.log('文档知识库响应:', docRes);
+      console.log('问答知识库响应:', qaRes);
+
+      const allKnowledgeBases: KnowledgeBase[] = [];
+
+      if (docRes?.code === 200) {
+        let docRecords = docRes?.result?.records || docRes?.result?.list || [];
+        if (!Array.isArray(docRecords)) docRecords = [];
+
+        const docKBs = docRecords.map((item: any) => ({
+          id: item.id || item.Id || '',
+          name: item.name || item.Name || '未命名知识库',
+          type: 'doc' as const,
+          status: item.status === 1 || item.status === 'enabled' ? 'enabled' : 'disabled'
+        }));
+        allKnowledgeBases.push(...docKBs);
+      }
+
+      if (qaRes?.code === 200) {
+        let qaRecords = qaRes?.result?.records || qaRes?.result?.list || [];
+        if (!Array.isArray(qaRecords)) qaRecords = [];
+
+        const qaKBs = qaRecords.map((item: any) => ({
+          id: item.id || item.Id || '',
+          name: item.name || item.Name || '未命名知识库',
+          type: 'qa' as const,
+          status: item.status === 1 || item.status === 'enabled' ? 'enabled' : 'disabled'
+        }));
+        allKnowledgeBases.push(...qaKBs);
+      }
+
+      console.log('合并后的知识库列表:', allKnowledgeBases);
+      setKnowledgeBases(allKnowledgeBases);
+    } catch (error) {
+      console.error('加载知识库列表失败:', error);
+    } finally {
+      setLoadingKB(false);
     }
   };
 
@@ -85,11 +158,13 @@ export default function AiConfig() {
         knowledgeBaseId: config.knowledgeBaseId,
         maxTokens: config.maxTokens,
         temperature: config.temperature,
-        presetQuestions: JSON.stringify(presetQuestions)
+        presetQuestions: presetQuestions.map(q => q.question)
       };
 
       console.log('开始保存AI配置，当前ID:', config.id);
       console.log('保存数据:', payload);
+      console.log('当前预设问题数量:', presetQuestions.length);
+      console.log('预设问题详情:', presetQuestions);
 
       let response;
       if (config.id) {
@@ -121,17 +196,32 @@ export default function AiConfig() {
   };
 
   const addQuestion = () => {
+    console.log('添加问题被调用，当前输入值:', newQuestion);
     if (newQuestion.trim()) {
-      setPresetQuestions(prev => [...prev, {
+      const newQuestionObj = {
         id: Date.now(),
         question: newQuestion.trim()
-      }]);
+      };
+      console.log('准备添加新问题:', newQuestionObj);
+      setPresetQuestions(prev => {
+        const updated = [...prev, newQuestionObj];
+        console.log('更新后的问题列表:', updated);
+        return updated;
+      });
       setNewQuestion('');
+      console.log('添加问题成功，已清空输入框');
+    } else {
+      console.log('输入框为空，无法添加问题');
     }
   };
 
   const removeQuestion = (id: number) => {
-    setPresetQuestions(prev => prev.filter(q => q.id !== id));
+    console.log('删除问题被调用，ID:', id);
+    setPresetQuestions(prev => {
+      const updated = prev.filter(q => q.id !== id);
+      console.log('删除后的问题列表:', updated);
+      return updated;
+    });
   };
 
   return (
@@ -165,14 +255,21 @@ export default function AiConfig() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">关联知识库</label>
+              <label className="form-label">
+                关联知识库
+                {loadingKB && <span className="loading-text">加载中...</span>}
+              </label>
               <FormSelect
                 value={config.knowledgeBaseId}
                 onChange={(e) => setConfig(prev => ({ ...prev, knowledgeBaseId: e.target.value }))}
+                disabled={loadingKB}
               >
                 <option value="">请选择知识库</option>
-                <option value="1">产品介绍知识库</option>
-                <option value="2">常见问题知识库</option>
+                {knowledgeBases.map(kb => (
+                  <option key={kb.id} value={kb.id} disabled={kb.status === 'disabled'}>
+                    {kb.name} ({kb.type === 'doc' ? '文档' : '问答'})
+                  </option>
+                ))}
               </FormSelect>
             </div>
           </div>
@@ -235,7 +332,7 @@ export default function AiConfig() {
 
         {/* 预设问题 */}
         <div className="form-section">
-          <div className="section-title">预设问题</div>
+          <div className="section-title">预设问题 ({presetQuestions.length})</div>
           <div className="questions-list">
             {presetQuestions.map((q, index) => (
               <div key={q.id} className="question-item">

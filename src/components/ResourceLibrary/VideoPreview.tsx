@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import type { VideoFile } from '@/types/resourceLibrary';
+import { getFullImageUrl } from '@/utils/image';
 import './VideoPreview.scss';
 
 interface VideoPreviewProps {
@@ -29,7 +30,7 @@ export default function VideoPreview({ file, onClose }: VideoPreviewProps) {
         {/* 视频播放器 */}
         <div className="preview-player">
           <video
-            src={file.fileUrl}
+            src={getFullImageUrl(file.fileUrl)}
             controls
             autoPlay
             className="video-element"

@@ -5,6 +5,7 @@ import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { GetVoice, UpdateVoice, UploadVoicePreview } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
+import { getFullImageUrl } from '@/utils/image';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -101,7 +102,7 @@ export default function VoiceEdit() {
         // 如果有预览图URL，设置到文件列表中显示
         const previewUrl = data.previewUrl || data.PreviewUrl || '';
         if (previewUrl) {
-          setUploadedFiles([{ url: previewUrl, name: '预览图', size: 0 }]);
+          setUploadedFiles([{ url: getFullImageUrl(previewUrl), name: '预览图', size: 0 }]);
           console.log('设置预览图:', previewUrl);
         }
 

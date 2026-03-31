@@ -2,7 +2,7 @@
 """批量修复 SCSS 文件中的 color-mix 语法错误"""
 
 import re
-import os
+import argparse
 from pathlib import Path
 
 # 透明度映射表
@@ -62,8 +62,16 @@ def process_file(file_path):
 
 def main():
     """主函数"""
+    parser = argparse.ArgumentParser(description='批量修复 SCSS 文件中的 color-mix 语法错误')
+    parser.add_argument('path', help='项目根目录路径')
+    args = parser.parse_args()
+
     # 项目根目录
-    project_root = Path("E:/project/Manager/src")
+    project_root = Path(args.path)
+
+    if not project_root.exists():
+        print(f"错误: 路径不存在: {project_root}")
+        return
 
     # 查找所有 SCSS 文件
     scss_files = list(project_root.rglob("*.scss"))

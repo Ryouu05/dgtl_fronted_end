@@ -16,7 +16,7 @@ export const UploadVoicePreview = (data: FormData, onUploadProgress?: (e: Progre
   post('/Voice/uploadPreview', data, undefined, onUploadProgress);
 export const UpdateVoice = (data: Params) => post('/Voice/update', data);
 export const RemoveVoice = (data: { id: string }) => post('/Voice/remove', data);
-export const ToggleVoiceStatus = (data: { id: string }) => post('/Voice/toggleStatus', data);
+export const ToggleVoiceStatus = (data: { id: string; status: number }) => post('/Voice/toggleStatus', data);
 
 // TTS 语音合成
 export const SynthesizeSpeech = (data: Params) => post('/Chat/synthesize', data);

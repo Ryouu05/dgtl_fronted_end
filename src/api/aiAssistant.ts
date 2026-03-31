@@ -30,5 +30,5 @@ export const RemoveAIAssistant = (data: { id: string }) =>
   post('/AIAssistant/remove', data);
 
 /** 切换 AI 助手状态 */
-export const ToggleAIAssistantStatus = (data: { id: string }) =>
+export const ToggleAIAssistantStatus = (data: { id: string; status: number }) =>
   post('/AIAssistant/toggleStatus', data);

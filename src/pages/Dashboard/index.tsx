@@ -3,7 +3,7 @@ import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
-import { GetStatisticsOverview, GetStatisticsTrend } from '@/api/statistics';
+import { GetStatisticsOverview, GetStatisticsTrend, GetResourceDistribution, GetModelStatus, GetStorageStatus } from '@/api/statistics';
 import './Dashboard.scss';
 
 // 注册 Chart.js 组件
@@ -21,6 +21,36 @@ interface TrendPoint {
   count: number;
 }
 
+interface ResourceDistributionData {
+  videoResourceCount: number;
+  docResourceCount: number;
+  model3DCount: number;
+}
+
+interface ModelStatusData {
+  monitoredModels: number;
+  successRate: number;
+  totalTokens: number;
+  totalCalls: number;
+  modelDetails: Array<{
+    modelName: string;
+    status: string;
+    statusText: string;
+  }>;
+}
+
+interface StorageStatusData {
+  totalSpace: number;
+  usedSpace: number;
+  availableSpace: number;
+  usagePercent: number;
+  storageDetails: Array<{
+    storageType: string;
+    count: number;
+    totalSize: number;
+  }>;
+}
+
 export default function Dashboard() {
   const [lastRefreshTime, setLastRefreshTime] = useState('');
   const [overview, setOverview] = useState<OverviewData>({
@@ -30,6 +60,19 @@ export default function Dashboard() {
     interactCount: 0,
   });
   const [trendData, setTrendData] = useState<TrendPoint[]>([]);
+  const [resourceDistribution, setResourceDistribution] = useState<ResourceDistributionData>({
+    videoResourceCount: 0,
+    docResourceCount: 0,
+    model3DCount: 0,
+  });
+  const [modelStatus, setModelStatus] = useState<ModelStatusData>({
+    monitoredModels: 0,
+    successRate: 0,
+    totalTokens: 0,
+    totalCalls: 0,
+    modelDetails: [],
+  });
+  const [storageStatus, setStorageStatus] = useState<StorageStatusData | null>(null);
 
   // 自定义时间范围选择状态
   const [trendTimeFilter, setTrendTimeFilter] = useState('按月');
@@ -49,6 +92,9 @@ export default function Dashboard() {
     updateLastRefreshTime();
     fetchOverview();
     fetchTrend('month');
+    fetchResourceDistribution();
+    fetchModelStatus();
+    fetchStorageStatus();
     const interval = setInterval(() => {
       fetchOverview();
       updateLastRefreshTime();
@@ -60,6 +106,36 @@ export default function Dashboard() {
     try {
       const res = await GetStatisticsOverview() as { result: OverviewData };
       if (res?.result) setOverview(res.result);
+    } catch {
+      // 保持已有数据
+    }
+  };
+
+  const fetchResourceDistribution = async () => {
+    try {
+      const res = await GetResourceDistribution() as { result: ResourceDistributionData };
+      if (res?.result) {
+        setResourceDistribution(res.result);
+        updatePieChart(res.result);
+      }
+    } catch {
+      // 保持已有数据
+    }
+  };
+
+  const fetchModelStatus = async () => {
+    try {
+      const res = await GetModelStatus() as { result: ModelStatusData };
+      if (res?.result) setModelStatus(res.result);
+    } catch {
+      // 保持已有数据
+    }
+  };
+
+  const fetchStorageStatus = async () => {
+    try {
+      const res = await GetStorageStatus() as { result: StorageStatusData };
+      if (res?.result) setStorageStatus(res.result);
     } catch {
       // 保持已有数据
     }
@@ -87,6 +163,17 @@ export default function Dashboard() {
     trendChartRef.current.data.labels = sorted.map(d => d.date);
     trendChartRef.current.data.datasets[0].data = sorted.map(d => d.count);
     trendChartRef.current.update();
+  };
+
+  // 更新饼图数据
+  const updatePieChart = (data: ResourceDistributionData) => {
+    if (!pieChartRef.current) return;
+    pieChartRef.current.data.datasets[0].data = [
+      data.videoResourceCount,
+      data.docResourceCount,
+      data.model3DCount,
+    ];
+    pieChartRef.current.update();
   };
 
   // 初始化图表
@@ -191,7 +278,7 @@ export default function Dashboard() {
         data: {
           labels: ['视频资源', '文档资源', '3D模型'],
           datasets: [{
-            data: [110, 86, 49],
+            data: [0, 0, 0], // 初始化为空数据，等API返回后更新
             backgroundColor: [
               '#605DFF',
               '#3B82F6',
@@ -219,7 +306,7 @@ export default function Dashboard() {
               callbacks: {
                 label: function(context) {
                   const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0);
-                  const percentage = ((context.parsed as number) / total * 100).toFixed(0);
+                  const percentage = total > 0 ? ((context.parsed as number) / total * 100).toFixed(0) : '0';
                   return `${context.label}: ${context.parsed} (${percentage}%)`;
                 }
               }
@@ -250,6 +337,12 @@ export default function Dashboard() {
       return (num / 1000).toFixed(1) + 'K';
     }
     return num.toLocaleString();
+  };
+
+  const calculatePercentage = (value: number) => {
+    const total = resourceDistribution.videoResourceCount + resourceDistribution.docResourceCount + resourceDistribution.model3DCount;
+    if (total === 0) return '0';
+    return ((value / total) * 100).toFixed(0);
   };
 
   const getStatusBadge = (status: 'normal' | 'warning' | 'error') => {
@@ -437,15 +530,15 @@ export default function Dashboard() {
             <div className="pie-chart-legend">
               <div className="legend-item">
                 <div className="legend-dot primary"></div>
-                <span>视频资源 45%</span>
+                <span>视频资源 {calculatePercentage(resourceDistribution.videoResourceCount)}%</span>
               </div>
               <div className="legend-item">
                 <div className="legend-dot info"></div>
-                <span>文档资源 35%</span>
+                <span>文档资源 {calculatePercentage(resourceDistribution.docResourceCount)}%</span>
               </div>
               <div className="legend-item">
                 <div className="legend-dot warning"></div>
-                <span>3D模型 20%</span>
+                <span>3D模型 {calculatePercentage(resourceDistribution.model3DCount)}%</span>
               </div>
             </div>
             {/*<div className="chart-note">不统计禁用状态</div>*/}
@@ -508,71 +601,36 @@ export default function Dashboard() {
             )}
             <div className="model-stats">
               <div className="model-stat">
-                <div className="model-stat-value primary">4</div>
+                <div className="model-stat-value primary">{modelStatus.monitoredModels}</div>
                 <div className="model-stat-label">监控模型数</div>
               </div>
               <div className="model-stat">
-                <div className="model-stat-value success">99.2%</div>
+                <div className="model-stat-value success">{modelStatus.successRate.toFixed(1)}%</div>
                 <div className="model-stat-label">整体成功率</div>
               </div>
               <div className="model-stat">
-                <div className="model-stat-value info">2.5M</div>
+                <div className="model-stat-value info">{formatNumber(modelStatus.totalTokens)}</div>
                 <div className="model-stat-label">Token总数</div>
               </div>
               <div className="model-stat">
-                <div className="model-stat-value default">156.8K</div>
+                <div className="model-stat-value default">{formatNumber(modelStatus.totalCalls)}</div>
                 <div className="model-stat-label">调用次数</div>
               </div>
             </div>
             <div className="model-list">
-              {/* ASR 语音识别 */}
-              <div className="model-item">
-                <div className="model-item-left">
-                  <div className={`model-status-dot ${getStatusBadge('normal').dot}`}></div>
-                  <span className="model-name">ASR 语音识别</span>
+              {modelStatus.modelDetails.map((model, index) => (
+                <div className="model-item" key={index}>
+                  <div className="model-item-left">
+                    <div className={`model-status-dot ${getStatusBadge(model.status as 'normal' | 'warning' | 'error').dot}`}></div>
+                    <span className="model-name">{model.modelName}</span>
+                  </div>
+                  <div className="model-item-right">
+                    <span className={`model-badge ${getStatusBadge(model.status as 'normal' | 'warning' | 'error').class}`}>
+                      {model.statusText}
+                    </span>
+                  </div>
                 </div>
-                <div className="model-item-right">
-                  <span className={`model-badge ${getStatusBadge('normal').class}`}>
-                    {getStatusBadge('normal').text}
-                  </span>
-                </div>
-              </div>
-              {/* LLM 大语言模型 */}
-              <div className="model-item">
-                <div className="model-item-left">
-                  <div className={`model-status-dot ${getStatusBadge('normal').dot}`}></div>
-                  <span className="model-name">LLM 大语言模型</span>
-                </div>
-                <div className="model-item-right">
-                  <span className={`model-badge ${getStatusBadge('normal').class}`}>
-                    {getStatusBadge('normal').text}
-                  </span>
-                </div>
-              </div>
-              {/* TTS 语音合成 */}
-              <div className="model-item">
-                <div className="model-item-left">
-                  <div className={`model-status-dot ${getStatusBadge('normal').dot}`}></div>
-                  <span className="model-name">TTS 语音合成</span>
-                </div>
-                <div className="model-item-right">
-                  <span className={`model-badge ${getStatusBadge('normal').class}`}>
-                    {getStatusBadge('normal').text}
-                  </span>
-                </div>
-              </div>
-              {/* 口型驱动 */}
-              <div className="model-item">
-                <div className="model-item-left">
-                  <div className={`model-status-dot ${getStatusBadge('normal').dot}`}></div>
-                  <span className="model-name">口型驱动</span>
-                </div>
-                <div className="model-item-right">
-                  <span className={`model-badge ${getStatusBadge('normal').class}`}>
-                    {getStatusBadge('normal').text}
-                  </span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -581,10 +639,80 @@ export default function Dashboard() {
             <h3 className="status-card-title" style={{ marginBottom: 'var(--spacing-lg)' }}>
               存储使用状态
             </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px', gap: '12px' }}>
-              <i className="fas fa-hdd" style={{ fontSize: '36px', color: 'rgba(255,255,255,0.2)' }}></i>
-              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', margin: 0 }}>存储统计暂未接入</p>
-            </div>
+            {storageStatus ? (
+              <div style={{ padding: '20px' }}>
+                {/* 存储使用率 */}
+                <div style={{ marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '14px' }}>使用率</span>
+                    <span style={{ color: 'rgba(255,255,255,0.9)', fontSize: '14px', fontWeight: '600' }}>
+                      {storageStatus.usagePercent.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div style={{ height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${storageStatus.usagePercent}%`,
+                        backgroundColor: storageStatus.usagePercent > 80 ? '#ef4444' : storageStatus.usagePercent > 60 ? '#f59e0b' : '#10b981',
+                        borderRadius: '4px',
+                        transition: 'width 0.3s ease'
+                      }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* 存储详情 */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginBottom: '20px' }}>
+                  <div style={{ backgroundColor: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px' }}>
+                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '4px' }}>总空间</div>
+                    <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '16px', fontWeight: '600' }}>
+                      {(storageStatus.totalSpace / (1024 * 1024 * 1024)).toFixed(1)} GB
+                    </div>
+                  </div>
+                  <div style={{ backgroundColor: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px' }}>
+                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '4px' }}>已使用</div>
+                    <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '16px', fontWeight: '600' }}>
+                      {(storageStatus.usedSpace / (1024 * 1024 * 1024)).toFixed(1)} GB
+                    </div>
+                  </div>
+                </div>
+
+                {/* 各类型存储详情 */}
+                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                  {storageStatus.storageDetails.map((detail, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 0',
+                        borderBottom: index < storageStatus.storageDetails.length - 1 ? '1px solid rgba(255,255,255,0.1)' : 'none'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <i className="fas fa-folder" style={{ color: 'rgba(255,255,255,0.3)', fontSize: '14px' }}></i>
+                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{detail.storageType}</span>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontWeight: '500' }}>
+                          {(detail.totalSize / (1024 * 1024)).toFixed(1)} MB
+                        </div>
+                        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px' }}>
+                          {detail.count} 个文件
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px', gap: '12px' }}>
+                <div className="loading-spinner" style={{ width: '32px', height: '32px' }}></div>
+                <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', margin: 0 }}>加载中...</p>
+              </div>
+            )}
           </div>
         </div>
       </section>

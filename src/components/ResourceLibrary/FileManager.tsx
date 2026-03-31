@@ -1,28 +1,13 @@
-/**
- * 文件管理组件
- * 用于管理视频/文档资源库中的文件
- * 功能：上传、配置、排序、预览、下载、删除等
- */
-
-import { useState, useCallback, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import FileUpload from '@/components/FileUpload';
 import Confirm from '@/components/Confirm';
 import DriveModeSelect from './DriveModeSelect';
 import TriggerWordInput from './TriggerWordInput';
 import VideoPreview from './VideoPreview';
 import FileCard from './FileCard';
-import type {
-  VideoFile,
-  DocFile,
-  VideoFileConfig,
-  DocFileConfig
-} from '@/types/resourceLibrary';
-import {
-  LibraryType,
-  VideoDriveMode,
-  LibraryStatus
-} from '@/types/resourceLibrary';
+import type { VideoFile, DocFile, VideoFileConfig, DocFileConfig } from '@/types/resourceLibrary';
+import { LibraryType, VideoDriveMode, LibraryStatus } from '@/types/resourceLibrary';
 import {
   GetVideoFileList,
   UploadVideoFile,
@@ -35,6 +20,7 @@ import {
 } from '@/api/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
 import { useToast } from '@/hooks/useToast';
+import { getFullImageUrl } from '@/utils/image';
 import type { FileInfo } from '@/components/FileUpload';
 import './FileManager.scss';
 
@@ -45,13 +31,36 @@ interface FileManagerProps {
   isAdmin: boolean;
 }
 
-export default function FileManager({
-  libraryId,
-  libraryName,
-  libraryType,
-  isAdmin
-}: FileManagerProps) {
-  const navigate = useNavigate();
+type ConfigState = {
+  triggerWords: string;
+  enableNarrator: boolean;
+  driveMode?: VideoDriveMode;
+  narrationContent?: string;
+};
+
+const allowedDocExts = ['.pdf', '.doc', '.docx', '.txt', '.xls', '.xlsx'];
+const allowedDocAccept =
+  '.pdf,.doc,.docx,.txt,.xls,.xlsx,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function getConfigFromFile(file: VideoFile | DocFile): ConfigState {
+  const rawConfig = (file as VideoFile).config || (file as DocFile).config;
+  if (rawConfig) {
+    return {
+      triggerWords: rawConfig.triggerWords || '',
+      enableNarrator: !!rawConfig.enableNarrator,
+      driveMode: (rawConfig as VideoFileConfig).driveMode || VideoDriveMode.TEXT,
+      narrationContent: rawConfig.narrationContent || ''
+    };
+  }
+  return {
+    triggerWords: (file as any).triggerWords || '',
+    enableNarrator: Number((file as any).enableNarrator) === 1,
+    driveMode: Number((file as any).driveMode) === 2 ? VideoDriveMode.AUDIO : VideoDriveMode.TEXT,
+    narrationContent: (file as any).narrationContent || ''
+  };
+}
+
+export default function FileManager({ libraryId, libraryName, libraryType, isAdmin }: FileManagerProps) {
   const { show } = useToast();
   const [files, setFiles] = useState<(VideoFile | DocFile)[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,58 +70,45 @@ export default function FileManager({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [currentFile, setCurrentFile] = useState<VideoFile | DocFile | null>(null);
-
-  // 配置表单状态
-  const [configForm, setConfigForm] = useState<{
-    triggerWords: string;
-    enableNarrator: boolean;
-    driveMode?: VideoDriveMode;
-    narrationContent?: string;
-  }>({
+  const [newFileName, setNewFileName] = useState('');
+  const [configForm, setConfigForm] = useState<ConfigState>({
     triggerWords: '',
     enableNarrator: false,
     driveMode: VideoDriveMode.TEXT,
     narrationContent: ''
   });
 
-  // 重命名状态
-  const [newFileName, setNewFileName] = useState('');
+  const isVideo = libraryType === LibraryType.VIDEO;
+  const isNewFile = (currentFile as any)?.isNew;
 
-  // 加载文件列表
   const loadFiles = useCallback(async () => {
     setLoading(true);
     try {
-      if (libraryType === LibraryType.VIDEO) {
-        const res = await GetVideoFileList({ libraryId });
-        if (res?.code === 200) {
-          setFiles(res.result.records);
-        }
+      const res = isVideo
+        ? await GetVideoFileList({ libraryId })
+        : await GetDocFileList({ libraryId });
+      if (res?.code === 200) {
+        setFiles((res.result.records || []) as (VideoFile | DocFile)[]);
       } else {
-        const res = await GetDocFileList({ libraryId });
-        if (res?.code === 200) {
-          setFiles(res.result.records);
-        }
+        setFiles([]);
       }
     } catch (error) {
-      console.error('加载文件列表失败:', error);
+      console.error('加载文件列表失败', error);
+      setFiles([]);
     } finally {
       setLoading(false);
     }
-  }, [libraryId, libraryType]);
+  }, [isVideo, libraryId]);
 
   useEffect(() => {
     loadFiles();
   }, [loadFiles]);
 
-  // 处理文件上传
   const handleFileUpload = async (newFiles: FileInfo[]) => {
-    if (newFiles.length === 0) return;
-
+    if (newFiles.length === 0 || !newFiles[0].file) return;
     const file = newFiles[0].file;
-    if (!file) return;
 
-    // 验证文件类型
-    if (libraryType === LibraryType.VIDEO) {
+    if (isVideo) {
       if (!file.name.toLowerCase().endsWith('.mp4')) {
         show('请上传 MP4 格式的视频文件', { type: 'error' });
         return;
@@ -122,8 +118,10 @@ export default function FileManager({
         return;
       }
     } else {
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        show('请上传 PDF 格式的文档文件', { type: 'error' });
+      const fileNameLower = file.name.toLowerCase();
+      const isAllowedDoc = allowedDocExts.some((ext) => fileNameLower.endsWith(ext));
+      if (!isAllowedDoc) {
+        show(`不支持该格式，仅支持 ${allowedDocExts.join('/')}`, { type: 'error' });
         return;
       }
       if (file.size > 200 * 1024 * 1024) {
@@ -132,162 +130,123 @@ export default function FileManager({
       }
     }
 
-    // 打开配置弹窗
-    const defaultConfig = {
+    setConfigForm({
       triggerWords: '',
       enableNarrator: false,
       driveMode: VideoDriveMode.TEXT,
       narrationContent: ''
-    };
-
-    setConfigForm(defaultConfig);
-    setCurrentFile({ file: file, isNew: true } as any);
-    setShowConfigModal(true);
+    });
+    setCurrentFile({ file, isNew: true } as any);
     setUploadFiles(newFiles);
+    setShowConfigModal(true);
   };
 
-  // 提交配置并上传
   const handleConfigSubmit = async () => {
-    const fileToUpload = (currentFile as any)?.file;
+    const fileToUpload = (currentFile as any)?.file as File | undefined;
     if (!fileToUpload) return;
-
     try {
-      if (libraryType === LibraryType.VIDEO) {
+      if (isVideo) {
         const videoConfig: VideoFileConfig = {
           triggerWords: configForm.triggerWords,
           enableNarrator: configForm.enableNarrator,
           driveMode: configForm.driveMode || VideoDriveMode.TEXT,
-          narrationContent: configForm.enableNarrator && configForm.driveMode === VideoDriveMode.TEXT
-            ? configForm.narrationContent
-            : undefined
+          narrationContent:
+            configForm.enableNarrator && configForm.driveMode === VideoDriveMode.TEXT
+              ? configForm.narrationContent
+              : undefined
         };
-
-        await UploadVideoFile({
-          libraryId,
-          file: fileToUpload,
-          config: videoConfig
-        });
+        await UploadVideoFile({ libraryId, file: fileToUpload, config: videoConfig });
       } else {
         const docConfig: DocFileConfig = {
           triggerWords: configForm.triggerWords,
           enableNarrator: configForm.enableNarrator,
           narrationContent: configForm.enableNarrator ? configForm.narrationContent : undefined
         };
-
-        await UploadDocFile({
-          libraryId,
-          file: fileToUpload,
-          config: docConfig
-        });
+        await UploadDocFile({ libraryId, file: fileToUpload, config: docConfig });
       }
-
-      // 重置状态
       setUploadFiles([]);
       setShowConfigModal(false);
       setCurrentFile(null);
-      loadFiles();
+      await loadFiles();
     } catch (error) {
-      console.error('上传失败:', error);
+      console.error('上传失败', error);
       show('上传失败，请重试', { type: 'error' });
     }
   };
 
-  // 打开配置弹窗
   const handleConfig = (file: VideoFile | DocFile) => {
-    const config = (file as VideoFile).config || (file as DocFile).config;
-
-    setConfigForm({
-      triggerWords: config.triggerWords || '',
-      enableNarrator: config.enableNarrator || false,
-      driveMode: (file as VideoFile).config?.driveMode || VideoDriveMode.TEXT,
-      narrationContent: (file as VideoFile).config?.narrationContent ||
-                      (file as DocFile).config?.narrationContent || ''
-    });
-
+    const conf = getConfigFromFile(file);
+    setConfigForm(conf);
     setCurrentFile(file);
     setShowConfigModal(true);
   };
 
-  // 更新文件配置
   const handleUpdateConfig = async () => {
-    if (!currentFile || (currentFile as any).isNew) return;
-
+    if (!currentFile || isNewFile) return;
     try {
-      if (libraryType === LibraryType.VIDEO) {
-        const videoConfig: VideoFileConfig = {
-          triggerWords: configForm.triggerWords,
-          enableNarrator: configForm.enableNarrator,
-          driveMode: configForm.driveMode || VideoDriveMode.TEXT,
-          narrationContent: configForm.enableNarrator && configForm.driveMode === VideoDriveMode.TEXT
-            ? configForm.narrationContent
-            : undefined
-        };
-
+      if (isVideo) {
         await UpdateVideoFile({
           id: currentFile.id,
-          config: videoConfig
+          config: {
+            triggerWords: configForm.triggerWords,
+            enableNarrator: configForm.enableNarrator,
+            driveMode: configForm.driveMode || VideoDriveMode.TEXT,
+            narrationContent:
+              configForm.enableNarrator && configForm.driveMode === VideoDriveMode.TEXT
+                ? configForm.narrationContent
+                : undefined
+          }
         });
       } else {
-        const docConfig: DocFileConfig = {
-          triggerWords: configForm.triggerWords,
-          enableNarrator: configForm.enableNarrator,
-          narrationContent: configForm.enableNarrator ? configForm.narrationContent : undefined
-        };
-
         await UpdateDocFile({
           id: currentFile.id,
-          config: docConfig
+          config: {
+            triggerWords: configForm.triggerWords,
+            enableNarrator: configForm.enableNarrator,
+            narrationContent: configForm.enableNarrator ? configForm.narrationContent : undefined
+          }
         });
       }
-
       setShowConfigModal(false);
       setCurrentFile(null);
-      loadFiles();
+      await loadFiles();
     } catch (error) {
-      console.error('更新配置失败:', error);
+      console.error('更新配置失败', error);
       show('更新失败，请重试', { type: 'error' });
     }
   };
 
-  // 预览文件
   const handlePreview = (file: VideoFile | DocFile) => {
     setCurrentFile(file);
-    if (libraryType === LibraryType.VIDEO) {
+    if (isVideo) {
       setShowPreviewModal(true);
     } else {
-      // 文档预览：新窗口打开
-      window.open(file.fileUrl, '_blank');
+      window.open(getFullImageUrl(file.fileUrl), '_blank');
     }
   };
 
-  // 下载文件
   const handleDownload = (file: VideoFile | DocFile) => {
     const a = document.createElement('a');
-    a.href = file.fileUrl;
+    a.href = getFullImageUrl(file.fileUrl);
     a.download = file.originalName;
     a.click();
   };
 
-  // 切换文件状态
   const handleToggleStatus = async (file: VideoFile | DocFile) => {
     try {
-      const newStatus = file.status === LibraryStatus.ENABLED
-        ? LibraryStatus.DISABLED
-        : LibraryStatus.ENABLED;
-
-      if (libraryType === LibraryType.VIDEO) {
+      const newStatus =
+        file.status === LibraryStatus.ENABLED ? LibraryStatus.DISABLED : LibraryStatus.ENABLED;
+      if (isVideo) {
         await UpdateVideoFile({ id: file.id, status: newStatus });
       } else {
         await UpdateDocFile({ id: file.id, status: newStatus });
       }
-
-      loadFiles();
+      await loadFiles();
     } catch (error) {
-      console.error('切换状态失败:', error);
+      console.error('切换状态失败', error);
     }
   };
 
-  // 删除文件
   const handleDelete = (file: VideoFile | DocFile) => {
     setCurrentFile(file);
     setShowDeleteModal(true);
@@ -295,24 +254,21 @@ export default function FileManager({
 
   const confirmDelete = async () => {
     if (!currentFile) return;
-
     try {
-      if (libraryType === LibraryType.VIDEO) {
+      if (isVideo) {
         await DeleteVideoFile({ id: currentFile.id, libraryId });
       } else {
         await DeleteDocFile({ id: currentFile.id, libraryId });
       }
-
       setShowDeleteModal(false);
       setCurrentFile(null);
-      loadFiles();
+      await loadFiles();
     } catch (error) {
-      console.error('删除失败:', error);
+      console.error('删除失败', error);
       show('删除失败，请重试', { type: 'error' });
     }
   };
 
-  // 重命名文件
   const handleRename = (file: VideoFile | DocFile) => {
     setCurrentFile(file);
     setNewFileName(file.name);
@@ -321,64 +277,56 @@ export default function FileManager({
 
   const confirmRename = async () => {
     if (!currentFile || !newFileName.trim()) return;
-
     if (newFileName.length > 50) {
-      show('文件名不能超过50个字符', { type: 'error' });
+      show('文件名不能超过 50 个字符', { type: 'error' });
       return;
     }
-
     try {
-      if (libraryType === LibraryType.VIDEO) {
+      if (isVideo) {
         await UpdateVideoFile({ id: currentFile.id, name: newFileName.trim() });
       } else {
         await UpdateDocFile({ id: currentFile.id, name: newFileName.trim() });
       }
-
       setShowRenameModal(false);
       setCurrentFile(null);
       setNewFileName('');
-      loadFiles();
+      await loadFiles();
     } catch (error) {
-      console.error('重命名失败:', error);
+      console.error('重命名失败', error);
       show('重命名失败，请重试', { type: 'error' });
     }
   };
 
-  const isVideo = libraryType === LibraryType.VIDEO;
-  const isNewFile = (currentFile as any)?.isNew;
-
   return (
     <div className="file-manager-page">
-      {/* 页面头部 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to={libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc'} className="back-btn">
+          <Link
+            to={libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc'}
+            className="back-btn"
+          >
             <i className="fas fa-arrow-left"></i>
           </Link>
           <div className="header-title-group">
             <h1 className="page-title">{libraryName}</h1>
-            <p className="page-subtitle">
-              管理{isVideo ? '视频' : '文档'}文件 · 共 {files.length} 个文件
-            </p>
+            <p className="page-subtitle">管理{isVideo ? '视频' : '文档'}文件 | 共 {files.length} 个文件</p>
           </div>
         </div>
       </div>
 
-      {/* 上传区域 */}
       <div className="upload-section">
         <FileUpload
-          accept={isVideo ? 'video/mp4' : 'application/pdf'}
+          accept={isVideo ? 'video/mp4' : allowedDocAccept}
           maxFiles={10}
           maxSize={isVideo ? 500 * 1024 * 1024 : 200 * 1024 * 1024}
           files={uploadFiles}
           onFilesChange={handleFileUpload}
           uploadText={`点击或拖拽上传${isVideo ? '视频' : '文档'}文件`}
-          uploadHint={`支持 ${isVideo ? 'MP4' : 'PDF'} 格式，单个文件不超过 ${isVideo ? '500MB' : '200MB'}`}
+          uploadHint={`支持 ${isVideo ? 'MP4' : 'PDF/DOC/DOCX/TXT/XLS/XLSX'}，单个文件不超过 ${isVideo ? '500MB' : '200MB'}`}
           icon={<i className={`fas fa-${isVideo ? 'video' : 'file-pdf'}`}></i>}
         />
       </div>
 
-      {/* 文件列表 */}
       <div className="files-section">
         {loading ? (
           <div className="loading-state">
@@ -386,13 +334,10 @@ export default function FileManager({
             <span>加载中...</span>
           </div>
         ) : files.length === 0 ? (
-          <EmptyState
-            icon={isVideo ? 'video' : 'file-pdf'}
-            text={`暂无文件，请上传${isVideo ? '视频' : '文档'}`}
-          />
+          <EmptyState icon={isVideo ? 'video' : 'file-pdf'} text={`暂无文件，请上传${isVideo ? '视频' : '文档'}`} />
         ) : (
           <div className="files-grid">
-            {files.map(file => (
+            {files.map((file) => (
               <FileCard
                 key={file.id}
                 libraryType={libraryType}
@@ -410,31 +355,26 @@ export default function FileManager({
         )}
       </div>
 
-      {/* 配置弹窗 */}
       {showConfigModal && (
         <div className="config-overlay" onClick={() => setShowConfigModal(false)}>
           <div className="config-modal" onClick={(e) => e.stopPropagation()}>
             <div className="config-header">
-              <h3 className="config-title">
-                {isNewFile ? '文件配置' : '编辑配置'}
-              </h3>
+              <h3 className="config-title">{isNewFile ? '文件配置' : '编辑配置'}</h3>
               <button className="close-btn" onClick={() => setShowConfigModal(false)}>
                 <i className="fas fa-times"></i>
               </button>
             </div>
 
             <div className="config-body">
-              {/* 触发词 */}
               <div className="form-group">
                 <label className="form-label">触发词</label>
                 <TriggerWordInput
                   value={configForm.triggerWords}
                   onChange={(value) => setConfigForm({ ...configForm, triggerWords: value })}
-                  placeholder="输入触发词后按回车添加"
+                  placeholder="输入触发词后回车添加"
                 />
               </div>
 
-              {/* 数字人讲解开关 */}
               <div className="form-group">
                 <label className="checkbox-label">
                   <input
@@ -446,7 +386,6 @@ export default function FileManager({
                 </label>
               </div>
 
-              {/* 驱动方式（仅视频） */}
               {isVideo && configForm.enableNarrator && (
                 <div className="form-group">
                   <label className="form-label">驱动方式</label>
@@ -457,14 +396,11 @@ export default function FileManager({
                 </div>
               )}
 
-              {/* 讲解内容 */}
               {configForm.enableNarrator && (
                 <div className="form-group">
                   <label className="form-label">
                     讲解内容
-                    {isVideo && configForm.driveMode === VideoDriveMode.TEXT && (
-                      <span className="required">*</span>
-                    )}
+                    {isVideo && configForm.driveMode === VideoDriveMode.TEXT && <span className="required">*</span>}
                   </label>
                   <textarea
                     className="form-textarea"
@@ -474,9 +410,7 @@ export default function FileManager({
                     onChange={(e) => setConfigForm({ ...configForm, narrationContent: e.target.value })}
                     maxLength={5000}
                   />
-                  <div className="char-count">
-                    {(configForm.narrationContent || '').length} / 5000
-                  </div>
+                  <div className="char-count">{(configForm.narrationContent || '').length} / 5000</div>
                 </div>
               )}
             </div>
@@ -493,7 +427,6 @@ export default function FileManager({
         </div>
       )}
 
-      {/* 视频预览弹窗 */}
       {showPreviewModal && currentFile && (
         <VideoPreview
           file={currentFile as VideoFile}
@@ -504,7 +437,6 @@ export default function FileManager({
         />
       )}
 
-      {/* 删除确认弹窗 */}
       <Confirm
         open={showDeleteModal}
         title="确认删除"
@@ -519,7 +451,6 @@ export default function FileManager({
         onConfirm={confirmDelete}
       />
 
-      {/* 重命名弹窗 */}
       <Confirm
         open={showRenameModal}
         title="重命名"

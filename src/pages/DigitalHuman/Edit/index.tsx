@@ -5,6 +5,7 @@ import { GetDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
+import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
 import '../Add/Add.scss';
@@ -31,6 +32,12 @@ interface FormData {
   enabled: boolean;
 }
 
+interface KnowledgeOption {
+  id: string;
+  name: string;
+  type: 'doc' | 'qa';
+}
+
 export default function AvatarEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -42,6 +49,8 @@ export default function AvatarEdit() {
   const [figures, setFigures] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [voices, setVoices] = useState<any[]>([]);
+  const [knowledgeOptions, setKnowledgeOptions] = useState<KnowledgeOption[]>([]);
+  const [resourceTab, setResourceTab] = useState<'system' | 'user'>('system');
 
   const defaultFormData: FormData = {
     id: id || '',
@@ -71,6 +80,8 @@ export default function AvatarEdit() {
         const res = await GetDigitalHuman({ id }) as any;
         if (res?.code === 200 && res?.result) {
           const data = res.result;
+          const currentOwnerUserId = data.userId || data.UserId || data.user_id || '';
+          setResourceTab(currentOwnerUserId ? 'user' : 'system');
           setFormData({
             id: id,
             name: data.name || '',
@@ -96,14 +107,19 @@ export default function AvatarEdit() {
     };
 
     loadAllData();
-    loadFigures();
-    loadBackgrounds();
-    loadVoices();
   }, [id]);
 
-  const loadFigures = async () => {
+  useEffect(() => {
+    if (!id) return;
+    loadFigures(resourceTab);
+    loadBackgrounds(resourceTab);
+    loadVoices(resourceTab);
+    loadKnowledgeBases(resourceTab);
+  }, [id, resourceTab]);
+
+  const loadFigures = async (tab: 'system' | 'user') => {
     try {
-      const res = await GetFigureList({ tab: 'system' }) as any;
+      const res = await GetFigureList({ tab }) as any;
       if (res?.code === 200 && res?.result) {
         const records = res.result.records || res.result.list || [];
         setFigures(records);
@@ -113,9 +129,9 @@ export default function AvatarEdit() {
     }
   };
 
-  const loadBackgrounds = async () => {
+  const loadBackgrounds = async (tab: 'system' | 'user') => {
     try {
-      const res = await GetBackgroundList({ tab: 'system' }) as any;
+      const res = await GetBackgroundList({ tab }) as any;
       if (res?.code === 200 && res?.result) {
         const records = res.result.records || res.result.list || [];
         setBackgrounds(records);
@@ -125,15 +141,44 @@ export default function AvatarEdit() {
     }
   };
 
-  const loadVoices = async () => {
+  const loadVoices = async (tab: 'system' | 'user') => {
     try {
-      const res = await GetVoiceList({ tab: 'system' }) as any;
+      const res = await GetVoiceList({ tab }) as any;
       if (res?.code === 200 && res?.result) {
         const records = res.result.records || res.result.list || [];
         setVoices(records);
       }
     } catch (error) {
       console.error('加载声音列表失败:', error);
+    }
+  };
+
+  const loadKnowledgeBases = async (tab: 'system' | 'user') => {
+    try {
+      const [docRes, qaRes] = await Promise.all([
+        GetDocKnowledgeList({ tab }) as any,
+        GetQAKnowledgeList({ tab }) as any
+      ]);
+
+      const docRecords = docRes?.result?.records || docRes?.result?.list || [];
+      const qaRecords = qaRes?.result?.records || qaRes?.result?.list || [];
+
+      const docs: KnowledgeOption[] = (Array.isArray(docRecords) ? docRecords : []).map((item: any) => ({
+        id: item.id || item.Id || item.baseEntity?.id || '',
+        name: item.name || item.Name || item.baseEntity?.name || '',
+        type: 'doc'
+      })).filter((item: KnowledgeOption) => item.id && item.name);
+
+      const qas: KnowledgeOption[] = (Array.isArray(qaRecords) ? qaRecords : []).map((item: any) => ({
+        id: item.id || item.Id || item.baseEntity?.id || '',
+        name: item.name || item.Name || item.baseEntity?.name || '',
+        type: 'qa'
+      })).filter((item: KnowledgeOption) => item.id && item.name);
+
+      setKnowledgeOptions([...docs, ...qas]);
+    } catch (error) {
+      console.error('Avatar: 加载知识库列表失败:', error);
+      setKnowledgeOptions([]);
     }
   };
 
@@ -480,30 +525,25 @@ export default function AvatarEdit() {
             <div className="form-group">
               <label className="form-label">关联知识库</label>
               <div className="checkbox-group">
-                <label className="checkbox-item">
-                  <input
-                    type="checkbox"
-                    checked={formData.knowledgeBases.includes('1')}
-                    onChange={() => toggleKnowledgeBase('1')}
+                {knowledgeOptions.length > 0 ? (
+                  knowledgeOptions.map((kb) => (
+                    <label className="checkbox-item" key={`${kb.type}-${kb.id}`}>
+                      <input
+                        type="checkbox"
+                        checked={formData.knowledgeBases.includes(kb.id)}
+                        onChange={() => toggleKnowledgeBase(kb.id)}
+                      />
+                      <span>{kb.name} ({kb.type === 'doc' ? '文档' : '问答'})</span>
+                    </label>
+                  ))
+                ) : (
+                  <EmptyState
+                    icon="book"
+                    text="暂无可关联知识库"
+                    size="small"
+                    className="word-empty-state"
                   />
-                  <span>产品介绍知识库</span>
-                </label>
-                <label className="checkbox-item">
-                  <input
-                    type="checkbox"
-                    checked={formData.knowledgeBases.includes('2')}
-                    onChange={() => toggleKnowledgeBase('2')}
-                  />
-                  <span>常见问题知识库</span>
-                </label>
-                <label className="checkbox-item">
-                  <input
-                    type="checkbox"
-                    checked={formData.knowledgeBases.includes('3')}
-                    onChange={() => toggleKnowledgeBase('3')}
-                  />
-                  <span>公司政策知识库</span>
-                </label>
+                )}
               </div>
             </div>
 

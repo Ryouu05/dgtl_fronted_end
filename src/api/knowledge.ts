@@ -30,7 +30,7 @@ export const GetQAKnowledgeItemList = (params: { kbId: string; page?: number; pa
 export const SaveQAKnowledge = (data: Params) => post('/QAKnowledge/save', data);
 export const UpdateQAKnowledge = (data: Params) => post('/QAKnowledge/update', data);
 export const RemoveQAKnowledge = (data: { id: string }) => post('/QAKnowledge/remove', data);
-export const ToggleQAKnowledgeStatus = (data: { id: string }) => post('/QAKnowledge/toggleStatus', data);
+export const ToggleQAKnowledgeStatus = (data: { id: string; status: number }) => post('/QAKnowledge/toggleStatus', data);
 export const SaveQAItem = (data: Params) => post('/QAKnowledge/saveItem', data);
 export const UpdateQAItem = (data: Params) => post('/QAKnowledge/updateItem', data);
 export const RemoveQAItem = (data: { id: string }) => post('/QAKnowledge/removeItem', data);
