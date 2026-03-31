@@ -130,6 +130,34 @@
     text-overflow: ellipsis;
   }
 
+  .bg-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .bg-orientation-badge {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    &.orientation-horizontal {
+      background: rgba(96, 93, 255, 0.15);
+      color: #605dff;
+      border: 1px solid rgba(96, 93, 255, 0.3);
+    }
+
+    &.orientation-vertical {
+      background: rgba(236, 72, 153, 0.15);
+      color: #ec4899;
+      border: 1px solid rgba(236, 72, 153, 0.3);
+    }
+  }
+
   .bg-status-badge {
     padding: 6px 12px;
     border-radius: 8px;
