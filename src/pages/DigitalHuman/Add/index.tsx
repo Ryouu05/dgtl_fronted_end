@@ -250,11 +250,9 @@ export default function AvatarAdd() {
 
   const getBackgroundOptionText = (bg: any) => {
     const orientation = bg.orientation ? BACKGROUND_ORIENTATION_TEXT[bg.orientation] || '' : '';
-    const owner = bg.isSystem === true
+    const owner = bg.userId == null
       ? (isAdminUser ? '系统' : '公共')
-      : bg.isSystem === false
-        ? (isAdminUser ? '用户' : '我的')
-        : '';
+      : (isAdminUser ? '用户' : '我的');
     const tags = [orientation, owner].filter(Boolean).join(' · ');
     return tags ? `${bg.name}（${tags}）` : bg.name;
   };
