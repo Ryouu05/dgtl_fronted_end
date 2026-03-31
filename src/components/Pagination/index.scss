@@ -1,0 +1,110 @@
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+  padding-top: 20px;
+
+  // 暗色模式
+  [data-theme="dark"] & {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  // 亮色模式
+  [data-theme="light"] & {
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .pagination-info {
+    font-size: 14px;
+
+    // 暗色模式
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    // 亮色模式
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
+
+    .count-number {
+      font-weight: 600;
+      color: #605DFF;
+    }
+  }
+
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    .page-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.8);
+
+        &:hover:not(:disabled) {
+          background: rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        &:disabled {
+          opacity: 0.3;
+          cursor: not-allowed;
+        }
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.8);
+        border-color: rgba(0, 0, 0, 0.1);
+
+        &:hover:not(:disabled) {
+          background: rgba(0, 0, 0, 0.05);
+          border-color: rgba(0, 0, 0, 0.2);
+        }
+
+        &:disabled {
+          opacity: 0.3;
+          cursor: not-allowed;
+        }
+      }
+
+      i {
+        font-size: 12px;
+      }
+    }
+
+    .page-info {
+      font-size: 14px;
+
+      // 暗色模式
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+      }
+    }
+  }
+
+  // 响应式
+  @media (max-width: 768px) {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

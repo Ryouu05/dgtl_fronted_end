@@ -17,7 +17,7 @@
 
 ### 后端架构（暂不使用）
 - **后端项目**：`../Server/`（基于 Go + Gin + Ent）
-- **Swagger文档**：`http://192.168.0.203:10002/swagger/doc.json`
+- **Swagger文档**：`http://192.168.0.203:10002/swagger/doc.json` 使用内网访问
 - **接口规范**：RESTful风格，统一响应格式 `ResponseObj { code, message, result }`
 - **错误码**：200成功，201登录失败，202冲突，203参数为空，500服务器错误
 

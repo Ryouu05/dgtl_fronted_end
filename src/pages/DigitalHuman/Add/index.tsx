@@ -714,18 +714,20 @@ export default function AvatarAdd() {
             </div>
         </div>
 
-        {/* 区块4：状态设置 */}
-        <div className="form-section">
-          <div className="section-title">状态设置</div>
-          <label className="checkbox-item">
-            <input
-              type="checkbox"
-              checked={formData.enabled}
-              onChange={(e) => updateField('enabled', e.target.checked)}
-            />
-            <span>{isEdit ? '启用数字人' : '创建后立即启用'}</span>
-          </label>
-        </div>
+        {/* 区块4：状态设置 - 仅新增模式 */}
+        {!isEdit && (
+          <div className="form-section">
+            <div className="section-title">状态设置</div>
+            <label className="checkbox-item">
+              <input
+                type="checkbox"
+                checked={formData.enabled}
+                onChange={(e) => updateField('enabled', e.target.checked)}
+              />
+              <span>创建后立即启用</span>
+            </label>
+          </div>
+        )}
 
         {/* 区块5：客户端链接 - 仅编辑模式 */}
         {isEdit && (

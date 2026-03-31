@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { get } from '@/api/axios-init';
 import EmptyState from '@/components/EmptyState';
+import Pagination from '@/components/Pagination';
+import '@/components/Pagination/index.scss';
 import './OperationLog.scss';
 
 interface OperationLog {
@@ -323,27 +325,12 @@ export default function OperationLog() {
             </table>
 
             {/* 分页 */}
-            {total > pageSize && (
-              <div className="pagination">
-                <button
-                  className="pagination-btn"
-                  disabled={page === 1}
-                  onClick={() => setPage(p => p - 1)}
-                >
-                  <i className="fas fa-chevron-left"></i> 上一页
-                </button>
-                <span className="pagination-info">
-                  第 {page} 页，共 {Math.ceil(total / pageSize)} 页
-                </span>
-                <button
-                  className="pagination-btn"
-                  disabled={page >= Math.ceil(total / pageSize)}
-                  onClick={() => setPage(p => p + 1)}
-                >
-                  下一页 <i className="fas fa-chevron-right"></i>
-                </button>
-              </div>
-            )}
+            <Pagination
+              current={page}
+              total={total}
+              pageSize={pageSize}
+              onChange={setPage}
+            />
           </>
         )}
       </div>
