@@ -693,17 +693,17 @@ export default function AvatarAdd() {
         {/* 操作按钮 */}
         <div className="form-actions">
           <button
+            type="submit"
+            className="btn btn-success"
+          >
+            创建
+          </button>
+          <button
             type="button"
             className="btn btn-cancel"
             onClick={() => navigate('/figure')}
           >
             取消
-          </button>
-          <button
-            type="submit"
-            className="btn btn-success"
-          >
-            创建
           </button>
         </div>
       </form>

@@ -36,3 +36,5 @@
 import时，除了本级目录可以使用"./"引入外，其余统一使用“@”引用文件，具体见vite.config.ts文件配置。
 
 消息提示使用src/hooks/useToast，参考src/components/FileUpload/index.tsx组件的使用
+
+取消按钮统一放右侧，如果只有一个按钮时，就占满整行
