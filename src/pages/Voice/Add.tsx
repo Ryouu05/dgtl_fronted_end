@@ -869,8 +869,8 @@ export default function VoiceAdd() {
             </div>
           </div>
 
-          {/* 状态设置 - 仅新增模式 */}
-          {!isEdit && (
+          {/* 状态设置 - 仅新增模式的管理员可见 */}
+          {!isEdit && isAdminUser && (
           <div className="form-section">
             <div className="section-title">状态设置</div>
             <label className="checkbox-item">

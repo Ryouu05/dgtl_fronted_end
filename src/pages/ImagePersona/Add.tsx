@@ -1,7 +1,6 @@
 import { useState, Fragment, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import Toast from '@/components/Toast';
 import FileUpload from '@/components/FileUpload';
 import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type ActionType } from '@/utils/constants';
 import type { FileInfo } from '@/components/FileUpload';
@@ -10,6 +9,7 @@ import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVid
 import { SaveFigure, UploadFigureImage } from '@/api/figure';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
+import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
 /**
@@ -43,13 +43,8 @@ export default function FigureAdd() {
   const showTriggerFields = isAdminUser;
   const showUserSelector = isAdminUser;
 
-  // Toast 状态
-  const [toast, setToast] = useState({
-    message: '',
-    type: 'info' as 'success' | 'error' | 'info' | 'warning',
-    show: false,
-    duration: 3000
-  });
+  // Toast
+  const toast = useToast();
 
   // 提交状态
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -93,16 +88,6 @@ export default function FigureAdd() {
     }
   }, [showUserSelector]);
 
-  // Toast 辅助函数
-  const showToast = (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
-    setToast({
-      message,
-      type,
-      show: true,
-      duration: 3000
-    });
-  };
-
   const updateField = (field: keyof FormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
@@ -111,7 +96,7 @@ export default function FigureAdd() {
   const validateAllFields = (): boolean => {
     // 1. 管理员添加用户形象：必须选择用户
     if (showUserSelector && formData.targetUserType === 'user' && !formData.selectedUserId) {
-      showToast('请选择要添加形象的用户', 'error');
+      toast.show('请选择要添加形象的用户', 'error');
       const userSelector = document.getElementById('user-selector');
       if (userSelector) {
         userSelector.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -122,7 +107,7 @@ export default function FigureAdd() {
 
     // 2. 基本信息：名称必填
     if (!formData.name.trim()) {
-      showToast('请输入形象名称', 'error');
+      toast.show('请输入形象名称', 'error');
       const nameInput = document.getElementById('name-input');
       if (nameInput) {
         nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -133,7 +118,7 @@ export default function FigureAdd() {
 
     // 3. 形象图片必填
     if (!formData.imageFile) {
-      showToast('请上传形象图片', 'error');
+      toast.show('请上传形象图片', 'error');
       const createTypeSection = document.getElementById('create-type-section');
       if (createTypeSection) {
         createTypeSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -145,7 +130,7 @@ export default function FigureAdd() {
     if (formData.createType === CREATE_TYPE.UPLOAD) {
       const idleVideoGroups = formData.uploadVideos[ACTION_TYPE.IDLE] || [];
       if (idleVideoGroups.length === 0 || !idleVideoGroups[0] || idleVideoGroups[0].files.length === 0) {
-        showToast('请至少上传1个待机动作视频', 'error');
+        toast.show('请至少上传1个待机动作视频', 'error');
         const createTypeSection = document.getElementById('create-type-section');
         if (createTypeSection) {
           createTypeSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -160,7 +145,7 @@ export default function FigureAdd() {
           for (const group of groups) {
             const validation = validateTriggers(group.triggers);
             if (!validation.valid) {
-              showToast(validation.error || '触发词格式错误', 'error');
+              toast.show(validation.error || '触发词格式错误', 'error');
               return false;
             }
           }
@@ -265,20 +250,20 @@ export default function FigureAdd() {
       if (response && response.code === 200) {
         // 5. 根据创建方式显示不同的成功提示
         if (formData.createType === CREATE_TYPE.AI) {
-          showToast('创建成功！视频正在后台生成中，请稍后查看消息中心...', 'success');
+          toast.show('创建成功！视频正在后台生成中，请稍后查看消息中心...', 'success');
         } else {
-          showToast('形象创建成功！', 'success');
+          toast.show('形象创建成功！', 'success');
         }
 
         setTimeout(() => {
           navigate('/avatar?t=' + Date.now());
         }, 1500);
       } else {
-        showToast(response?.message || '创建失败', 'error');
+        toast.show(response?.message || '创建失败', 'error');
       }
     } catch (error: any) {
       console.error('保存形象异常:', error);
-      showToast(error.message || error.response?.data?.message || '保存失败，请稍后重试', 'error');
+      toast.show(error.message || error.response?.data?.message || '保存失败，请稍后重试', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -300,15 +285,6 @@ export default function FigureAdd() {
 
   return (
     <div className="figure-add-page">
-      {/* Toast 提示 */}
-      <Toast
-        message={toast.message}
-        type={toast.type}
-        show={toast.show}
-        duration={toast.duration}
-        onClose={() => setToast(prev => ({ ...prev, show: false }))}
-      />
-
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">

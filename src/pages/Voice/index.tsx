@@ -268,8 +268,8 @@ export default function VoiceList() {
             <i className="fas fa-play"></i> 试听
           </button>
           <div className="action-group">
-            {/* 启用/禁用切换按钮：管理员可以操作所有声音，普通用户只能操作自己的声音 */}
-            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
+            {/* 启用/禁用切换按钮：仅管理员可见 */}
+            {isAdmin() && (
               <button
                 onClick={() => handleToggleStatus(voice.id)}
                 className={`action-btn icon-btn toggle-btn ${voice.status === 1 ? 'toggle-enabled' : 'toggle-disabled'}`}

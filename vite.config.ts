@@ -46,6 +46,10 @@ export default defineConfig({
             '/upload/voice': {
                 target: 'http://192.168.0.203:10002',
                 changeOrigin: true
+            },
+            '/upload/avatar': {
+                target: 'http://192.168.0.203:10002',
+                changeOrigin: true
             }
         }
     }
