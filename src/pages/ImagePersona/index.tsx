@@ -6,7 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
 import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
 import { isAdmin, getUserRole } from '@/utils/auth';
-import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index.js';
+import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index';
 import './Figure.scss';
 
 interface Figure {

@@ -9,6 +9,7 @@ import { GetVoiceList } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
 import { isAdmin } from '@/utils/auth';
+import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
 import './Add.scss';
 
 interface FormData {
@@ -249,6 +250,17 @@ export default function AvatarAdd() {
     return bg?.name || '请选择背景';
   };
 
+  const getBackgroundOptionText = (bg: any) => {
+    const orientation = bg.orientation ? BACKGROUND_ORIENTATION_TEXT[bg.orientation] || '' : '';
+    const owner = bg.isSystem === true
+      ? (isAdminUser ? '系统' : '公共')
+      : bg.isSystem === false
+        ? (isAdminUser ? '用户' : '我的')
+        : '';
+    const tags = [orientation, owner].filter(Boolean).join(' · ');
+    return tags ? `${bg.name}（${tags}）` : bg.name;
+  };
+
   const getVoiceName = (value: string) => {
     const voice = voices.find(v => v.id === value);
     return voice?.name || '请选择声音';
@@ -458,7 +470,7 @@ export default function AvatarAdd() {
               <option value="">请选择背景</option>
               {backgrounds.map(bg => (
                 <option key={bg.id} value={bg.id}>
-                  {bg.name}
+                  {getBackgroundOptionText(bg)}
                 </option>
               ))}
             </FormSelect>
