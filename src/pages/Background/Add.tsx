@@ -80,16 +80,27 @@ export default function BackgroundAdd() {
       };
 
       // 资源所有者信息
-      if (ownerType === 'system') {
-        // 公共资源：userId 为空字符串
-        payload.userId = '';
-      } else if (ownerType === 'user') {
-        if (!selectedUserId) {
-          show('请选择用户', { type: 'error' });
+      if (isAdminUser) {
+        if (ownerType === 'system') {
+          // 公共资源：userId 为空字符串
+          payload.userId = '';
+        } else if (ownerType === 'user') {
+          if (!selectedUserId) {
+            show('请选择用户', { type: 'error' });
+            setLoading(false);
+            return;
+          }
+          payload.userId = selectedUserId;
+        }
+      } else {
+        // 普通用户：传入当前用户ID
+        const currentUserId = localStorage.getItem('userId') || '';
+        if (!currentUserId) {
+          show('用户信息获取失败，请重新登录', { type: 'error' });
           setLoading(false);
           return;
         }
-        payload.userId = selectedUserId;
+        payload.userId = currentUserId;
       }
 
       const res = await SaveBackground(payload) as any;
