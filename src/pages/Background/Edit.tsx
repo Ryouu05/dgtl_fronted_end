@@ -17,6 +17,8 @@ interface BackgroundData {
 export default function BackgroundEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
+  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
   const { show } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,7 +57,7 @@ export default function BackgroundEdit() {
         // 设置当前图片URL
         const imageUrl = data.previewUrl || data.url || data.imageUrl || '';
         if (imageUrl) {
-          setCurrentImageUrl(imageUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002'));
+          setCurrentImageUrl(imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin));
         }
       }
     } catch (error) {

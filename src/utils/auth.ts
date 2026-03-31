@@ -7,7 +7,7 @@ export type UserRole = 'admin' | 'user';
  * 从 localStorage 获取用户角色
  *
  * localStorage 中 userRole 的值：
- * - '0': 管理员
+ * - '0' 或 'admin': 管理员
  * - 其他值: 普通用户
  */
 export function getUserRole(): UserRole {
@@ -19,8 +19,8 @@ export function getUserRole(): UserRole {
  * 判断当前用户是否是管理员
  */
 export function isAdmin(): boolean {
-  const role = localStorage.getItem('userRole');
-  return role === '0';
+  const role = (localStorage.getItem('userRole') || '').toLowerCase();
+  return role === '0' || role === 'admin';
 }
 
 /**

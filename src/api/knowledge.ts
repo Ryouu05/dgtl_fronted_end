@@ -12,7 +12,7 @@ export const GetDocKnowledgeFileList = (params: { kbId: string }) => get('/DocKn
 export const SaveDocKnowledge = (data: Params) => post('/DocKnowledge/save', data);
 export const UpdateDocKnowledge = (data: Params) => post('/DocKnowledge/update', data);
 export const RemoveDocKnowledge = (data: { id: string }) => post('/DocKnowledge/remove', data);
-export const ToggleDocKnowledgeStatus = (data: { id: string }) => post('/DocKnowledge/toggleStatus', data);
+export const ToggleDocKnowledgeStatus = (data: { id: string; status: number }) => post('/DocKnowledge/toggleStatus', data);
 export const UploadDocKnowledgeFile = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>
   post('/DocKnowledge/uploadFile', data, undefined, onUploadProgress);
 export const RemoveDocKnowledgeFile = (data: { id: string }) =>

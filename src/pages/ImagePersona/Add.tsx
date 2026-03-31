@@ -32,6 +32,8 @@ interface FormData {
 
 export default function FigureAdd() {
   const navigate = useNavigate();
+  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
+  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
 
   // 获取用户角色
   const isAdminUser = isAdmin();
@@ -223,8 +225,8 @@ export default function FigureAdd() {
             const rawUrl = typeof uploadResponse.result === 'string'
               ? uploadResponse.result
               : uploadResponse.result.url;
-            // 替换后端返回的URL中的IP地址，确保使用当前配置的后端地址
-            imageUrl = rawUrl.replace(/http:\/\/192\.168\.0\.\d+:\d+/, 'http://192.168.0.40:10002');
+            // 统一使用当前环境配置的后端域名，避免 40/203 混用
+            imageUrl = rawUrl.replace(/https?:\/\/[^/]+/, apiOrigin);
           } else {
             console.warn('图片上传失败或未返回URL，将不保存图片信息');
           }

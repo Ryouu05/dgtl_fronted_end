@@ -91,7 +91,7 @@ export default function LibraryList({
   const confirmDelete = async () => {
     if (!deleteLibraryId) return;
     try {
-      await DeleteLibrary({ id: deleteLibraryId });
+      await DeleteLibrary({ id: deleteLibraryId, type: libraryType });
       fetchLibraries();
     } catch (error) {
       console.error('删除失败:', error);
@@ -106,7 +106,8 @@ export default function LibraryList({
       const newStatus = library.status === LibraryStatus.ENABLED
         ? LibraryStatus.DISABLED
         : LibraryStatus.ENABLED;
-      await ToggleLibraryStatus({ id: library.id, status: newStatus });
+      const endpoint = libraryType === LibraryType.VIDEO ? '/VideoLibrary/toggleStatus' : '/DocLibrary/toggleStatus';
+      await ToggleLibraryStatus(endpoint, { id: library.id, status: newStatus });
       fetchLibraries();
     } catch (error) {
       console.error('切换状态失败:', error);

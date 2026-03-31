@@ -14,6 +14,20 @@ interface QaKnowledge {
   userId?: string | null;
 }
 
+const formatDateTime = (raw: unknown): string => {
+  if (raw === null || raw === undefined || raw === '') {
+    return '-';
+  }
+  const num = Number(raw);
+  if (!Number.isNaN(num) && num > 0) {
+    return new Date(num).toLocaleString('zh-CN');
+  }
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return '-';
+};
+
 export default function QaKnowledge() {
   const { show } = useToast();
   const [searchParams] = useSearchParams();
@@ -35,11 +49,17 @@ export default function QaKnowledge() {
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
 
-  // 根据角色确定页面标题和副标题
-  const pageTitle = userRole === 'admin' ? '问答知识库管理' : '我的问答知识库';
+  // 根据角色和当前标签页确定页面标题和副标题
+  const pageTitle = userRole === 'admin'
+    ? '问答知识库管理'
+    : currentTab === 'system'
+      ? '公共问答知识库'
+      : '我的问答知识库';
   const pageSubtitle = userRole === 'admin'
     ? '管理系统和用户创建的问答知识库'
-    : '管理我的问答知识库';
+    : currentTab === 'system'
+      ? '管理公共问答知识库'
+      : '管理我的问答知识库';
 
   // 加载问答知识库列表
   const fetchKnowledgeList = async () => {
@@ -60,15 +80,28 @@ export default function QaKnowledge() {
           // 处理嵌套的 BaseEntity 结构
           const id = item.Id || item.id || item.baseEntity?.id || '';
           const name = item.Name || item.name || item.baseEntity?.name || '';
-          const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt;
+          const updateTimeRaw =
+            item.UpdateAt ||
+            item.updateAt ||
+            item.UpdateTime ||
+            item.updateTime ||
+            item.CreateAt ||
+            item.createAt ||
+            item.CreateTime ||
+            item.createTime ||
+            item.baseEntity?.updateAt ||
+            item.baseEntity?.updateTime ||
+            item.baseEntity?.createAt ||
+            item.baseEntity?.createTime;
           const userId = item.UserId || item.userId || null;
+          const qaCount = item.QaCount ?? item.qaCount ?? item.ItemCount ?? item.itemCount ?? 0;
 
           return {
             id: id,
             name: name,
-            qaCount: item.ItemCount || item.itemCount || 0,
+            qaCount: Number(qaCount) || 0,
             status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
-            updateTime: createTime || '-',
+            updateTime: formatDateTime(updateTimeRaw),
             userId: userId
           };
         });
@@ -150,8 +183,8 @@ export default function QaKnowledge() {
       console.log('===== 切换问答知识库状态 =====');
       console.log('知识库ID:', id, '当前状态:', item.status);
 
-      const newStatus = item.status === 'enabled' ? 0 : 1;
-      const res = await ToggleQAKnowledgeStatus({ id }) as any;
+      const newStatus = item.status === 'enabled' ? 2 : 1;
+      const res = await ToggleQAKnowledgeStatus({ id, status: newStatus }) as any;
 
       if (res?.code === 200) {
         // 重新加载列表
@@ -286,19 +319,13 @@ export default function QaKnowledge() {
                 <i className="fas fa-list-ul"></i> 查看问答
               </Link>
               <div className="action-group">
-                {/* 管理员专属：启用/禁用切换按钮 */}
-                {userRole === 'admin' && (
-                  <button
-                    onClick={() => handleToggleStatus(kb.id)}
-                    className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
-                    title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
-                  >
-                    <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
-                  </button>
-                )}
-                <Link to={`/knowledge/edit/${kb.id}`} className="action-btn icon-btn">
-                  <i className="fas fa-edit"></i>
-                </Link>
+                <button
+                  onClick={() => handleToggleStatus(kb.id)}
+                  className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                  title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
+                >
+                  <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                </button>
                 <button
                   onClick={() => handleDelete(kb.id)}
                   className="action-btn icon-btn delete-btn"

@@ -15,12 +15,15 @@ interface ApiResponse<T = any> {
 
 // 登录成功后持久化用户信息
 function saveLoginResult(result: Record<string, unknown>) {
+  const rawRole = String(result.role ?? '');
+  const normalizedRole = rawRole === '0' || rawRole.toLowerCase() === 'admin' ? 'admin' : 'user';
+
   // 后端返回字段：access_token, refresh_token + 嵌入的 UserInfo 字段
   localStorage.setItem("token", (result.access_token ?? result.accessToken) as string);
   localStorage.setItem("refreshToken", (result.refresh_token ?? result.refreshToken) as string);
   localStorage.setItem("isLoggedIn", "true");
   localStorage.setItem("username", (result.name as string) ?? "");
-  localStorage.setItem("userRole", String(result.role ?? "user"));
+  localStorage.setItem("userRole", normalizedRole);
   localStorage.setItem("userId", String(result.id ?? ""));
 }
 

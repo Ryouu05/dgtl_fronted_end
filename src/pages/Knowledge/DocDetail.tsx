@@ -21,6 +21,7 @@ interface DocKnowledge {
   status: 'enabled' | 'disabled';
   updateTime: string;
   description?: string;
+  userId?: string | null;
 }
 
 export default function DocDetail() {
@@ -80,7 +81,8 @@ export default function DocDetail() {
             docCount: data.FileCount || data.fileCount || 0,
             status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
             updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
-            description: data.description || data.Description || ''
+            description: data.description || data.Description || '',
+            userId: data.UserId || data.userId || null
           };
 
           console.log('知识库详情:', kbDetail);
@@ -95,14 +97,17 @@ export default function DocDetail() {
         if (filesRes?.code === 200 && filesRes?.result) {
           const fileList = normalizeFileList(filesRes.result);
 
-          const formattedFiles = fileList.map((file: any) => ({
-            id: file.id || file.Id || '',
-            name: file.name || file.Name || file.originalName || '',
-            size: file.size || file.Size || '0KB',
-            type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
-            uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-            status: file.status === 'parsing' ? 'parsing' : 'completed'
-          }));
+          const formattedFiles = fileList.map((file: any) => {
+            const fileSize = file.fileSize || file.FileSize || 0;
+            return {
+              id: file.id || file.Id || '',
+              name: file.name || file.Name || file.originalName || '',
+              size: formatFileSize(fileSize),
+              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
+              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
+            };
+          });
           setDocs(formattedFiles);
           console.log('文档列表:', formattedFiles);
         }
@@ -127,6 +132,18 @@ export default function DocDetail() {
       'md': 'MD'
     };
     return typeMap[ext] || 'FILE';
+  };
+
+  // 格式化文件大小
+  const formatFileSize = (size: number | string): string => {
+    const bytes = typeof size === 'string' ? parseInt(size) : size;
+    if (isNaN(bytes) || bytes === 0) return '0 B';
+
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const k = 1024;
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + units[i];
   };
 
   // 文档列表
@@ -193,7 +210,7 @@ export default function DocDetail() {
               size: file.size || file.Size || '0KB',
               type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
               uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-              status: file.status === 'parsing' ? 'parsing' : 'completed'
+              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
             }));
             setDocs(formattedFiles);
           }
@@ -239,14 +256,17 @@ export default function DocDetail() {
         const filesRes = await GetDocKnowledgeFileList({ kbId: id }) as any;
         if (filesRes?.code === 200 && filesRes?.result) {
           const fileList = normalizeFileList(filesRes.result);
-          const formattedFiles = fileList.map((file: any) => ({
-            id: file.id || file.Id || '',
-            name: file.name || file.Name || file.originalName || '',
-            size: file.size || file.Size || '0KB',
-            type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
-            uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-            status: file.status === 'parsing' ? 'parsing' : 'completed'
-          }));
+          const formattedFiles = fileList.map((file: any) => {
+            const fileSize = file.fileSize || file.FileSize || 0;
+            return {
+              id: file.id || file.Id || '',
+              name: file.name || file.Name || file.originalName || '',
+              size: formatFileSize(fileSize),
+              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
+              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
+            };
+          });
           setDocs(formattedFiles);
         }
 
@@ -318,7 +338,12 @@ export default function DocDetail() {
           </Link>
           <div className="header-title-group">
             <h1 className="page-title">{kb.name}</h1>
-            <p className="page-subtitle">共 {docs.length} 份文档 · 更新于 {kb.updateTime}</p>
+            <p className="page-subtitle">
+              <span className="kb-type-badge">
+                {kb.userId ? '用户文档' : '公共文档'}
+              </span>
+              <span className="doc-count">共 {docs.length} 份文档</span>
+            </p>
           </div>
         </div>
         <label className="btn-primary">

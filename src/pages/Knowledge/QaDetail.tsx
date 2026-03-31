@@ -55,7 +55,7 @@ export default function QaDetail() {
             name: data.name || data.Name || '',
             qaCount: data.ItemCount || data.itemCount || 0,
             status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
-            updateTime: data.CreateAt || data.createAt || data.updateTime || '-',
+            updateTime: data.updateTime || data.UpdateTime || data.CreateAt || data.createAt || '-',
             description: data.description || data.Description || ''
           };
 
@@ -99,6 +99,14 @@ export default function QaDetail() {
 
   // 问答列表
   const [qaPairs, setQaPairs] = useState<QaPair[]>([]);
+
+  // 格式化时间
+  const formatTime = (ts: string | number): string => {
+    if (!ts || ts === '-') return '-';
+    const num = typeof ts === 'string' ? parseInt(ts) : ts;
+    if (isNaN(num) || num === 0) return '-';
+    return new Date(num).toLocaleString('zh-CN');
+  };
 
   // 编辑弹窗状态
   const [showModal, setShowModal] = useState(false);
@@ -289,7 +297,7 @@ export default function QaDetail() {
           </Link>
           <div className="header-title-group">
             <h1 className="page-title">{kb.name}</h1>
-            <p className="page-subtitle">共 {qaPairs.length} 条问答 · 更新于 {kb.updateTime}</p>
+            <p className="page-subtitle">共 {qaPairs.length} 条问答</p>
           </div>
         </div>
         <button className="btn-primary" onClick={handleAdd}>

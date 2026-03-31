@@ -15,6 +15,20 @@ interface KnowledgeItem {
   userId?: string | null;
 }
 
+const formatDateTime = (raw: unknown): string => {
+  if (raw === null || raw === undefined || raw === '') {
+    return '-';
+  }
+  const num = Number(raw);
+  if (!Number.isNaN(num) && num > 0) {
+    return new Date(num).toLocaleString('zh-CN');
+  }
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return '-';
+};
+
 export default function KnowledgeList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
   const [knowledgeList, setKnowledgeList] = useState<KnowledgeItem[]>([]);
@@ -57,7 +71,19 @@ export default function KnowledgeList() {
           const docItems = records.map((item: any) => {
             const id = item.Id || item.id || item.baseEntity?.id || '';
             const name = item.Name || item.name || item.baseEntity?.name || '';
-            const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt || '-';
+            const updateTimeRaw =
+              item.UpdateAt ||
+              item.updateAt ||
+              item.UpdateTime ||
+              item.updateTime ||
+              item.CreateAt ||
+              item.createAt ||
+              item.CreateTime ||
+              item.createTime ||
+              item.baseEntity?.updateAt ||
+              item.baseEntity?.updateTime ||
+              item.baseEntity?.createAt ||
+              item.baseEntity?.createTime;
             const userId = item.UserId || item.userId || null;
 
             return {
@@ -67,7 +93,7 @@ export default function KnowledgeList() {
               contentCount: item.FileCount || item.fileCount || 0,
               contentUnit: '份文档',
               status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
-              updateTime: createTime,
+              updateTime: formatDateTime(updateTimeRaw),
               userId
             };
           });
@@ -85,17 +111,30 @@ export default function KnowledgeList() {
           const qaItems = records.map((item: any) => {
             const id = item.Id || item.id || item.baseEntity?.id || '';
             const name = item.Name || item.name || item.baseEntity?.name || '';
-            const createTime = item.CreateAt || item.createAt || item.baseEntity?.createAt || '-';
+            const updateTimeRaw =
+              item.UpdateAt ||
+              item.updateAt ||
+              item.UpdateTime ||
+              item.updateTime ||
+              item.CreateAt ||
+              item.createAt ||
+              item.CreateTime ||
+              item.createTime ||
+              item.baseEntity?.updateAt ||
+              item.baseEntity?.updateTime ||
+              item.baseEntity?.createAt ||
+              item.baseEntity?.createTime;
             const userId = item.UserId || item.userId || null;
+            const qaCount = item.QaCount ?? item.qaCount ?? item.ItemCount ?? item.itemCount ?? 0;
 
             return {
               id,
               name,
               type: 'qa' as const,
-              contentCount: item.ItemCount || item.itemCount || 0,
+              contentCount: Number(qaCount) || 0,
               contentUnit: '条问答',
               status: (item.Status === 1 || item.status === 1) ? 'enabled' : 'disabled',
-              updateTime: createTime,
+              updateTime: formatDateTime(updateTimeRaw),
               userId
             };
           });
@@ -135,7 +174,7 @@ export default function KnowledgeList() {
 
   // 最近更新（按时间倒序取前5条）
   const recentList = [...currentList]
-    .sort((a, b) => b.updateTime.localeCompare(a.updateTime))
+    .sort((a, b) => (new Date(b.updateTime).getTime() || 0) - (new Date(a.updateTime).getTime() || 0))
     .slice(0, 5);
 
   return (
