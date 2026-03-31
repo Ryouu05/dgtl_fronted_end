@@ -31,6 +31,7 @@ export default function VoiceAdd() {
   // 是否为编辑模式
   const isEdit = !!id;
   const isAdminUser = isAdmin();
+  const currentUserId = localStorage.getItem('userId') || '';
 
   // 额度检查 hook
   const { canCloneVoice } = useQuotaCheck();
@@ -56,6 +57,7 @@ export default function VoiceAdd() {
   const [saving, setSaving] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
+  const readOnlyOwnerId = isEdit ? resourceOwnerId : currentUserId;
 
   // 录音相关状态
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
@@ -278,12 +280,22 @@ export default function VoiceAdd() {
       formDataSubmit.append('status', formData.enabled ? '1' : '2');
 
       // 处理资源所有者类型
-      if (ownerType === 'system') {
-        formDataSubmit.append('userId', '');
-      } else if (ownerType === 'user') {
-        if (isAdmin() && selectedUserId) {
+      if (isAdminUser) {
+        if (ownerType === 'system') {
+          formDataSubmit.append('userId', '');
+        } else if (ownerType === 'user') {
+          if (!selectedUserId) {
+            show('请选择用户', { type: 'error' });
+            return;
+          }
           formDataSubmit.append('userId', selectedUserId);
         }
+      } else {
+        if (!currentUserId) {
+          show('用户信息获取失败，请重新登录', { type: 'error' });
+          return;
+        }
+        formDataSubmit.append('userId', currentUserId);
       }
 
       const res = await SaveVoice(formDataSubmit as any) as any;
@@ -563,7 +575,7 @@ export default function VoiceAdd() {
         <h1 className="page-title">{isEdit ? '编辑声音' : '新增声音'}</h1>
       </div>
 
-      <ReadOnlyWrapper ownerId={resourceOwnerId}>
+      <ReadOnlyWrapper ownerId={readOnlyOwnerId}>
         <form onSubmit={isEdit ? handleEditSubmit : handleAddSubmit} className="voice-form">
           {/* 资源所有者 - 仅新增模式的管理员可见 */}
           {!isEdit && isAdminUser && (
