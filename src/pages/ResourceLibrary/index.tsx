@@ -8,7 +8,61 @@ import './index.scss';
 
 interface ResourceItem extends BaseLibrary {
   type: 'video' | 'doc';
+  contentCount: number;
+  contentUnit: string;
+  updateTimeDisplay: string;
+  updateTimeValue: number;
 }
+
+const formatDateTime = (raw: unknown): string => {
+  if (raw === null || raw === undefined || raw === '') {
+    return '-';
+  }
+  const num = Number(raw);
+  if (!Number.isNaN(num) && num > 0) {
+    return new Date(num).toLocaleString('zh-CN');
+  }
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return '-';
+};
+
+const normalizeLibraryItem = (item: any, type: 'video' | 'doc'): ResourceItem => {
+  const id = item?.Id || item?.id || item?.baseEntity?.id || '';
+  const name = item?.Name || item?.name || item?.baseEntity?.name || '';
+  const fileCount = Number(item?.FileCount ?? item?.fileCount ?? 0) || 0;
+  const status = Number(item?.Status ?? item?.status ?? 2) || 2;
+  const updateTimeRaw =
+    item?.UpdateAt ||
+    item?.updateAt ||
+    item?.UpdateTime ||
+    item?.updateTime ||
+    item?.CreateAt ||
+    item?.createAt ||
+    item?.CreateTime ||
+    item?.createTime ||
+    item?.baseEntity?.updateAt ||
+    item?.baseEntity?.updateTime ||
+    item?.baseEntity?.createAt ||
+    item?.baseEntity?.createTime;
+
+  const updateTimeNum = Number(updateTimeRaw);
+  const updateTimeValue = Number.isNaN(updateTimeNum) ? 0 : updateTimeNum;
+
+  return {
+    ...item,
+    id,
+    name,
+    type,
+    fileCount,
+    status,
+    updateTime: updateTimeValue,
+    contentCount: fileCount,
+    contentUnit: type === 'video' ? '个视频' : '份文档',
+    updateTimeDisplay: formatDateTime(updateTimeRaw),
+  } as ResourceItem;
+};
 
 export default function ResourceLibraryList() {
   const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
@@ -31,10 +85,10 @@ export default function ResourceLibraryList() {
 
         const mergedList: ResourceItem[] = [];
         if (videoRes?.code === 200) {
-          mergedList.push(...(videoRes?.result?.records || []).map((item: BaseLibrary) => ({ ...item, type: 'video' as const })));
+          mergedList.push(...(videoRes?.result?.records || []).map((item: any) => normalizeLibraryItem(item, 'video')));
         }
         if (docRes?.code === 200) {
-          mergedList.push(...(docRes?.result?.records || []).map((item: BaseLibrary) => ({ ...item, type: 'doc' as const })));
+          mergedList.push(...(docRes?.result?.records || []).map((item: any) => normalizeLibraryItem(item, 'doc')));
         }
         setResourceList(mergedList);
       } catch (error) {
@@ -49,7 +103,7 @@ export default function ResourceLibraryList() {
 
   const videoList = resourceList.filter((r) => r.type === 'video');
   const docList = resourceList.filter((r) => r.type === 'doc');
-  const recentList = [...resourceList].sort((a, b) => (b.updateTime || 0) - (a.updateTime || 0)).slice(0, 5);
+  const recentList = [...resourceList].sort((a, b) => (b.updateTimeValue || 0) - (a.updateTimeValue || 0)).slice(0, 5);
 
   return (
     <div className="resource-library-page">
@@ -112,7 +166,7 @@ export default function ResourceLibraryList() {
                 <tr>
                   <th>名称</th>
                   <th>类型</th>
-                  <th>文档数量</th>
+                  <th>内容数量</th>
                   <th>状态</th>
                   <th>更新时间</th>
                 </tr>
@@ -122,9 +176,9 @@ export default function ResourceLibraryList() {
                   <tr key={item.id}>
                     <td>{item.name}</td>
                     <td><span className={`badge badge-${item.type}`}>{item.type === 'video' ? '视频' : '文档'}</span></td>
-                    <td>{item.fileCount || 0} 个文件</td>
+                    <td>{item.contentCount} {item.contentUnit}</td>
                     <td><span className={`status-badge ${item.status === 1 ? 'status-enabled' : 'status-disabled'}`}>{item.status === 1 ? '启用' : '禁用'}</span></td>
-                    <td>{item.updateTime ? new Date(item.updateTime).toLocaleString('zh-CN') : '-'}</td>
+                    <td>{item.updateTimeDisplay}</td>
                   </tr>
                 ))}
               </tbody>

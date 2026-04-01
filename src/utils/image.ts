@@ -12,8 +12,8 @@ export function getFullImageUrl(url?: string | null): string {
     return '';
   }
 
-  // 如果已经是完整的 http/https URL，直接返回
-  if (/^https?:\/\//i.test(url)) {
+  // 已完整可访问的 URL 直接返回
+  if (/^(https?:\/\/|data:|blob:)/i.test(url)) {
     return url;
   }
 

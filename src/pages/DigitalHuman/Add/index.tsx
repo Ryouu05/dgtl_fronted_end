@@ -45,12 +45,18 @@ interface KnowledgeOption {
   id: string;
   name: string;
   type: 'doc' | 'qa';
+  count: number;
+  status: number;
+  updatedAt?: number;
 }
 
 interface ResourceOption {
   id: string;
   name: string;
   type: 'video' | 'doc';
+  fileCount: number;
+  status: number;
+  updatedAt?: number;
 }
 
 interface KnowledgeConfigPayload {
@@ -155,9 +161,194 @@ export default function AvatarAdd() {
   const [knowledgeOptions, setKnowledgeOptions] = useState<KnowledgeOption[]>([]);
   const [resourceOptions, setResourceOptions] = useState<ResourceOption[]>([]);
 
+  const formatTime = (timestamp?: number) => {
+    if (!timestamp) return '-';
+    return new Date(timestamp).toLocaleString('zh-CN');
+  };
+
+  const renderKnowledgeSelectorLegacy = () => {
+    if (knowledgeOptions.length === 0) {
+      return <EmptyState icon="book" text="鏆傛棤鍙叧鑱旂煡璇嗗簱" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>鍚嶇О</th>
+              <th>绫诲瀷</th>
+              <th>鍐呭鏁伴噺</th>
+              <th>鐘舵€?</th>
+              <th>鏇存柊鏃堕棿</th>
+            </tr>
+          </thead>
+          <tbody>
+            {knowledgeOptions.map((kb) => (
+              <tr
+                key={`${kb.type}-${kb.id}`}
+                className={formData.knowledgeBases.includes(kb.id) ? 'selected' : ''}
+                onClick={() => toggleItem('knowledgeBases', kb.id)}
+              >
+                <td>{kb.name}</td>
+                <td><span className={`type-tag ${kb.type}`}>{kb.type === 'doc' ? '鏂囨。' : '闂瓟'}</span></td>
+                <td>{kb.count}</td>
+                <td>
+                  <span className={`status-tag ${kb.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {kb.status === 1 ? '鍚敤' : '绂佺敤'}
+                  </span>
+                </td>
+                <td>{formatTime(kb.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const renderResourceSelectorLegacy = () => {
+    if (resourceOptions.length === 0) {
+      return <EmptyState icon="folder-open" text="鏆傛棤鍙叧鑱旇祫婧愬簱" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>鍚嶇О</th>
+              <th>绫诲瀷</th>
+              <th>鏂囦欢鏁伴噺</th>
+              <th>鐘舵€?</th>
+              <th>鏇存柊鏃堕棿</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resourceOptions.map((item) => (
+              <tr
+                key={`${item.type}-${item.id}`}
+                className={formData.resourceLibraries.includes(item.id) ? 'selected' : ''}
+                onClick={() => toggleItem('resourceLibraries', item.id)}
+              >
+                <td>{item.name}</td>
+                <td><span className={`type-tag ${item.type}`}>{item.type === 'video' ? '瑙嗛' : '鏂囨。'}</span></td>
+                <td>{item.fileCount}</td>
+                <td>
+                  <span className={`status-tag ${item.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {item.status === 1 ? '鍚敤' : '绂佺敤'}
+                  </span>
+                </td>
+                <td>{formatTime(item.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const renderKnowledgeSelector = () => {
+    if (knowledgeOptions.length === 0) {
+      return <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>类型</th>
+              <th>内容数量</th>
+              <th>状态</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {knowledgeOptions.map((kb) => (
+              <tr
+                key={`${kb.type}-${kb.id}`}
+                className={formData.knowledgeBases.includes(kb.id) ? 'selected' : ''}
+                onClick={() => toggleItem('knowledgeBases', kb.id)}
+              >
+                <td>{kb.name}</td>
+                <td><span className={`type-tag ${kb.type}`}>{kb.type === 'doc' ? '文档' : '问答'}</span></td>
+                <td>{kb.count}</td>
+                <td>
+                  <span className={`status-tag ${kb.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {kb.status === 1 ? '启用' : '禁用'}
+                  </span>
+                </td>
+                <td>{formatTime(kb.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const renderResourceSelector = () => {
+    if (resourceOptions.length === 0) {
+      return <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>类型</th>
+              <th>文件数量</th>
+              <th>状态</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resourceOptions.map((item) => (
+              <tr
+                key={`${item.type}-${item.id}`}
+                className={formData.resourceLibraries.includes(item.id) ? 'selected' : ''}
+                onClick={() => toggleItem('resourceLibraries', item.id)}
+              >
+                <td>{item.name}</td>
+                <td><span className={`type-tag ${item.type}`}>{item.type === 'video' ? '视频' : '文档'}</span></td>
+                <td>{item.fileCount}</td>
+                <td>
+                  <span className={`status-tag ${item.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {item.status === 1 ? '启用' : '禁用'}
+                  </span>
+                </td>
+                <td>{formatTime(item.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  void renderKnowledgeSelectorLegacy;
+  void renderResourceSelectorLegacy;
+
   const clientLink = useMemo(() => {
     if (!isEdit) return '';
-    return accessUrl || '';
+    if (!accessUrl) return '';
+
+    // 处理旧格式链接，转换为完整的URL
+    if (accessUrl.startsWith('/client/')) {
+      const idFromUrl = accessUrl.replace('/client/', '');
+      return `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/?digitalHumanId=${idFromUrl}`;
+    }
+
+    // 处理新格式但没有基础URL的情况
+    if (accessUrl.startsWith('?digitalHumanId=')) {
+      return `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/${accessUrl}`;
+    }
+
+    return accessUrl;
   }, [accessUrl, isEdit]);
 
   const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
@@ -211,12 +402,18 @@ export default function AvatarAdd() {
         const docs: KnowledgeOption[] = (Array.isArray(docRecords) ? docRecords : []).map((item: any) => ({
           id: item.id || item.Id || item.baseEntity?.id || '',
           name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'doc'
+          type: 'doc',
+          count: Number(item.fileCount || item.FileCount || 0),
+          status: Number(item.status || item.Status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: KnowledgeOption) => item.id && item.name);
         const qas: KnowledgeOption[] = (Array.isArray(qaRecords) ? qaRecords : []).map((item: any) => ({
           id: item.id || item.Id || item.baseEntity?.id || '',
           name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'qa'
+          type: 'qa',
+          count: Number(item.qaCount || item.QaCount || 0),
+          status: Number(item.status || item.Status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: KnowledgeOption) => item.id && item.name);
         setKnowledgeOptions([...docs, ...qas]);
       } catch (error) {
@@ -238,12 +435,18 @@ export default function AvatarAdd() {
         const videos: ResourceOption[] = (videoRes?.result?.records || []).map((item: any) => ({
           id: item.id || '',
           name: item.name || '',
-          type: 'video'
+          type: 'video',
+          fileCount: Number(item.fileCount || 0),
+          status: Number(item.status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: ResourceOption) => item.id && item.name);
         const docs: ResourceOption[] = (docRes?.result?.records || []).map((item: any) => ({
           id: item.id || '',
           name: item.name || '',
-          type: 'doc'
+          type: 'doc',
+          fileCount: Number(item.fileCount || 0),
+          status: Number(item.status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: ResourceOption) => item.id && item.name);
         setResourceOptions([...videos, ...docs]);
       } catch (error) {
@@ -588,24 +791,26 @@ export default function AvatarAdd() {
           <div className="form-group">
             <label className="form-label">关联知识库</label>
             <div className="checkbox-group">
-              {knowledgeOptions.length > 0 ? knowledgeOptions.map((kb) => (
+              {renderKnowledgeSelector()}
+              {false && (knowledgeOptions.length > 0 ? knowledgeOptions.map((kb) => (
                 <label className="checkbox-item" key={`${kb.type}-${kb.id}`}>
                   <input type="checkbox" checked={formData.knowledgeBases.includes(kb.id)} onChange={() => toggleItem('knowledgeBases', kb.id)} />
                   <span>{kb.name} ({kb.type === 'doc' ? '文档' : '问答'})</span>
                 </label>
-              )) : <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />}
+              )) : <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />)}
             </div>
           </div>
 
           <div className="form-group">
             <label className="form-label">关联资源库</label>
             <div className="checkbox-group">
-              {resourceOptions.length > 0 ? resourceOptions.map((item) => (
+              {renderResourceSelector()}
+              {false && (resourceOptions.length > 0 ? resourceOptions.map((item) => (
                 <label className="checkbox-item" key={`${item.type}-${item.id}`}>
                   <input type="checkbox" checked={formData.resourceLibraries.includes(item.id)} onChange={() => toggleItem('resourceLibraries', item.id)} />
                   <span>{item.name} ({item.type === 'video' ? '视频' : '文档'})</span>
                 </label>
-              )) : <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />}
+              )) : <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />)}
             </div>
           </div>
         </div>

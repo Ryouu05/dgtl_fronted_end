@@ -8,6 +8,69 @@ const DEFAULT_API_PATH = 'digitalhuman2d-api';
 const TOKEN_STORAGE_KEY = 'token';
 const AUTH_EXPIRE_AT_KEY = 'authExpireAt';
 
+// Token刷新状态管理
+let isRefreshing = false;
+let refreshSubscribers = [];
+let lastRefreshTime = 0;
+const REFRESH_COOLDOWN = 60 * 1000; // 1分钟冷却时间
+
+/**
+ * 添加刷新等待订阅者
+ */
+function subscribeTokenRefresh(callback) {
+  refreshSubscribers.push(callback);
+}
+
+/**
+ * 通知所有订阅者刷新完成
+ */
+function onRefreshed(newToken) {
+  refreshSubscribers.forEach(callback => callback(newToken));
+  refreshSubscribers = [];
+}
+
+/**
+ * 从认证API获取新的access token
+ */
+async function refreshAccessToken() {
+  const refreshToken = localStorage.getItem('refreshToken') || sessionStorage.getItem('refreshToken');
+
+  if (!refreshToken) {
+    throw new Error('没有找到Refresh Token');
+  }
+
+  try {
+    // 使用与主请求相同的baseURL
+    const apiUrl = `${getApiBaseUrl()}/UserInfo/refreshToken`;
+
+    const response = await axios.post(apiUrl, {
+      refreshToken
+    }, {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.data.code === 200 && response.data.result) {
+      const newToken = response.data.result.token || response.data.result.access_token;
+      if (newToken) {
+        // 更新存储的token
+        const useLocalStorage = !!localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (useLocalStorage) {
+          localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+        } else {
+          sessionStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+        }
+        return newToken;
+      }
+    }
+    throw new Error('刷新Token失败');
+  } catch (error) {
+    console.error('刷新Token异常:', error);
+    throw error;
+  }
+}
+
 function readAuthValue(key) {
   return localStorage.getItem(key) || sessionStorage.getItem(key) || '';
 }
@@ -19,6 +82,17 @@ function clearAuthValue(key) {
 
 function isAbsoluteUrl(url) {
   return /^https?:\/\//i.test(url);
+}
+
+function ensureTrailingSlash(url) {
+  if (!url) return url;
+  return url.endsWith('/') ? url : `${url}/`;
+}
+
+function normalizeRequestUrl(url) {
+  if (!url) return url;
+  if (isAbsoluteUrl(url)) return url;
+  return String(url).replace(/^\/+/, '');
 }
 
 /**
@@ -97,7 +171,7 @@ function handleUnauthorized(message = '登录状态失效，请重新登录') {
 }
 
 const service = axios.create({
-  baseURL: getApiBaseUrl(),
+  baseURL: ensureTrailingSlash(getApiBaseUrl()),
   headers: {},
 });
 
@@ -248,28 +322,121 @@ service.interceptors.response.use(
       }
 
       const errorMessage = getErrorMessage(responseData);
+      // 协议管理页首次进入时，未配置协议属于可预期场景，页面会使用默认内容兜底
+      // 这里避免触发全局错误提示，减少控制台/Toast 噪音
+      if (
+        requestUrl.includes('Agreement/getCurrent') &&
+        typeof errorMessage === 'string' &&
+        errorMessage.toLowerCase().includes('agreement not found')
+      ) {
+        return Promise.reject(responseData);
+      }
       notifyError(errorMessage);
       return Promise.reject(responseData);
     }
-    
+
     // 记录成功的操作日志
     logOperation(response.config, response, false);
 
     return response;
   },
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
     const responseData = error.response?.data;
+    const originalRequest = error.config;
+
+    // 处理401错误 - Token过期，尝试刷新
+    if (status === 401 && !originalRequest._retry) {
+      const refreshToken = readAuthValue('refreshToken');
+
+      if (!refreshToken) {
+        // 没有refresh token，直接清除认证并跳转登录
+        handleUnauthorized('登录状态失效，请重新登录');
+        return Promise.reject(responseData || error);
+      }
+
+      // 检查是否正在刷新
+      if (isRefreshing) {
+        // 如果正在刷新，将请求加入等待队列
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh((newToken) => {
+            if (newToken) {
+              originalRequest.headers.Authorization = newToken;
+              resolve(service(originalRequest));
+            } else {
+              reject(error);
+            }
+          });
+        });
+      }
+
+      // 检查冷却时间
+      const now = Date.now();
+      if (now - lastRefreshTime < REFRESH_COOLDOWN) {
+        console.log('[API] 刷新冷却中，跳过本次刷新');
+        handleUnauthorized('登录状态失效，请重新登录');
+        return Promise.reject(responseData || error);
+      }
+
+      // 标记正在刷新
+      isRefreshing = true;
+      lastRefreshTime = now;
+      originalRequest._retry = true;
+
+      try {
+        console.log('[API] Access Token过期，开始刷新');
+
+        // 刷新Token
+        const newToken = await refreshAccessToken();
+
+        // 标记刷新完成
+        isRefreshing = false;
+
+        // 通知所有等待的请求
+        onRefreshed(newToken);
+
+        // 重试当前请求
+        originalRequest.headers.Authorization = newToken;
+        return service(originalRequest);
+
+      } catch (refreshError) {
+        // 刷新失败，清除认证信息
+        isRefreshing = false;
+        console.error('[API] Token刷新失败:', refreshError);
+
+        // 清除所有认证信息
+        clearAuthValue(TOKEN_STORAGE_KEY);
+        clearAuthValue('refreshToken');
+        clearAuthValue('isLoggedIn');
+        clearAuthValue(AUTH_EXPIRE_AT_KEY);
+        clearAuthValue('username');
+        clearAuthValue('userRole');
+        clearAuthValue('userId');
+
+        // 通知用户并跳转登录
+        notifyError('登录已过期，请重新登录');
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('auth:expired', {
+              detail: { message: '登录已过期，请重新登录' },
+            })
+          );
+        }
+
+        return Promise.reject(refreshError);
+      }
+    }
+
+    // 非401错误或其他情况
     const errorMessage = getErrorMessage(responseData || error.message);
 
-    if (status === 401) {
-      handleUnauthorized(errorMessage);
-    } else if (status === 404) {
+    if (status === 404) {
       notifyError('请求地址不存在，请检查接口路径');
-    } else {
+    } else if (status !== 401) {
       notifyError(errorMessage);
     }
-    
+
     // 记录失败的操作日志
     if (error.config) {
       logOperation(error.config, error.response, true);
@@ -286,8 +453,9 @@ service.interceptors.response.use(
  * @param {import('axios').ResponseType} [responseType] 响应类型
  */
 export function get(url, params, responseType) {
+  const normalizedUrl = normalizeRequestUrl(url);
   return service
-    .get(url, {
+    .get(normalizedUrl, {
       params,
       responseType,
     })
@@ -303,12 +471,13 @@ export function get(url, params, responseType) {
  * @param {import('axios').AxiosProgressEventHandler} [onUploadProgress] 上传进度回调
  */
 export function post(url, params, responseType, onUploadProgress) {
+  const normalizedUrl = normalizeRequestUrl(url);
   // 如果是 FormData，让 axios 自动设置 multipart/form-data
   // 否则设置 application/json
   const headers = params instanceof FormData ? {} : { 'Content-Type': 'application/json' };
 
   return service
-    .post(url, params, {
+    .post(normalizedUrl, params, {
       responseType,
       onUploadProgress,
       headers,
@@ -329,7 +498,8 @@ export function post(url, params, responseType, onUploadProgress) {
  * @param {string|number} [params] 路径参数
  */
 export function rest(url, params) {
-  const requestUrl = params ? `${url}/${params}` : url;
+  const normalizedUrl = normalizeRequestUrl(url);
+  const requestUrl = params ? `${normalizedUrl}/${params}` : normalizedUrl;
 
   return service
     .get(requestUrl)

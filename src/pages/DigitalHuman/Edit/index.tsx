@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import EmptyState from '@/components/EmptyState';
-import { GetDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
+import { GenerateDigitalHumanUrl, GetDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
@@ -43,12 +43,18 @@ interface KnowledgeOption {
   id: string;
   name: string;
   type: 'doc' | 'qa';
+  count: number;
+  status: number;
+  updatedAt?: number;
 }
 
 interface ResourceOption {
   id: string;
   name: string;
   type: 'video' | 'doc';
+  fileCount: number;
+  status: number;
+  updatedAt?: number;
 }
 
 interface KnowledgeConfigPayload {
@@ -149,6 +155,11 @@ export default function AvatarEdit() {
 
   const clientLink = useMemo(() => accessUrl || '', [accessUrl]);
 
+  const formatTime = (timestamp?: number) => {
+    if (!timestamp) return '-';
+    return new Date(timestamp).toLocaleString('zh-CN');
+  };
+
   const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -161,7 +172,21 @@ export default function AvatarEdit() {
         if (res?.code !== 200 || !res?.result) return;
         const data = res.result;
         const cfg = parseKnowledgeConfig(data.knowledgeIds);
-        setAccessUrl(data.accessUrl || '');
+
+        // 处理accessUrl，构建完整的客户端访问链接
+        let accessUrl = data.accessUrl || '';
+        if (accessUrl) {
+          if (accessUrl.startsWith('/client/')) {
+            // 旧格式: /client/{id} -> 新格式: 完整URL
+            const idFromUrl = accessUrl.replace('/client/', '');
+            accessUrl = `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/?digitalHumanId=${idFromUrl}`;
+          } else if (accessUrl.startsWith('?digitalHumanId=')) {
+            // 新格式但没有基础URL，添加基础URL
+            accessUrl = `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/${accessUrl}`;
+          }
+        }
+
+        setAccessUrl(accessUrl);
         const ownerUserId = data.userId || data.UserId || data.user_id || '';
         setResourceTab(ownerUserId ? 'user' : 'system');
         setFormData({
@@ -224,12 +249,18 @@ export default function AvatarEdit() {
         const docs: KnowledgeOption[] = (Array.isArray(docRecords) ? docRecords : []).map((item: any) => ({
           id: item.id || item.Id || item.baseEntity?.id || '',
           name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'doc'
+          type: 'doc',
+          count: Number(item.fileCount || item.FileCount || 0),
+          status: Number(item.status || item.Status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: KnowledgeOption) => item.id && item.name);
         const qas: KnowledgeOption[] = (Array.isArray(qaRecords) ? qaRecords : []).map((item: any) => ({
           id: item.id || item.Id || item.baseEntity?.id || '',
           name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'qa'
+          type: 'qa',
+          count: Number(item.qaCount || item.QaCount || 0),
+          status: Number(item.status || item.Status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: KnowledgeOption) => item.id && item.name);
         setKnowledgeOptions([...docs, ...qas]);
       } catch (error) {
@@ -251,12 +282,18 @@ export default function AvatarEdit() {
         const videos: ResourceOption[] = (videoRes?.result?.records || []).map((item: any) => ({
           id: item.id || '',
           name: item.name || '',
-          type: 'video'
+          type: 'video',
+          fileCount: Number(item.fileCount || 0),
+          status: Number(item.status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: ResourceOption) => item.id && item.name);
         const docs: ResourceOption[] = (docRes?.result?.records || []).map((item: any) => ({
           id: item.id || '',
           name: item.name || '',
-          type: 'doc'
+          type: 'doc',
+          fileCount: Number(item.fileCount || 0),
+          status: Number(item.status || 1),
+          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
         })).filter((item: ResourceOption) => item.id && item.name);
         setResourceOptions([...videos, ...docs]);
       } catch (error) {
@@ -274,6 +311,88 @@ export default function AvatarEdit() {
         ? prev[field].filter((id) => id !== value)
         : [...prev[field], value]
     }));
+  };
+
+  const renderKnowledgeSelector = () => {
+    if (knowledgeOptions.length === 0) {
+      return <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>类型</th>
+              <th>内容数量</th>
+              <th>状态</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {knowledgeOptions.map((kb) => (
+              <tr
+                key={`${kb.type}-${kb.id}`}
+                className={formData.knowledgeBases.includes(kb.id) ? 'selected' : ''}
+                onClick={() => toggleItem('knowledgeBases', kb.id)}
+              >
+                <td>{kb.name}</td>
+                <td><span className={`type-tag ${kb.type}`}>{kb.type === 'doc' ? '文档' : '问答'}</span></td>
+                <td>{kb.count}</td>
+                <td>
+                  <span className={`status-tag ${kb.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {kb.status === 1 ? '启用' : '禁用'}
+                  </span>
+                </td>
+                <td>{formatTime(kb.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const renderResourceSelector = () => {
+    if (resourceOptions.length === 0) {
+      return <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />;
+    }
+
+    return (
+      <div className="link-table-wrap">
+        <table className="link-table">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>类型</th>
+              <th>文件数量</th>
+              <th>状态</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resourceOptions.map((item) => (
+              <tr
+                key={`${item.type}-${item.id}`}
+                className={formData.resourceLibraries.includes(item.id) ? 'selected' : ''}
+                onClick={() => toggleItem('resourceLibraries', item.id)}
+              >
+                <td>{item.name}</td>
+                <td><span className={`type-tag ${item.type}`}>{item.type === 'video' ? '视频' : '文档'}</span></td>
+                <td>{item.fileCount}</td>
+                <td>
+                  <span className={`status-tag ${item.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {item.status === 1 ? '启用' : '禁用'}
+                  </span>
+                </td>
+                <td>{formatTime(item.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
   };
 
   const addWordItem = (field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords') => {
@@ -500,24 +619,26 @@ export default function AvatarEdit() {
             <div className="form-group">
               <label className="form-label">关联知识库</label>
               <div className="checkbox-group">
-                {knowledgeOptions.length > 0 ? knowledgeOptions.map((kb) => (
+                {renderKnowledgeSelector()}
+                {false && (knowledgeOptions.length > 0 ? knowledgeOptions.map((kb) => (
                   <label className="checkbox-item" key={`${kb.type}-${kb.id}`}>
                     <input type="checkbox" checked={formData.knowledgeBases.includes(kb.id)} onChange={() => toggleItem('knowledgeBases', kb.id)} />
                     <span>{kb.name} ({kb.type === 'doc' ? '文档' : '问答'})</span>
                   </label>
-                )) : <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />}
+                )) : <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />)}
               </div>
             </div>
 
             <div className="form-group">
               <label className="form-label">关联资源库</label>
               <div className="checkbox-group">
-                {resourceOptions.length > 0 ? resourceOptions.map((item) => (
+                {renderResourceSelector()}
+                {false && (resourceOptions.length > 0 ? resourceOptions.map((item) => (
                   <label className="checkbox-item" key={`${item.type}-${item.id}`}>
                     <input type="checkbox" checked={formData.resourceLibraries.includes(item.id)} onChange={() => toggleItem('resourceLibraries', item.id)} />
                     <span>{item.name} ({item.type === 'video' ? '视频' : '文档'})</span>
                   </label>
-                )) : <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />}
+                )) : <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />)}
               </div>
             </div>
           </div>
@@ -536,17 +657,42 @@ export default function AvatarEdit() {
             <div className="confirm-section">
               <div className="confirm-title">客户端链接</div>
               <div className="client-link-card">
-                <div className="client-link-row">
-                  <input type="text" value={clientLink} className="client-link-input" readOnly />
-                  <button
-                    type="button"
-                    className="client-link-btn primary"
-                    onClick={() => {
-                      copyToClipboard(clientLink).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
-                    }}
-                  >
-                    <i className="fas fa-copy"></i>复制
-                  </button>
+                <div className="client-link-info">
+                  <div className="link-hint">💡 客户端可以通过此链接与数字人进行对话</div>
+                  <div className="client-link-row">
+                    <input type="text" value={clientLink} className="client-link-input" readOnly />
+                    <button
+                      type="button"
+                      className="client-link-btn primary"
+                      onClick={() => {
+                        copyToClipboard(clientLink).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
+                      }}
+                    >
+                      <i className="fas fa-copy"></i>复制
+                    </button>
+                  </div>
+                  <div className="client-link-actions">
+                    <button
+                      type="button"
+                      className="action-link-btn"
+                      onClick={async () => {
+                        if (!id) return;
+                        try {
+                          const data = await GenerateDigitalHumanUrl({ id }) as any;
+                          if (data?.code === 200 && data?.result) {
+                            setAccessUrl(data.result);
+                            show('链接已更新', { type: 'success' });
+                          } else {
+                            throw new Error(data?.message || '生成链接失败');
+                          }
+                        } catch (error: any) {
+                          show(error?.message || '生成链接失败', { type: 'error' });
+                        }
+                      }}
+                    >
+                      <i className="fas fa-sync-alt"></i>重新生成链接
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

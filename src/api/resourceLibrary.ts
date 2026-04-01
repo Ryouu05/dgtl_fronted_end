@@ -95,16 +95,21 @@ export async function CreateLibrary(data: {
   name: string;
   description?: string;
   userId?: string;
+  isSystem?: number;
+  IsSystem?: number;
   type: LibraryType;
 }): Promise<{ code: number; result: BaseLibrary }> {
-  const endpoint = data.type === LibraryType.VIDEO ? '/VideoLibrary/save' : '/DocLibrary/save';
+  const { type, isSystem: _ignoredIsSystem, IsSystem: _ignoredLegacyIsSystem, ...payload } = data;
+  void _ignoredIsSystem;
+  void _ignoredLegacyIsSystem;
+  const endpoint = type === LibraryType.VIDEO ? '/VideoLibrary/save' : '/DocLibrary/save';
 
   // 转换数据格式以匹配后端期望
   const requestData = {
-    name: data.name,
-    description: data.description || '',
+    name: payload.name,
+    description: payload.description || '',
     // userId为空字符串表示公共资源，有值表示私有资源
-    ...(data.userId !== undefined && { userId: data.userId })
+    ...(payload.userId !== undefined && { userId: payload.userId })
   };
 
   console.log('创建资源库请求数据:', requestData);
@@ -192,7 +197,7 @@ export async function UploadVideoFile(data: {
     formData.append('narrationContent', data.config.narrationContent);
   }
 
-  return post('/VideoLibrary/uploadVideo', formData, 'blob');
+  return post('/VideoLibrary/uploadVideo', formData);
 }
 
 /**
@@ -262,7 +267,7 @@ export async function UploadDocFile(data: {
     formData.append('narrationContent', data.config.narrationContent);
   }
 
-  return post('/DocLibrary/uploadDoc', formData, 'blob');
+  return post('/DocLibrary/uploadDoc', formData);
 }
 
 /**

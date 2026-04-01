@@ -41,6 +41,7 @@ type ConfigState = {
 const allowedDocExts = ['.pdf', '.doc', '.docx', '.txt', '.xls', '.xlsx'];
 const allowedDocAccept =
   '.pdf,.doc,.docx,.txt,.xls,.xlsx,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const inlinePreviewDocExts = ['pdf', 'txt'];
 
 function getConfigFromFile(file: VideoFile | DocFile): ConfigState {
   const rawConfig = (file as VideoFile).config || (file as DocFile).config;
@@ -88,7 +89,8 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
         ? await GetVideoFileList({ libraryId })
         : await GetDocFileList({ libraryId });
       if (res?.code === 200) {
-        setFiles((res.result.records || []) as (VideoFile | DocFile)[]);
+        const records = Array.isArray(res?.result?.records) ? res.result.records : [];
+        setFiles(records as (VideoFile | DocFile)[]);
       } else {
         setFiles([]);
       }
@@ -145,6 +147,7 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
     const fileToUpload = (currentFile as any)?.file as File | undefined;
     if (!fileToUpload) return;
     try {
+      let uploadRes: any;
       if (isVideo) {
         const videoConfig: VideoFileConfig = {
           triggerWords: configForm.triggerWords,
@@ -155,19 +158,27 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
               ? configForm.narrationContent
               : undefined
         };
-        await UploadVideoFile({ libraryId, file: fileToUpload, config: videoConfig });
+        uploadRes = await UploadVideoFile({ libraryId, file: fileToUpload, config: videoConfig });
       } else {
         const docConfig: DocFileConfig = {
           triggerWords: configForm.triggerWords,
           enableNarrator: configForm.enableNarrator,
           narrationContent: configForm.enableNarrator ? configForm.narrationContent : undefined
         };
-        await UploadDocFile({ libraryId, file: fileToUpload, config: docConfig });
+        uploadRes = await UploadDocFile({ libraryId, file: fileToUpload, config: docConfig });
       }
+
+      if (!uploadRes || uploadRes.code !== 200) {
+        const errMsg = uploadRes?.message || '上传失败，请检查资源库权限或文件格式';
+        show(errMsg, { type: 'error' });
+        return;
+      }
+
       setUploadFiles([]);
       setShowConfigModal(false);
       setCurrentFile(null);
       await loadFiles();
+      show('上传成功', { type: 'success' });
     } catch (error) {
       console.error('上传失败', error);
       show('上传失败，请重试', { type: 'error' });
@@ -221,7 +232,38 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
     if (isVideo) {
       setShowPreviewModal(true);
     } else {
-      window.open(getFullImageUrl(file.fileUrl), '_blank');
+      const fileName = `${file.originalName || file.name || file.fileUrl || ''}`.toLowerCase();
+      const pureName = fileName.split('?')[0];
+      const ext = pureName.includes('.') ? pureName.substring(pureName.lastIndexOf('.') + 1) : '';
+      if (ext && !inlinePreviewDocExts.includes(ext)) {
+        show(`当前 ${ext.toUpperCase()} 格式暂不支持在线预览，请使用下载按钮查看`, { type: 'info' });
+        return;
+      }
+
+      const previewUrl = getFullImageUrl(file.fileUrl);
+      if (!previewUrl) {
+        show('未找到可预览链接', { type: 'error' });
+        return;
+      }
+
+      // 优先走新标签预览；若被浏览器拦截则降级到当前页打开，避免“点击无反应”
+      const opened = window.open(previewUrl, '_blank', 'noopener,noreferrer');
+      if (opened) {
+        return;
+      }
+
+      try {
+        const link = document.createElement('a');
+        link.href = previewUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        show('浏览器拦截了弹窗，已尝试新标签打开', { type: 'info' });
+      } catch (error) {
+        show('无法打开预览窗口，请检查浏览器弹窗设置', { type: 'error' });
+      }
     }
   };
 

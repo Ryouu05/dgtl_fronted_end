@@ -222,15 +222,17 @@
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+    background: transparent;
 
     &.badge-video {
-      background: rgba(96, 93, 255, 0.15);
-      color: #605DFF;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.9);
     }
 
     &.badge-doc {
-      background: rgba(245, 158, 11, 0.15);
-      color: #f59e0b;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.9);
     }
   }
 
