@@ -12,12 +12,18 @@ interface MenuItem {
   userOnly?: boolean;
 }
 
+interface MenuGroup {
+  title: string;
+  items: MenuItem[];
+  adminOnly?: boolean;
+}
+
 export default function Sidebar() {
   const location = useLocation();
   const [userName] = useState('管理员');
   const admin = isAdmin();
 
-  const menuGroups: Array<{ title: string; items: MenuItem[] }> = [
+  const menuGroups: MenuGroup[] = [
     {
       title: '数据统计',
       items: [
@@ -38,8 +44,9 @@ export default function Sidebar() {
     },
     {
       title: '系统管理',
+      adminOnly: true,
       items: [
-        { path: '/content', icon: 'fa-cog', label: '内容管理' },
+        { path: '/content', icon: 'fa-cog', label: '内容管理', adminOnly: true },
         { path: '/user', icon: 'fa-users', label: '用户管理', adminOnly: true },
       ]
     }
@@ -70,6 +77,9 @@ export default function Sidebar() {
       {/* 导航菜单 */}
       <nav className="sidebar-nav">
         {menuGroups.map((group, groupIndex) => {
+          // 组级别权限过滤
+          if (group.adminOnly && !admin) return null;
+
           const filteredItems = group.items.filter((item) => {
             if (item.adminOnly && !admin) return false;
             if (item.userOnly && admin) return false;
