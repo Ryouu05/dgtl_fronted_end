@@ -436,6 +436,21 @@
     display: none;
   }
 
+  // 可点击的视频缩略图
+  .video-thumbnail-clickable {
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(96, 93, 255, 0.2);
+      transform: scale(1.05);
+
+      .video-icon {
+        color: rgba(96, 93, 255, 0.8);
+      }
+    }
+  }
+
   // 扩展的视频卡片（带触发词输入）
   .video-item-expanded {
     display: flex;
@@ -1024,5 +1039,114 @@
       }
     }
   }
+}
+
+// ==================== 视频预览弹窗 ====================
+.video-preview-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+  animation: videoPreviewFadeIn 0.2s ease;
+}
+
+.video-preview-modal {
+  width: 90%;
+  max-width: 720px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  [data-theme="dark"] & {
+    background: #1a1a2e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  [data-theme="light"] & {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .video-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    [data-theme="light"] & {
+      border-bottom-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .video-preview-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+      color: oklch(var(--bc));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      margin-right: 12px;
+    }
+
+    .video-preview-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+
+      [data-theme="dark"] & {
+        color: rgba(255, 255, 255, 0.6);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          color: rgba(255, 255, 255, 0.9);
+        }
+      }
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.6);
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.1);
+          color: rgba(0, 0, 0, 0.9);
+        }
+      }
+    }
+  }
+
+  .video-preview-player {
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    video {
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+    }
+  }
+}
+
+@keyframes videoPreviewFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 

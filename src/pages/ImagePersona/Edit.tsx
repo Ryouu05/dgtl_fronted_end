@@ -4,6 +4,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { GetFigure, GetFigureVideoList, UpdateFigure, UploadFigureImage } from '@/api/figure';
 import { isAdmin } from '@/utils/auth';
 import { ACTION_TYPE, ACTION_TYPE_LABELS, type ActionType } from '@/utils/constants';
+import { getFullImageUrl } from '@/utils/image';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
@@ -46,6 +47,7 @@ export default function FigureEdit() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [removeBackground, setRemoveBackground] = useState(false); // 是否去除背景
   const [showReuploadModal, setShowReuploadModal] = useState(false); // 是否显示重新上传弹窗
+  const [previewVideo, setPreviewVideo] = useState<AvatarVideo | null>(null); // 当前预览的视频
 
   const [formData, setFormData] = useState({
     name: '',
@@ -403,7 +405,7 @@ export default function FigureEdit() {
                       {videos.map(video => (
                         <div key={video.id} className="video-item-expanded">
                           <div className="video-header">
-                            <div className="video-thumbnail">
+                            <div className="video-thumbnail video-thumbnail-clickable" onClick={() => setPreviewVideo(video)}>
                               <i className="fas fa-play video-icon"></i>
                             </div>
                             <div className="video-info">
@@ -516,6 +518,27 @@ export default function FigureEdit() {
                   </>
                 )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 视频预览弹窗 */}
+      {previewVideo && (
+        <div className="video-preview-backdrop" onClick={() => setPreviewVideo(null)}>
+          <div className="video-preview-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="video-preview-header">
+              <h3 className="video-preview-title">{previewVideo.name}</h3>
+              <button className="video-preview-close" onClick={() => setPreviewVideo(null)}>
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+            <div className="video-preview-player">
+              <video
+                src={getFullImageUrl(previewVideo.videoUrl)}
+                controls
+                autoPlay
+              />
             </div>
           </div>
         </div>
