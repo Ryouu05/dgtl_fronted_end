@@ -240,14 +240,14 @@ export default function LibraryList({
                             ? (() => {
                                 const preview = library.previewUrl || '';
                                 if (!preview) {
-                                  return getDocFileIconPath('doc', '');
+                                  return getDocFileIconPath('file.doc', '');
                                 }
                                 if (!preview.startsWith('/static/file-icons/')) {
                                   return preview;
                                 }
                                 const fileName = preview.split('/').pop() || '';
                                 const ext = fileName.replace('.svg', '').toLowerCase() || 'doc';
-                                return getDocFileIconPath(ext, '');
+                                return getDocFileIconPath(`file.${ext}`, '');
                               })()
                             : library.previewUrl;
                         return libraryType === LibraryType.VIDEO && library.previewUrl ? (

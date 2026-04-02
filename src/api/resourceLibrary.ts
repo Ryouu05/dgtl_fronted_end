@@ -21,6 +21,48 @@ import {
 } from '@/types/resourceLibrary';
 import { get, post } from './axios-init';
 
+function normalizeLibraryRecord(record: any) {
+  const id = record?.id ?? record?.Id ?? record?.baseEntity?.id ?? record?.baseEntity?.Id ?? '';
+  const name = record?.name ?? record?.Name ?? record?.baseEntity?.name ?? record?.baseEntity?.Name ?? '';
+  const description = record?.description ?? record?.Description ?? '';
+  const fileCount = Number(record?.fileCount ?? record?.FileCount ?? 0) || 0;
+  const status = Number(record?.status ?? record?.Status ?? LibraryStatus.DISABLED) || LibraryStatus.DISABLED;
+  const createTime = Number(
+    record?.createTime ??
+    record?.CreateTime ??
+    record?.createAt ??
+    record?.CreateAt ??
+    record?.baseEntity?.createTime ??
+    record?.baseEntity?.CreateTime ??
+    0
+  ) || 0;
+  const updateTime = Number(
+    record?.updateTime ??
+    record?.UpdateTime ??
+    record?.updatedAt ??
+    record?.UpdatedAt ??
+    record?.updateAt ??
+    record?.UpdateAt ??
+    record?.baseEntity?.updateTime ??
+    record?.baseEntity?.UpdateTime ??
+    createTime
+  ) || createTime;
+
+  return {
+    ...record,
+    id,
+    name,
+    description,
+    fileCount,
+    status,
+    createTime,
+    updateTime,
+    userId: record?.userId ?? record?.UserId ?? '',
+    userName: record?.userName ?? record?.UserName ?? '',
+    previewUrl: record?.previewUrl ?? record?.PreviewUrl ?? ''
+  };
+}
+
 function normalizeVideoFile(record: any): VideoFile {
   const driveModeRaw = Number(record?.driveMode);
   const driveMode = driveModeRaw === 2 ? VideoDriveMode.AUDIO : VideoDriveMode.TEXT;
@@ -77,7 +119,11 @@ export async function GetLibraryList(
     queryParams.status = params.status;
   }
 
-  return get(endpoint, queryParams);
+  const res = await get(endpoint, queryParams) as { code: number; result: LibraryListResponse };
+  if (res?.code === 200 && Array.isArray(res?.result?.records)) {
+    res.result.records = res.result.records.map((record: any) => normalizeLibraryRecord(record));
+  }
+  return res;
 }
 
 export async function GetLibrary(
@@ -85,7 +131,11 @@ export async function GetLibrary(
   libraryType: LibraryType
 ): Promise<{ code: number; result: BaseLibrary }> {
   const endpoint = libraryType === LibraryType.VIDEO ? '/VideoLibrary/get' : '/DocLibrary/get';
-  return get(endpoint, params);
+  const res = await get(endpoint, params) as { code: number; result: BaseLibrary };
+  if (res?.code === 200 && res?.result) {
+    res.result = normalizeLibraryRecord(res.result);
+  }
+  return res;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/useToast';
 import { GetQuotaConfig, SaveQuotaConfig } from '@/api/quota';
@@ -30,6 +30,57 @@ export default function UserQuota() {
   const [saving, setSaving] = useState(false);
   const [quotaConfig, setQuotaConfig] = useState<QuotaConfig>(defaultConfig);
   const admin = isAdmin();
+
+  const quotaItems = useMemo(() => ([
+    {
+      key: 'figureCount' as const,
+      title: '数字人角色数量',
+      desc: '新用户可创建的数字人角色总数',
+      icon: 'fas fa-user',
+      unit: '个',
+      accent: 'purple',
+    },
+    {
+      key: 'figureEditLimit' as const,
+      title: '角色编辑次数限制',
+      desc: '单个角色可编辑的最大次数',
+      icon: 'fas fa-pen-ruler',
+      unit: '次/角色',
+      accent: 'blue',
+    },
+    {
+      key: 'videoGenerationCount' as const,
+      title: '视频生成次数',
+      desc: '新用户可用的视频生成总次数',
+      icon: 'fas fa-video',
+      unit: '次',
+      accent: 'pink',
+    },
+    {
+      key: 'videoActionLimit' as const,
+      title: '每次视频动作数量限制',
+      desc: '每次视频生成可配置的动作上限',
+      icon: 'fas fa-film',
+      unit: '个/次',
+      accent: 'orange',
+    },
+    {
+      key: 'voiceCloneCount' as const,
+      title: '声音克隆次数',
+      desc: '新用户可用的声音克隆总次数',
+      icon: 'fas fa-microphone',
+      unit: '次',
+      accent: 'green',
+    },
+    {
+      key: 'storageSpace' as const,
+      title: '存储空间',
+      desc: '新用户默认可用的资源存储空间',
+      icon: 'fas fa-database',
+      unit: 'MB',
+      accent: 'cyan',
+    },
+  ]), []);
 
   const loadQuotaConfig = async () => {
     setLoading(true);
@@ -128,82 +179,144 @@ export default function UserQuota() {
           </Link>
           <div className="header-title-group">
             <h1 className="page-title">新用户额度设置</h1>
-            <p className="page-subtitle">配置注册后默认可用额度</p>
+            <p className="page-subtitle">统一配置新用户注册后的默认体验额度与资源上限</p>
           </div>
         </div>
       </div>
 
-      <div className="quota-config-form">
-        <section className="quota-section">
-          <div className="quota-items">
-            <div className="quota-item">
-              <div className="quota-label"><span>数字人角色数量</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.figureCount} onChange={(e) => handleInputChange('figureCount', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">个</div>
-            </div>
-
-            <div className="quota-item">
-              <div className="quota-label"><span>角色编辑次数限制</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.figureEditLimit} onChange={(e) => handleInputChange('figureEditLimit', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">次/角色</div>
-            </div>
-
-            <div className="quota-item">
-              <div className="quota-label"><span>视频生成次数</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.videoGenerationCount} onChange={(e) => handleInputChange('videoGenerationCount', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">次</div>
-            </div>
-
-            <div className="quota-item">
-              <div className="quota-label"><span>每次视频动作数量限制</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.videoActionLimit} onChange={(e) => handleInputChange('videoActionLimit', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">个/次</div>
-            </div>
-
-            <div className="quota-item">
-              <div className="quota-label"><span>声音克隆次数</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.voiceCloneCount} onChange={(e) => handleInputChange('voiceCloneCount', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">次</div>
-            </div>
-
-            <div className="quota-item">
-              <div className="quota-label"><span>存储空间</span></div>
-              <div className="quota-control">
-                <input type="number" className="quota-input" min="0" value={quotaConfig.storageSpace} onChange={(e) => handleInputChange('storageSpace', parseInt(e.target.value, 10) || 0)} />
-              </div>
-              <div className="quota-unit">MB</div>
-            </div>
+      <div className="quota-overview">
+        <div className="overview-card">
+          <div className="overview-icon purple">
+            <i className="fas fa-user-check"></i>
           </div>
-        </section>
-
-        <section className="quota-preview">
-          <div className="preview-content">
-            <p>新用户默认额度预览：</p>
-            <ul>
-              <li>{quotaConfig.figureCount} 个角色（每个可编辑 {quotaConfig.figureEditLimit} 次）</li>
-              <li>{quotaConfig.videoGenerationCount} 次视频生成（每次最多 {quotaConfig.videoActionLimit} 个动作）</li>
-              <li>{quotaConfig.voiceCloneCount} 次声音克隆</li>
-              <li>{(quotaConfig.storageSpace / 1024).toFixed(2)} GB 存储空间</li>
-            </ul>
+          <div className="overview-copy">
+            <span className="overview-label">数字人角色</span>
+            <strong className="overview-value">{quotaConfig.figureCount}</strong>
           </div>
-        </section>
-
-        <div className="form-actions">
-          <button onClick={handleSave} className="btn-submit" disabled={saving}>
-            {saving ? '保存中...' : '保存配置'}
-          </button>
-          <Link to="/content" className="btn-cancel">取消</Link>
         </div>
+        <div className="overview-card">
+          <div className="overview-icon pink">
+            <i className="fas fa-video"></i>
+          </div>
+          <div className="overview-copy">
+            <span className="overview-label">视频生成</span>
+            <strong className="overview-value">{quotaConfig.videoGenerationCount}</strong>
+          </div>
+        </div>
+        <div className="overview-card">
+          <div className="overview-icon green">
+            <i className="fas fa-microphone"></i>
+          </div>
+          <div className="overview-copy">
+            <span className="overview-label">声音克隆</span>
+            <strong className="overview-value">{quotaConfig.voiceCloneCount}</strong>
+          </div>
+        </div>
+        <div className="overview-card">
+          <div className="overview-icon cyan">
+            <i className="fas fa-database"></i>
+          </div>
+          <div className="overview-copy">
+            <span className="overview-label">存储空间</span>
+            <strong className="overview-value">{(quotaConfig.storageSpace / 1024).toFixed(1)} GB</strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="quota-layout">
+        <section className="quota-panel quota-config-panel">
+          <div className="panel-header">
+            <div className="panel-icon">
+              <i className="fas fa-sliders-h"></i>
+            </div>
+            <div>
+              <h2 className="panel-title">额度配置</h2>
+              <p className="panel-desc">所有配置即时影响新注册用户的默认额度，不影响存量用户已生成的数据。</p>
+            </div>
+          </div>
+
+          <div className="quota-grid">
+            {quotaItems.map((item) => (
+              <div className={`quota-card accent-${item.accent}`} key={item.key}>
+                <div className="quota-card-head">
+                  <div className={`quota-card-icon accent-${item.accent}`}>
+                    <i className={item.icon}></i>
+                  </div>
+                  <div className="quota-card-copy">
+                    <h3>{item.title}</h3>
+                    <p>{item.desc}</p>
+                  </div>
+                </div>
+
+                <div className="quota-card-control">
+                  <input
+                    type="number"
+                    className="quota-input"
+                    min="0"
+                    value={quotaConfig[item.key]}
+                    onChange={(e) => handleInputChange(item.key, parseInt(e.target.value, 10) || 0)}
+                  />
+                  <span className="quota-unit">{item.unit}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <aside className="quota-panel quota-preview-panel">
+          <div className="panel-header compact">
+            <div className="panel-icon preview">
+              <i className="fas fa-eye"></i>
+            </div>
+            <div>
+              <h2 className="panel-title">额度预览</h2>
+              <p className="panel-desc">这是新用户注册后立即可见的初始权益。</p>
+            </div>
+          </div>
+
+          <div className="preview-list">
+            <div className="preview-row">
+              <span className="preview-label">数字人角色</span>
+              <span className="preview-value">{quotaConfig.figureCount} 个</span>
+            </div>
+            <div className="preview-row detail">
+              <span className="preview-label">角色编辑限制</span>
+              <span className="preview-value muted">每角色 {quotaConfig.figureEditLimit} 次</span>
+            </div>
+            <div className="preview-row">
+              <span className="preview-label">视频生成次数</span>
+              <span className="preview-value">{quotaConfig.videoGenerationCount} 次</span>
+            </div>
+            <div className="preview-row detail">
+              <span className="preview-label">单次动作上限</span>
+              <span className="preview-value muted">每次最多 {quotaConfig.videoActionLimit} 个</span>
+            </div>
+            <div className="preview-row">
+              <span className="preview-label">声音克隆次数</span>
+              <span className="preview-value">{quotaConfig.voiceCloneCount} 次</span>
+            </div>
+            <div className="preview-row">
+              <span className="preview-label">存储空间</span>
+              <span className="preview-value">{quotaConfig.storageSpace} MB</span>
+            </div>
+          </div>
+
+          <div className="preview-highlight">
+            <div className="highlight-title">默认体验摘要</div>
+            <p>
+              新用户默认拥有 <strong>{quotaConfig.figureCount}</strong> 个角色创建名额、
+              <strong>{quotaConfig.videoGenerationCount}</strong> 次视频生成机会、
+              <strong>{quotaConfig.voiceCloneCount}</strong> 次声音克隆机会，以及
+              <strong>{(quotaConfig.storageSpace / 1024).toFixed(1)}GB</strong> 存储空间。
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <div className="form-actions">
+        <button onClick={handleSave} className="btn-submit" disabled={saving}>
+          {saving ? '保存中...' : '保存配置'}
+        </button>
       </div>
     </div>
   );

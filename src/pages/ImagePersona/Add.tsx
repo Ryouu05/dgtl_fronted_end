@@ -271,6 +271,7 @@ export default function FigureAdd() {
                 videoFormData.append('actionType', String(actionTypeCodeMap[actionType]));
                 videoFormData.append('sort', String(i + 1));
                 videoFormData.append('file', videoFile);
+                videoFormData.append('processVideo', 'true');
 
                 const uploadVideoRes = await UploadFigureVideo(videoFormData) as any;
                 if (!uploadVideoRes || uploadVideoRes.code !== 200) {
