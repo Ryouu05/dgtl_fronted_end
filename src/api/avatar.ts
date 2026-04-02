@@ -25,7 +25,7 @@ export function GetAvatar(id: string) {
  * 获取形象视频列表
  */
 export function GetAvatarVideoList(id: string) {
-  return get('/Avatar/videoList', { id });
+  return get('/Avatar/videoList', { avatarId: id });
 }
 
 /**
@@ -47,10 +47,10 @@ export function UploadAvatarImage(file: File) {
 /**
  * 上传动作视频
  */
-export function UploadAvatarVideo(avatarId: string, fileType: string, file: File) {
+export function UploadAvatarVideo(avatarId: string, actionType: string | number, file: File) {
   const formData = new FormData();
   formData.append('avatarId', avatarId);
-  formData.append('fileType', fileType);
+  formData.append('actionType', String(actionType));
   formData.append('file', file);
   return post('/Avatar/uploadVideo', formData);
 }

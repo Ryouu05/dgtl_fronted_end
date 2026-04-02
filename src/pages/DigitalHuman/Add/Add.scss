@@ -309,6 +309,110 @@
   }
 
   // 确认信息
+  .link-table-wrap {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+
+    [data-theme="light"] & {
+      border-color: rgba(0, 0, 0, 0.08);
+      background: rgba(0, 0, 0, 0.015);
+    }
+  }
+
+  .link-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+      [data-theme="light"] & {
+        border-bottom-color: rgba(0, 0, 0, 0.06);
+      }
+    }
+
+    th {
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.04);
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.65);
+        background: rgba(0, 0, 0, 0.04);
+      }
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(96, 93, 255, 0.12);
+    }
+
+    tbody tr.selected {
+      background: rgba(96, 93, 255, 0.2);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  .type-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .type-tag.doc {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.16);
+  }
+
+  .type-tag.qa {
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.16);
+  }
+
+  .type-tag.video {
+    color: #6366f1;
+    background: rgba(99, 102, 241, 0.16);
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .status-tag.enabled {
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.16);
+  }
+
+  .status-tag.disabled {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
+  }
+
   .confirm-section {
     background: rgba(255, 255, 255, 0.03);
     // 亮色模式

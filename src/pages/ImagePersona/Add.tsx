@@ -6,7 +6,7 @@ import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type Act
 import type { FileInfo } from '@/components/FileUpload';
 import { isAdmin } from '@/utils/auth';
 import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVideosMap } from './helpers';
-import { SaveFigure, UploadFigureImage } from '@/api/figure';
+import { SaveFigure, UploadFigureImage, UploadFigureVideo } from '@/api/figure';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
@@ -66,6 +66,13 @@ export default function FigureAdd() {
     selectedUserId: '',
     enabled: true
   });
+
+  const actionTypeCodeMap: Record<ActionType, number> = {
+    [ACTION_TYPE.IDLE]: 1,
+    [ACTION_TYPE.GREETING]: 2,
+    [ACTION_TYPE.EXPLAINING]: 3,
+    [ACTION_TYPE.CUSTOM]: 4
+  };
 
   // 额度检查 hook
   const { canCreateFigure, hasStorageSpace } = useQuotaCheck();
@@ -248,6 +255,33 @@ export default function FigureAdd() {
       const response = await SaveFigure(payload) as any;
 
       if (response && response.code === 200) {
+        const avatarId = response?.result?.id || response?.result?.Id || response?.result;
+
+        if (formData.createType === CREATE_TYPE.UPLOAD && avatarId) {
+          let uploadedCount = 0;
+          for (const actionType of Object.keys(formData.uploadVideos) as ActionType[]) {
+            const groups = formData.uploadVideos[actionType] || [];
+            for (const group of groups) {
+              for (let i = 0; i < group.files.length; i++) {
+                const videoFile = group.files[i]?.file;
+                if (!videoFile) continue;
+
+                const videoFormData = new FormData();
+                videoFormData.append('avatarId', String(avatarId));
+                videoFormData.append('actionType', String(actionTypeCodeMap[actionType]));
+                videoFormData.append('sort', String(i + 1));
+                videoFormData.append('file', videoFile);
+
+                const uploadVideoRes = await UploadFigureVideo(videoFormData) as any;
+                if (!uploadVideoRes || uploadVideoRes.code !== 200) {
+                  throw new Error(uploadVideoRes?.message || `视频上传失败: ${videoFile.name}`);
+                }
+                uploadedCount += 1;
+              }
+            }
+          }
+          console.log('动作视频上传完成，数量:', uploadedCount);
+        }
         // 5. 根据创建方式显示不同的成功提示
         if (formData.createType === CREATE_TYPE.AI) {
           toast.show('创建成功！视频正在后台生成中，请稍后查看消息中心...', 'success');

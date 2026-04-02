@@ -1,22 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
-import { GetDigitalHumanList, RemoveDigitalHuman } from '@/api/digitalHuman';
+import { GetDigitalHumanList, RemoveDigitalHuman, ToggleDigitalHumanStatus } from '@/api/digitalHuman';
+import { GetFigureList } from '@/api/figure';
+import { GetBackgroundList } from '@/api/background';
+import { getFullImageUrl } from '@/utils/image';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import './Avatar.scss';
 
-interface Avatar {
+interface AvatarCardItem {
   id: string;
   name: string;
   description: string;
-  figure: string;
-  voice: string;
+  avatarId: string;
+  backgroundId: string;
+  voiceId: string;
+  previewUrl: string;
   status: 'enabled' | 'disabled';
   interactions: number;
   isSystem: boolean;
+}
+
+interface FigureLite {
+  id: string;
+  name: string;
+  previewUrl?: string;
+}
+
+interface BackgroundLite {
+  id: string;
+  name: string;
+  previewUrl?: string;
 }
 
 export default function AvatarList() {
@@ -26,55 +43,84 @@ export default function AvatarList() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [avatars, setAvatars] = useState<Avatar[]>([]);
+  const [avatars, setAvatars] = useState<AvatarCardItem[]>([]);
+  const [figures, setFigures] = useState<FigureLite[]>([]);
+  const [backgrounds, setBackgrounds] = useState<BackgroundLite[]>([]);
 
-  // 根据角色确定页面标题和副标题
   const pageTitle = isAdmin() ? '数字人管理' : '我的数字人';
-  const pageSubtitle = isAdmin()
-    ? '管理系统和用户创建的数字人角色'
-    : '管理我的数字人角色';
+  const pageSubtitle = isAdmin() ? '管理系统和用户创建的数字人角色' : '管理我的数字人角色';
 
-  // 获取数字人列表
   const fetchAvatars = async () => {
     try {
-      const params: any = {};
-      if (currentTab === 'system') {
-        params.tab = 'system';
-      } else {
-        params.tab = 'user';
-      }
-      
-      const response = await GetDigitalHumanList(params) as any;
-      console.log('===== 调试：显示所有记录 ======');
-      console.log('原始记录数量:', response?.result?.records?.length || 0);
-      
-      if (response?.result?.records) {
-        const records = response.result.records.map((record: any) => ({
-          id: record.id,
-          name: record.name || '',
-          description: record.description || '',
-          figure: record.avatarId || '',
-          voice: record.voiceId || '',
-          status: record.status === 1 ? 'enabled' : 'disabled',
-          interactions: record.interactCount || 0,
-          isSystem: record.isSystem === true
-        }));
-        
-        console.log('转换后的记录:', records);
-        setAvatars(records);
-      }
+      const response = await GetDigitalHumanList({ tab: currentTab === 'system' ? 'system' : 'user' }) as any;
+      const records = (response?.result?.records || []).map((record: any) => ({
+        id: String(record.id || ''),
+        name: record.name || '',
+        description: record.description || '',
+        avatarId: String(record.avatarId || ''),
+        backgroundId: String(record.backgroundId || ''),
+        voiceId: String(record.voiceId || ''),
+        previewUrl: record.previewUrl || '',
+        status: record.status === 1 ? 'enabled' : 'disabled',
+        interactions: Number(record.interactCount || 0),
+        isSystem: !record.userId
+      })) as AvatarCardItem[];
+      setAvatars(records);
     } catch (error) {
-      console.error('获取数字人列表失败:', error);
+      console.error('get digital human list failed', error);
       setAvatars([]);
+    }
+  };
+
+  const fetchResources = async () => {
+    const tab = currentTab === 'system' ? 'system' : 'user';
+    try {
+      const [figureRes, backgroundRes] = await Promise.all([
+        GetFigureList({ tab }) as any,
+        GetBackgroundList({ tab }) as any
+      ]);
+      const figureRecords = figureRes?.result?.records || figureRes?.result?.list || [];
+      const backgroundRecords = backgroundRes?.result?.records || backgroundRes?.result?.list || [];
+      setFigures(
+        (Array.isArray(figureRecords) ? figureRecords : []).map((item: any) => ({
+          id: String(item.id || ''),
+          name: item.name || '',
+          previewUrl: item.previewUrl || item.sourceImageUrl || ''
+        }))
+      );
+      setBackgrounds(
+        (Array.isArray(backgroundRecords) ? backgroundRecords : []).map((item: any) => ({
+          id: String(item.id || ''),
+          name: item.name || '',
+          previewUrl: item.previewUrl || ''
+        }))
+      );
+    } catch (error) {
+      console.error('get figure/background list failed', error);
+      setFigures([]);
+      setBackgrounds([]);
     }
   };
 
   useEffect(() => {
     fetchAvatars();
+    fetchResources();
   }, [currentTab]);
 
-  const getFilteredAvatars = (): Avatar[] => {
-    return avatars.filter(avatar => {
+  const figureMap = useMemo(() => {
+    const map = new Map<string, FigureLite>();
+    figures.forEach((item) => map.set(item.id, item));
+    return map;
+  }, [figures]);
+
+  const backgroundMap = useMemo(() => {
+    const map = new Map<string, BackgroundLite>();
+    backgrounds.forEach((item) => map.set(item.id, item));
+    return map;
+  }, [backgrounds]);
+
+  const getFilteredAvatars = () => {
+    return avatars.filter((avatar) => {
       const matchKeyword = !searchKeyword ||
         avatar.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
         avatar.description.toLowerCase().includes(searchKeyword.toLowerCase());
@@ -91,7 +137,7 @@ export default function AvatarList() {
   const confirmDelete = async () => {
     if (!deleteAvatarId) return;
     try {
-      const res = await RemoveDigitalHuman({ id: deleteAvatarId }) as { code: number; message: string };
+      const res = await RemoveDigitalHuman({ id: deleteAvatarId }) as any;
       if (res?.code === 200) {
         show('删除成功', { type: 'success' });
         fetchAvatars();
@@ -99,88 +145,97 @@ export default function AvatarList() {
         show(res?.message || '删除失败', { type: 'error' });
       }
     } catch (error) {
-      console.error('删除数字人失败:', error);
+      console.error('remove digital human failed', error);
       show('删除失败，请重试', { type: 'error' });
+    } finally {
+      setShowDeleteModal(false);
+      setDeleteAvatarId(null);
     }
-    setShowDeleteModal(false);
-    setDeleteAvatarId(null);
   };
 
-  const handleToggleStatus = (id: number) => {
-    // 切换启用/禁用状态（仅管理员可操作）
-    const targetArray = currentTab === 'system' ? systemAvatars : myAvatars;
-    const item = targetArray.find(a => a.id === id);
-    if (item) {
-      item.status = item.status === 'enabled' ? 'disabled' : 'enabled';
-      // 这里可以添加实际的API调用和toast提示
-      console.log(`数字人 ${id} 状态已更新为: ${item.status}`);
+  const handleToggleStatus = async (avatar: AvatarCardItem) => {
+    try {
+      const nextStatus = avatar.status === 'enabled' ? 2 : 1;
+      const res = await ToggleDigitalHumanStatus({ id: avatar.id, status: nextStatus }) as any;
+      if (res?.code === 200) {
+        show('状态更新成功', { type: 'success' });
+        fetchAvatars();
+      } else {
+        show(res?.message || '状态更新失败', { type: 'error' });
+      }
+    } catch (error) {
+      console.error('toggle digital human status failed', error);
+      show('状态更新失败', { type: 'error' });
     }
   };
 
   const formatNumber = (num: number): string => {
-    if (num >= 10000) {
-      return (num / 10000).toFixed(1) + 'w';
-    } else if (num >= 1000) {
-      return (num / 1000).toFixed(1) + 'k';
-    }
-    return num.toString();
+    if (num >= 10000) return (num / 10000).toFixed(1) + 'w';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+    return String(num);
   };
 
-  const renderAvatarCard = (avatar: Avatar) => (
-    <div key={avatar.id} className="avatar-card">
-      <div className="avatar-preview">
-        <i className="fas fa-robot avatar-icon"></i>
+  const renderPreview = (avatar: AvatarCardItem) => {
+    const figure = figureMap.get(avatar.avatarId);
+    const background = backgroundMap.get(avatar.backgroundId);
+    const preview = getFullImageUrl(avatar.previewUrl || figure?.previewUrl || background?.previewUrl || '');
+
+    if (preview) {
+      return <img src={preview} alt={avatar.name} className="avatar-preview-image" />;
+    }
+    return <i className="fas fa-robot avatar-icon"></i>;
+  };
+
+  const renderAvatarCard = (avatar: AvatarCardItem) => {
+    const figureName = figureMap.get(avatar.avatarId)?.name || '-';
+    const voiceText = avatar.voiceId || '-';
+
+    return (
+      <div key={avatar.id} className="avatar-card">
+        <div className="avatar-preview">
+          {renderPreview(avatar)}
+        </div>
+        <div className="avatar-details">
+          <div className="avatar-title-row">
+            <h3 className="avatar-name">{avatar.name}</h3>
+            <span className={`avatar-status-badge ${avatar.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
+              {avatar.status === 'enabled' ? '已启用' : '已禁用'}
+            </span>
+          </div>
+          <p className="avatar-desc">{avatar.description}</p>
+          <div className="avatar-meta">
+            <span className="meta-item"><i className="fas fa-image"></i> {figureName}</span>
+            <span className="meta-item"><i className="fas fa-microphone"></i> {voiceText}</span>
+          </div>
+          <div className="avatar-stats">
+            <i className="fas fa-comments"></i> {formatNumber(avatar.interactions)} 次交互
+          </div>
+          <div className="avatar-card-actions">
+            {isAdmin() && (
+              <button
+                onClick={() => handleToggleStatus(avatar)}
+                className={`action-btn toggle-btn ${avatar.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                title={avatar.status === 'enabled' ? '点击禁用' : '点击启用'}
+              >
+                <i className={`fas fa-${avatar.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+              </button>
+            )}
+            <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
+              <i className="fas fa-edit"></i>
+            </Link>
+            {(isAdmin() || !avatar.isSystem) && (
+              <button onClick={() => handleDelete(avatar.id)} className="action-btn delete-btn" title="删除">
+                <i className="fas fa-trash"></i>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
-      <div className="avatar-details">
-        <div className="avatar-title-row">
-          <h3 className="avatar-name">{avatar.name}</h3>
-          <span className={`avatar-status-badge ${avatar.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>
-            {avatar.status === 'enabled' ? '已启用' : '已禁用'}
-          </span>
-        </div>
-        <p className="avatar-desc">{avatar.description}</p>
-        <div className="avatar-meta">
-          <span className="meta-item">
-            <i className="fas fa-image"></i> {avatar.figure}
-          </span>
-          <span className="meta-item">
-            <i className="fas fa-microphone"></i> {avatar.voice}
-          </span>
-        </div>
-        <div className="avatar-stats">
-          <i className="fas fa-comments"></i> {formatNumber(avatar.interactions)} 次交互
-        </div>
-        <div className="avatar-card-actions">
-          {/* 管理员专属：启用/禁用切换按钮 */}
-          {isAdmin() && (
-            <button
-              onClick={() => handleToggleStatus(avatar.id)}
-              className={`action-btn toggle-btn ${avatar.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
-              title={avatar.status === 'enabled' ? '点击禁用' : '点击启用'}
-            >
-              <i className={`fas fa-${avatar.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
-            </button>
-          )}
-          <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
-            <i className="fas fa-edit"></i>
-          </Link>
-          {(isAdmin() || !avatar.isSystem) && (
-            <button
-              onClick={() => handleDelete(avatar.id)}
-              className="action-btn delete-btn"
-              title="删除"
-            >
-              <i className="fas fa-trash"></i>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="avatar-page">
-      {/* 页面标题 */}
       <div className="page-header">
         <div className="header-title-group">
           <h1 className="page-title">{pageTitle}</h1>
@@ -191,23 +246,15 @@ export default function AvatarList() {
         </Link>
       </div>
 
-      {/* 标签页切换 */}
       <div className="tab-container">
-        <button
-          className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('system')}
-        >
+        <button className={`tab-button ${currentTab === 'system' ? 'active' : ''}`} onClick={() => setCurrentTab('system')}>
           {isAdmin() ? '系统数字人' : '公共数字人'}
         </button>
-        <button
-          className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('mine')}
-        >
+        <button className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`} onClick={() => setCurrentTab('mine')}>
           {isAdmin() ? '用户数字人' : '我的数字人'}
         </button>
       </div>
 
-      {/* 操作栏 */}
       <div className="toolbar">
         <div className="search-wrapper">
           <input
@@ -232,18 +279,13 @@ export default function AvatarList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <FormSelect
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="toolbar-filter-select"
-        >
+        <FormSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="toolbar-filter-select">
           <option value="">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已禁用</option>
         </FormSelect>
       </div>
 
-      {/* 数字人卡片网格 */}
       <div className={`avatar-container ${getFilteredAvatars().length === 0 ? 'empty-container' : ''}`}>
         {getFilteredAvatars().length > 0 ? (
           <div className="card-grid">
@@ -253,11 +295,11 @@ export default function AvatarList() {
           <EmptyState
             icon="robot"
             text="暂无数字人数据"
-            hint='点击右上角"新增数字人"按钮创建第一个数字人'
+            hint="点击右上角“新增数字人”按钮创建第一个数字人"
           />
         )}
       </div>
-      {/* 删除确认弹窗 */}
+
       <Confirm
         open={showDeleteModal}
         title="确认删除"

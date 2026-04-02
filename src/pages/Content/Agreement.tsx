@@ -54,17 +54,27 @@ export default function AgreementManagement() {
   const loadAgreements = async () => {
     try {
       // 加载用户协议
-      const userRes = await GetCurrentAgreement({ type: 'user_privacy' }) as any;
-      if (userRes?.code === 200 && userRes?.result) {
-        setAgreements(prev => ({ ...prev, userAgreement: userRes.result.content || prev.userAgreement }));
-        setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id || '' }));
+      try {
+        const userRes = await GetCurrentAgreement({ type: 'user_privacy' }) as any;
+        if (userRes?.code === 200 && userRes?.result) {
+          setAgreements(prev => ({ ...prev, userAgreement: userRes.result.content || prev.userAgreement }));
+          setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id || '' }));
+        }
+      } catch (userError) {
+        // 用户协议不存在时使用默认内容，不显示错误
+        console.log('用户协议未配置，使用默认内容');
       }
 
       // 加载隐私政策
-      const privacyRes = await GetCurrentAgreement({ type: 'privacy_policy' }) as any;
-      if (privacyRes?.code === 200 && privacyRes?.result) {
-        setAgreements(prev => ({ ...prev, privacyPolicy: privacyRes.result.content || prev.privacyPolicy }));
-        setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id || '' }));
+      try {
+        const privacyRes = await GetCurrentAgreement({ type: 'privacy_policy' }) as any;
+        if (privacyRes?.code === 200 && privacyRes?.result) {
+          setAgreements(prev => ({ ...prev, privacyPolicy: privacyRes.result.content || prev.privacyPolicy }));
+          setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id || '' }));
+        }
+      } catch (privacyError) {
+        // 隐私政策不存在时使用默认内容，不显示错误
+        console.log('隐私政策未配置，使用默认内容');
       }
     } catch (error) {
       console.error('加载协议失败:', error);

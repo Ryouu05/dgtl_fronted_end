@@ -26,6 +26,7 @@ import {
 } from '@/api/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
 import { getFullImageUrl } from '@/utils/image';
+import { getDocFileIconPath } from '@/utils/fileIcon';
 import './LibraryList.scss';
 
 interface LibraryListProps {
@@ -230,22 +231,43 @@ export default function LibraryList({
                 <tr key={library.id}>
                   <td>
                     <div className="preview-cell">
-                      {libraryType === LibraryType.VIDEO && library.previewUrl ? (
-                        <video
-                          src={getFullImageUrl(library.previewUrl)}
-                          className="preview-video"
-                          muted
-                          playsInline
-                          preload="metadata"
-                        />
-                      ) : (
-                        <BaseImage
-                          src={library.previewUrl}
-                          alt={library.name}
-                          placeholderIcon={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}
-                          containerClassName="preview-image"
-                        />
-                      )}
+                      {/*
+                        文档资源库优先使用前端内联图标，避免依赖后端 /static/file-icons 路径导致 404。
+                      */}
+                      {(() => {
+                        const docPreview =
+                          libraryType === LibraryType.DOC
+                            ? (() => {
+                                const preview = library.previewUrl || '';
+                                if (!preview) {
+                                  return getDocFileIconPath('doc', '');
+                                }
+                                if (!preview.startsWith('/static/file-icons/')) {
+                                  return preview;
+                                }
+                                const fileName = preview.split('/').pop() || '';
+                                const ext = fileName.replace('.svg', '').toLowerCase() || 'doc';
+                                return getDocFileIconPath(ext, '');
+                              })()
+                            : library.previewUrl;
+                        return libraryType === LibraryType.VIDEO && library.previewUrl ? (
+                          <video
+                            src={getFullImageUrl(library.previewUrl)}
+                            className="preview-video"
+                            muted
+                            playsInline
+                            preload="metadata"
+                          />
+                        ) : (
+                          <BaseImage
+                            src={docPreview}
+                            alt={library.name}
+                            className={libraryType === LibraryType.DOC ? 'doc-library-icon' : ''}
+                            placeholderIcon={`fas fa-${libraryType === LibraryType.VIDEO ? 'video' : 'file-pdf'}`}
+                            containerClassName="preview-image"
+                          />
+                        );
+                      })()}
                     </div>
                   </td>
                   <td>

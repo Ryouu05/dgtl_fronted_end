@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import BaseImage from '@/components/BaseImage';
 import { getFullImageUrl } from '@/utils/image';
+import { getDocFileIconUrl } from '@/utils/fileIcon';
 import type {
   VideoFile,
   DocFile,
@@ -64,6 +65,7 @@ export default function FileCard({
   const isVideo = libraryType === LibraryType.VIDEO;
   const videoFile = isVideo ? (file as VideoFile) : null;
   const docFile = !isVideo ? (file as DocFile) : null;
+  const docIconUrl = !isVideo ? getDocFileIconUrl(docFile?.originalName, docFile?.fileUrl) : '';
 
   return (
     <div
@@ -84,9 +86,9 @@ export default function FileCard({
           />
         ) : (
           <BaseImage
-            src={(file as any).thumbnailUrl || videoFile?.thumbnailUrl}
+            src={(file as any).thumbnailUrl || videoFile?.thumbnailUrl || docIconUrl}
             alt={file.name}
-            className="preview-image"
+            className={`preview-image ${!isVideo ? 'doc-icon-image' : ''}`}
             containerClassName="preview-image-container"
             placeholderIcon={`fas fa-${isVideo ? 'video' : 'file-pdf'}`}
             showLoading={false}
