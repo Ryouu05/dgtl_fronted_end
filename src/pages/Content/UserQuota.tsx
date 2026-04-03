@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/useToast';
-import { GetQuotaConfig, SaveQuotaConfig } from '@/api/quota';
+import { GetQuotaConfig, SaveQuotaConfig, UpdateQuotaConfig } from '@/api/quota';
 import { isAdmin } from '@/utils/auth';
 import './UserQuota.scss';
 
@@ -31,61 +31,64 @@ export default function UserQuota() {
   const [quotaConfig, setQuotaConfig] = useState<QuotaConfig>(defaultConfig);
   const admin = isAdmin();
 
-  const quotaItems = useMemo(() => ([
-    {
-      key: 'figureCount' as const,
-      title: '数字人角色数量',
-      desc: '新用户可创建的数字人角色总数',
-      icon: 'fas fa-user',
-      unit: '个',
-      accent: 'purple',
-    },
-    {
-      key: 'figureEditLimit' as const,
-      title: '角色编辑次数限制',
-      desc: '单个角色可编辑的最大次数',
-      icon: 'fas fa-pen-ruler',
-      unit: '次/角色',
-      accent: 'blue',
-    },
-    {
-      key: 'videoGenerationCount' as const,
-      title: '视频生成次数',
-      desc: '新用户可用的视频生成总次数',
-      icon: 'fas fa-video',
-      unit: '次',
-      accent: 'pink',
-    },
-    {
-      key: 'videoActionLimit' as const,
-      title: '每次视频动作数量限制',
-      desc: '每次视频生成可配置的动作上限',
-      icon: 'fas fa-film',
-      unit: '个/次',
-      accent: 'orange',
-    },
-    {
-      key: 'voiceCloneCount' as const,
-      title: '声音克隆次数',
-      desc: '新用户可用的声音克隆总次数',
-      icon: 'fas fa-microphone',
-      unit: '次',
-      accent: 'green',
-    },
-    {
-      key: 'storageSpace' as const,
-      title: '存储空间',
-      desc: '新用户默认可用的资源存储空间',
-      icon: 'fas fa-database',
-      unit: 'MB',
-      accent: 'cyan',
-    },
-  ]), []);
+  const quotaItems = useMemo(
+    () => [
+      {
+        key: 'figureCount' as const,
+        title: '数字人角色数量',
+        desc: '新用户可创建的数字人角色总数',
+        icon: 'fas fa-user',
+        unit: '个',
+        accent: 'purple',
+      },
+      {
+        key: 'figureEditLimit' as const,
+        title: '角色编辑次数限制',
+        desc: '单个角色可编辑的最大次数',
+        icon: 'fas fa-pen-ruler',
+        unit: '次/角色',
+        accent: 'blue',
+      },
+      {
+        key: 'videoGenerationCount' as const,
+        title: '视频生成次数',
+        desc: '新用户可用的视频生成总次数',
+        icon: 'fas fa-video',
+        unit: '次',
+        accent: 'pink',
+      },
+      {
+        key: 'videoActionLimit' as const,
+        title: '????????',
+        desc: '??????????????',
+        icon: 'fas fa-film',
+        unit: '?',
+        accent: 'orange',
+      },
+      {
+        key: 'voiceCloneCount' as const,
+        title: '声音克隆次数',
+        desc: '新用户可用的声音克隆总次数',
+        icon: 'fas fa-microphone',
+        unit: '次',
+        accent: 'green',
+      },
+      {
+        key: 'storageSpace' as const,
+        title: '存储空间',
+        desc: '新用户默认可用的资源存储空间',
+        icon: 'fas fa-database',
+        unit: 'MB',
+        accent: 'cyan',
+      },
+    ],
+    []
+  );
 
   const loadQuotaConfig = async () => {
     setLoading(true);
     try {
-      const res = await GetQuotaConfig() as any;
+      const res = (await GetQuotaConfig()) as any;
       if (res?.code === 200 && res?.result) {
         setQuotaConfig({
           id: res.result.id,
@@ -113,7 +116,8 @@ export default function UserQuota() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const res = await SaveQuotaConfig(quotaConfig as any) as any;
+      const submit = quotaConfig.id ? UpdateQuotaConfig : SaveQuotaConfig;
+      const res = (await submit(quotaConfig as any)) as any;
       if (res?.code === 200 && res?.result) {
         show('额度配置保存成功', { type: 'success' });
         setQuotaConfig({
@@ -286,10 +290,6 @@ export default function UserQuota() {
             <div className="preview-row">
               <span className="preview-label">视频生成次数</span>
               <span className="preview-value">{quotaConfig.videoGenerationCount} 次</span>
-            </div>
-            <div className="preview-row detail">
-              <span className="preview-label">单次动作上限</span>
-              <span className="preview-value muted">每次最多 {quotaConfig.videoActionLimit} 个</span>
             </div>
             <div className="preview-row">
               <span className="preview-label">声音克隆次数</span>

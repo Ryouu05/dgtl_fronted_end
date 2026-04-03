@@ -137,7 +137,7 @@ export const useQuotaCheck = () => {
    */
   const hasStorageSpace = useCallback(async (requiredMB: number, options?: QuotaCheckOptions) => {
     return checkQuota(async () => {
-      const res = await CheckStorageSpace(requiredMB);
+      const res = await CheckStorageSpace({ required: requiredMB });
       return res;
     }, {
       ...options,

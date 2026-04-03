@@ -290,6 +290,7 @@ export default function BackgroundAdd() {
             <div className="section-title">背景图片</div>
             <div className="form-group">
               <FileUpload
+                className="background-image-upload"
                 accept="image/*"
                 maxFiles={1}
                 maxImageCount={isEdit ? 1 : undefined}
@@ -297,6 +298,7 @@ export default function BackgroundAdd() {
                 maxSize={5 * 1024 * 1024}
                 files={uploadedFiles}
                 onFilesChange={handleFilesChange}
+                imageOrientation={formData.orientation}
                 uploadText="拖拽背景图片到此处或点击上传"
                 uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
                 icon={<i className="fas fa-image"></i>}
@@ -343,8 +345,8 @@ export default function BackgroundAdd() {
                   value={formData.orientation}
                   onChange={(e) => handleInputChange('orientation', e.target.value)}
                 >
-                  <option value="horizontal">横版</option>
-                  <option value="vertical">竖版</option>
+                  <option value="horizontal">横版（推荐比例16:9，分辨率不低于1K）</option>
+                  <option value="vertical">竖版（推荐比例3:4，分辨率不低于1K）</option>
                 </FormSelect>
               </div>
             )}

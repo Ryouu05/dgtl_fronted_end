@@ -54,6 +54,12 @@
     }
   }
 
+  .bg-card-vertical {
+    .bg-preview {
+      aspect-ratio: 3 / 4;
+    }
+  }
+
   .bg-preview {
     aspect-ratio: 16/9;
     position: relative;
@@ -64,10 +70,20 @@
     background: linear-gradient(135deg, rgba(96, 93, 255, 0.15), rgba(96, 93, 255, 0.05));
   }
 
+  .bg-preview-horizontal {
+    aspect-ratio: 16 / 9;
+  }
+
+  .bg-preview-vertical {
+    aspect-ratio: 3 / 4;
+  }
+
   .bg-image {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center center;
+    display: block;
   }
 
   .bg-placeholder {

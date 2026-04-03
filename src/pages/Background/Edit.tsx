@@ -199,8 +199,8 @@ export default function BackgroundEdit() {
                 value={formData.orientation?.toString() || 'horizontal'}
                 onChange={(e) => handleInputChange('orientation', e.target.value)}
               >
-                <option value="horizontal">横版</option>
-                <option value="vertical">竖版</option>
+                <option value="horizontal">横版（推荐比例16:9，分辨率不低于1K）</option>
+                <option value="vertical">竖版（推荐比例3:4，分辨率不低于1K）</option>
               </FormSelect>
             </div>
             <div className="form-group">
@@ -230,10 +230,12 @@ export default function BackgroundEdit() {
             <div className="section-title">背景图片</div>
             <div className="form-group">
               <FileUpload
+                className="background-image-upload"
                 accept="image/*"
                 maxFiles={1}
                 maxImageCount={1}
                 showImagePreview
+                imageOrientation={formData.orientation === 'vertical' ? 'vertical' : 'horizontal'}
                 maxSize={5 * 1024 * 1024}
                 files={uploadedFiles}
                 onFilesChange={handleFilesChange}

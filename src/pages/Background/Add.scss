@@ -110,6 +110,20 @@
           }
         }
       }
+
+      .background-image-upload {
+        display: flex;
+        justify-content: center;
+
+        .upload-area {
+          width: 100%;
+          max-width: 560px;
+        }
+
+        .upload-area.has-preview {
+          margin: 0 auto;
+        }
+      }
     }
   }
 

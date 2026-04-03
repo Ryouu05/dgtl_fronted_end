@@ -4,6 +4,7 @@ import FormSelect from '@/components/FormSelect';
 import { GetQAKnowledgeList, RemoveQAKnowledge, ToggleQAKnowledgeStatus } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import './Qa.scss';
 
 interface QaKnowledge {
@@ -277,7 +278,9 @@ export default function QaKnowledge() {
         </div>
       ) : (
         <div className="kb-grid">
-          {getFilteredKnowledge().map(kb => (
+          {getFilteredKnowledge().map(kb => {
+            const canManageKnowledge = canManageResource(kb.userId);
+            return (
           <div key={kb.id} className="kb-card">
             <div className="kb-card-header">
               <div className="kb-icon">
@@ -317,23 +320,28 @@ export default function QaKnowledge() {
                 <i className="fas fa-list-ul"></i> 查看问答
               </Link>
               <div className="action-group">
-                <button
-                  onClick={() => handleToggleStatus(kb.id)}
-                  className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
-                  title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
-                >
-                  <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
-                </button>
-                <button
-                  onClick={() => handleDelete(kb.id)}
-                  className="action-btn icon-btn delete-btn"
-                >
-                  <i className="fas fa-trash"></i>
-                </button>
+                {isAdmin() && (
+                  <button
+                    onClick={() => handleToggleStatus(kb.id)}
+                    className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                    title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
+                  >
+                    <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                  </button>
+                )}
+                {canManageKnowledge && (
+                  <button
+                    onClick={() => handleDelete(kb.id)}
+                    className="action-btn icon-btn delete-btn"
+                  >
+                    <i className="fas fa-trash"></i>
+                  </button>
+                )}
               </div>
             </div>
           </div>
-        ))}
+        );
+          })}
         </div>
       )}
 

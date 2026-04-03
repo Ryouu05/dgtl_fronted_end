@@ -9,6 +9,7 @@ import { GetBackgroundList } from '@/api/background';
 import { getFullImageUrl } from '@/utils/image';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import './Avatar.scss';
 
 interface AvatarCardItem {
@@ -22,6 +23,7 @@ interface AvatarCardItem {
   status: 'enabled' | 'disabled';
   interactions: number;
   isSystem: boolean;
+  userId?: string;
 }
 
 interface FigureLite {
@@ -63,7 +65,8 @@ export default function AvatarList() {
         previewUrl: record.previewUrl || '',
         status: record.status === 1 ? 'enabled' : 'disabled',
         interactions: Number(record.interactCount || 0),
-        isSystem: !record.userId
+        isSystem: !record.userId,
+        userId: record.userId ? String(record.userId) : ''
       })) as AvatarCardItem[];
       setAvatars(records);
     } catch (error) {
@@ -189,6 +192,7 @@ export default function AvatarList() {
   const renderAvatarCard = (avatar: AvatarCardItem) => {
     const figureName = figureMap.get(avatar.avatarId)?.name || '-';
     const voiceText = avatar.voiceId || '-';
+    const canManageAvatar = canManageResource(avatar.userId);
 
     return (
       <div key={avatar.id} className="avatar-card">
@@ -220,10 +224,12 @@ export default function AvatarList() {
                 <i className={`fas fa-${avatar.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
-            <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
-              <i className="fas fa-edit"></i>
-            </Link>
-            {(isAdmin() || !avatar.isSystem) && (
+            {canManageAvatar && (
+              <Link to={`/figure/edit/${avatar.id}`} className="action-btn" title="编辑">
+                <i className="fas fa-edit"></i>
+              </Link>
+            )}
+            {canManageAvatar && (
               <button onClick={() => handleDelete(avatar.id)} className="action-btn delete-btn" title="删除">
                 <i className="fas fa-trash"></i>
               </button>

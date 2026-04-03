@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { GetQAKnowledge, GetQAKnowledgeItemList, SaveQAItem, UpdateQAItem, RemoveQAItem } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
+import { canManageResource } from '@/utils/resourcePermission';
 import './QaDetail.scss';
 
 interface QaPair {
@@ -18,6 +19,7 @@ interface QaKnowledge {
   status: 'enabled' | 'disabled';
   updateTime: string;
   description?: string;
+  userId?: string | null;
 }
 
 export default function QaDetail() {
@@ -53,10 +55,11 @@ export default function QaDetail() {
           const kbDetail: QaKnowledge = {
             id: data.id || data.Id || '',
             name: data.name || data.Name || '',
-            qaCount: data.ItemCount || data.itemCount || 0,
+            qaCount: data.QaCount || data.qaCount || data.ItemCount || data.itemCount || 0,
             status: (data.Status === 1 || data.status === 1) ? 'enabled' : 'disabled',
             updateTime: data.updateTime || data.UpdateTime || data.CreateAt || data.createAt || '-',
-            description: data.description || data.Description || ''
+            description: data.description || data.Description || '',
+            userId: data.userId || data.UserId || null
           };
 
           console.log('知识库详情:', kbDetail);
@@ -286,6 +289,8 @@ export default function QaDetail() {
     );
   }
 
+  const canManageKnowledge = canManageResource(kb.userId);
+
   return (
     <div className="qa-detail-page">
       {/* 页面标题 */}
@@ -300,9 +305,9 @@ export default function QaDetail() {
             <p className="page-subtitle">共 {qaPairs.length} 条问答</p>
           </div>
         </div>
-        <button className="btn-primary" onClick={handleAdd}>
+        {canManageKnowledge && <button className="btn-primary" onClick={handleAdd}>
           <i className="fas fa-plus"></i> 新增问答
-        </button>
+        </button>}
       </div>
 
       {/* 搜索栏 */}
@@ -356,21 +361,21 @@ export default function QaDetail() {
                   <span className="qa-text">{pair.answer}</span>
                 </div>
               </div>
-              <div className="qa-item-actions">
+              {canManageKnowledge && <div className="qa-item-actions">
                 <button className="action-btn edit-btn" onClick={() => handleEdit(pair)} title="编辑">
                   <i className="fas fa-edit"></i>
                 </button>
                 <button className="action-btn delete-btn" onClick={() => handleDelete(pair.id)} title="删除">
                   <i className="fas fa-trash"></i>
                 </button>
-              </div>
+              </div>}
             </div>
           ))
         )}
       </div>
 
       {/* 新增/编辑弹窗 */}
-      {showModal && (
+      {showModal && canManageKnowledge && (
         <div className="modal-backdrop" onClick={() => setShowModal(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">{editingPair ? '编辑问答' : '新增问答'}</h3>
@@ -413,7 +418,7 @@ export default function QaDetail() {
       )}
 
       {/* 删除确认弹窗 */}
-      {showDeleteModal && (
+      {showDeleteModal && canManageKnowledge && (
         <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title-row">

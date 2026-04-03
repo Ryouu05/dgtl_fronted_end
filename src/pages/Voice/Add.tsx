@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview } from '@/api/voice';
+import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview, PreviewVoice, RecloneVoice, GetVoiceTaskStatus } from '@/api/voice';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
@@ -66,13 +66,49 @@ export default function VoiceAdd() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
   const [isRecognizing, setIsRecognizing] = useState(false); // ASR识别状态
-  const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS试听音频URL
-  const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS播放状态
   const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
   const [micBlockedReason, setMicBlockedReason] = useState(''); // 麦克风不可用原因（非权限拒绝）
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
+  const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS合成音频URL
+  const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS音频播放状态
+  const [previewAudioUrl, setPreviewAudioUrl] = useState<string>(''); // 试听音频URL
+  const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
+  const [cloneTaskStatus, setCloneTaskStatus] = useState<number>(0); // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
+
+  // 上次克隆的文案，用于判断是否需要重新克隆
+  const [lastClonedText, setLastClonedText] = useState<string>('');
+
+  // 编辑模式：轮询克隆任务状态
+  useEffect(() => {
+    if (isEdit && id) {
+      // 初始加载时检查一次状态
+      checkCloneTaskStatus(id);
+
+      // 如果任务状态是进行中，启动轮询
+      if (cloneTaskStatus === 1) {
+        const interval = setInterval(() => {
+          checkCloneTaskStatus(id);
+        }, 3000); // 每3秒检查一次
+
+        return () => clearInterval(interval);
+      }
+    }
+  }, [id, cloneTaskStatus]);
+
+  // 检查克隆任务状态
+  const checkCloneTaskStatus = async (voiceId: string) => {
+    try {
+      const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
+      if (res?.code === 200 && res?.result !== undefined) {
+        setCloneTaskStatus(res.result);
+      }
+    } catch (error) {
+      console.error('检查克隆任务状态失败:', error);
+    }
+  };
 
   // 加载用户列表
   useEffect(() => {
@@ -188,7 +224,7 @@ export default function VoiceAdd() {
     await handleSave();
   };
 
-  // 克隆声音（TTS合成）
+  // 克隆声音（手动触发）
   const handleClone = async () => {
     if (!formData.name.trim()) {
       show('请输入声音名称', { type: 'error' });
@@ -200,6 +236,17 @@ export default function VoiceAdd() {
       return;
     }
 
+    // 检查是否有音频文件
+    if (!isEdit && getType === 'upload' && !formData.audio) {
+      show('请先上传音频文件', { type: 'error' });
+      return;
+    }
+
+    if (!isEdit && getType === 'record' && !recordedAudioUrl) {
+      show('请先录制音频', { type: 'error' });
+      return;
+    }
+
     // ===== 额度检查 =====
     const canClone = await canCloneVoice({ showLoading: true, showAlert: true });
     if (!canClone) {
@@ -207,30 +254,133 @@ export default function VoiceAdd() {
     }
 
     setIsCloning(true);
+    setCloneTaskStatus(1); // 设置为进行中状态
+
     try {
-      const res = await SynthesizeSpeech({ text: formData.sampleText }) as any;
+      // 编辑模式：使用重新克隆接口
+      if (isEdit && id) {
+        const res = await RecloneVoice({ id, sampleText: formData.sampleText }) as any;
+        if (res?.code === 200) {
+          show('克隆任务已启动，请等待完成', { type: 'success' });
+          setLastClonedText(formData.sampleText.trim());
 
-      if (res?.code === 200 && res?.result?.url) {
-        const audioUrl = res.result.url;
-        setTtsAudioUrl(audioUrl);
-        setIsCloned(true);
+          // 启动轮询检查任务状态
+          const checkInterval = setInterval(async () => {
+            try {
+              const statusRes = await GetVoiceTaskStatus({ id }) as any;
+              if (statusRes?.code === 200 && statusRes?.result !== undefined) {
+                setCloneTaskStatus(statusRes.result);
 
-        // 自动播放试听
-        const audio = new Audio(audioUrl);
-        audio.onended = () => setIsPlayingTTS(false);
-        audio.play().catch(err => console.error('播放失败:', err));
+                // 任务完成或失败时停止轮询
+                if (statusRes.result === 2 || statusRes.result === 3) {
+                  clearInterval(checkInterval);
+                  if (statusRes.result === 2) {
+                    show('声音克隆完成', { type: 'success' });
+                  } else {
+                    show('声音克隆失败，请重试', { type: 'error' });
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('检查任务状态失败:', error);
+            }
+          }, 3000);
+
+          // 5分钟后停止轮询（防止无限轮询）
+          setTimeout(() => clearInterval(checkInterval), 300000);
+        } else {
+          show(res?.message || '启动克隆任务失败', { type: 'error' });
+          setCloneTaskStatus(0);
+        }
       } else {
-        show('声音克隆失败，请重试', { type: 'error' });
+        // 新增模式：先保存声音记录，再触发克隆
+        // 准备音频文件
+        const audioFile = getType === 'upload' ? (formData.audio as File) : null;
+        let fileToUpload: File | null = null;
+
+        if (getType === 'upload' && audioFile) {
+          fileToUpload = audioFile;
+        } else if (getType === 'record' && recordedChunks.length > 0) {
+          const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
+          fileToUpload = new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
+        }
+
+        // 创建 FormData，一次性提交所有数据
+        const formDataSubmit = new FormData();
+        formDataSubmit.append('name', formData.name);
+        if (formData.description) {
+          formDataSubmit.append('description', formData.description);
+        }
+        if (formData.controlCmd) {
+          formDataSubmit.append('controlCmd', formData.controlCmd);
+        }
+        if (formData.sampleText) {
+          formDataSubmit.append('sampleText', formData.sampleText);
+        }
+        if (formData.previewImage) {
+          formDataSubmit.append('previewImage', formData.previewImage as File);
+        }
+        if (fileToUpload) {
+          formDataSubmit.append('file', fileToUpload);
+        }
+
+        // 添加状态
+        formDataSubmit.append('status', formData.enabled ? '1' : '2');
+
+        // 处理资源所有者类型
+        if (isAdminUser) {
+          if (ownerType === 'system') {
+            formDataSubmit.append('userId', '');
+          } else if (ownerType === 'user') {
+            if (!selectedUserId) {
+              show('请选择用户', { type: 'error' });
+              return;
+            }
+            formDataSubmit.append('userId', selectedUserId);
+          }
+        } else {
+          if (!currentUserId) {
+            show('用户信息获取失败，请重新登录', { type: 'error' });
+            return;
+          }
+          formDataSubmit.append('userId', currentUserId);
+        }
+
+        // 先保存声音记录
+        const saveRes = await SaveVoice(formDataSubmit as any) as any;
+        if (saveRes?.code === 200) {
+          const voiceId = saveRes.result;
+          show('声音保存成功，正在启动克隆任务...', { type: 'success' });
+
+          // 然后触发克隆任务
+          const recloneRes = await RecloneVoice({ id: voiceId, sampleText: formData.sampleText }) as any;
+          if (recloneRes?.code === 200) {
+            show('克隆任务已启动', { type: 'success' });
+            setLastClonedText(formData.sampleText.trim());
+
+            // 跳转到编辑页面
+            setTimeout(() => {
+              navigate(`/voice/edit/${voiceId}`);
+            }, 2000);
+          } else {
+            show(recloneRes?.message || '启动克隆任务失败', { type: 'error' });
+            setCloneTaskStatus(3); // 失败状态
+          }
+        } else {
+          show(saveRes?.message || '保存声音失败', { type: 'error' });
+          setCloneTaskStatus(3); // 失败状态
+        }
       }
     } catch (error) {
       console.error('克隆异常:', error);
       show('声音克隆失败，请重试', { type: 'error' });
+      setCloneTaskStatus(3); // 失败状态
     } finally {
       setIsCloning(false);
     }
   };
 
-  // 新增模式：保存声音
+  // 新增模式：保存声音（不触发克隆）
   const handleSave = async () => {
     // 检查是否上传了音频文件
     if (getType === 'upload' && !formData.audio) {
@@ -266,9 +416,7 @@ export default function VoiceAdd() {
       if (formData.controlCmd) {
         formDataSubmit.append('controlCmd', formData.controlCmd);
       }
-      if (formData.sampleText) {
-        formDataSubmit.append('sampleText', formData.sampleText);
-      }
+      // 不传递sampleText，避免后端自动触发克隆
       if (formData.previewImage) {
         formDataSubmit.append('previewImage', formData.previewImage as File);
       }
@@ -276,8 +424,8 @@ export default function VoiceAdd() {
         formDataSubmit.append('file', fileToUpload);
       }
 
-      // 添加状态
-      formDataSubmit.append('status', formData.enabled ? '1' : '2');
+      // 添加状态，默认为禁用状态（2），等待克隆完成后再启用
+      formDataSubmit.append('status', '2');
 
       // 处理资源所有者类型
       if (isAdminUser) {
@@ -301,7 +449,7 @@ export default function VoiceAdd() {
       const res = await SaveVoice(formDataSubmit as any) as any;
 
       if (res?.code === 200) {
-        show('保存成功', { type: 'success' });
+        show('保存成功，请点击"开始克隆"按钮', { type: 'success' });
         navigate(`/voice?from=${fromParam}&t=` + Date.now());
       } else {
         show(res?.message || '保存失败', { type: 'error' });
@@ -524,30 +672,126 @@ export default function VoiceAdd() {
     }
   };
 
-  // TTS 语音合成试听
-  const handleTTSPlay = async (text: string) => {
-    if (!text.trim()) return;
+  // 试听功能 - 智能检查文案变化并重新克隆
+  const handlePreview = async () => {
+    if (!formData.sampleText.trim()) {
+      show('请输入试听文本', { type: 'error' });
+      return;
+    }
 
-    setIsPlayingTTS(true);
-    try {
-      const res = await SynthesizeSpeech({ text }) as any;
+    const currentText = formData.sampleText.trim();
 
-      if (res?.code === 200 && res?.result?.url) {
-        const audioUrl = res.result.url;
-        setTtsAudioUrl(audioUrl);
+    // 检查文案是否发生变化
+    if (currentText !== lastClonedText) {
+      // 文案变化了，需要重新克隆
+      show('试听文案已变化，正在重新生成...', { type: 'info' });
 
-        const audio = new Audio(audioUrl);
-        audio.onended = () => setIsPlayingTTS(false);
-        audio.play().catch(err => console.error('播放失败:', err));
+      // 先触发克隆
+      await handleClone();
+
+      // 克隆完成后播放试听
+      if (isEdit && id) {
+        // 编辑模式：等待克隆任务完成
+        setIsGeneratingPreview(true);
+
+        // 轮询检查任务状态并播放
+        const checkInterval = setInterval(async () => {
+          try {
+            const statusRes = await GetVoiceTaskStatus({ id }) as any;
+            if (statusRes?.code === 200 && statusRes?.result === 2) {
+              // 任务完成，播放试听
+              clearInterval(checkInterval);
+              setIsGeneratingPreview(false);
+              playPreviewAudio(id);
+            } else if (statusRes?.result === 3) {
+              // 任务失败
+              clearInterval(checkInterval);
+              setIsGeneratingPreview(false);
+              show('声音克隆失败，无法试听', { type: 'error' });
+            }
+          } catch (error) {
+            console.error('检查任务状态失败:', error);
+          }
+        }, 3000);
+
+        // 5分钟后停止轮询
+        setTimeout(() => {
+          clearInterval(checkInterval);
+          setIsGeneratingPreview(false);
+        }, 300000);
       } else {
-        show('语音合成失败，请重试', { type: 'error' });
-        setIsPlayingTTS(false);
+        // 新增模式：直接播放新生成的音频
+        if (ttsAudioUrl) {
+          playAudioUrl(ttsAudioUrl);
+        }
+      }
+    } else {
+      // 文案没有变化，直接播放现有音频
+      if (isEdit && id) {
+        // 编辑模式：使用后端接口播放试听音频
+        playPreviewAudio(id);
+      } else {
+        // 新增模式：播放本地生成的音频
+        if (ttsAudioUrl) {
+          playAudioUrl(ttsAudioUrl);
+        } else {
+          show('请先点击"开始克隆"按钮', { type: 'warning' });
+        }
+      }
+    }
+  };
+
+  // 播放预览音频（编辑模式）
+  const playPreviewAudio = async (voiceId: string) => {
+    setIsGeneratingPreview(true);
+    setIsPlayingPreview(true);
+
+    try {
+      const res = await PreviewVoice({
+        voiceId,
+        text: formData.sampleText,
+        speed: 1.0,
+        pitch: 1.0
+      }) as any;
+
+      if (res instanceof Blob) {
+        const audioUrl = URL.createObjectURL(res);
+        const audio = new Audio(audioUrl);
+        audio.onended = () => {
+          setIsPlayingPreview(false);
+          URL.revokeObjectURL(audioUrl);
+        };
+        audio.play().catch(err => console.error('播放失败:', err));
       }
     } catch (error) {
-      console.error('TTS调用失败:', error);
-      show('语音合成失败，请重试', { type: 'error' });
-      setIsPlayingTTS(false);
+      console.error('试听失败:', error);
+      show('试听失败，请重试', { type: 'error' });
+    } finally {
+      setIsGeneratingPreview(false);
     }
+  };
+
+  // 播放音频URL
+  const playAudioUrl = (url: string) => {
+    setIsGeneratingPreview(true);
+    setIsPlayingPreview(true);
+
+    const audio = new Audio(url);
+    audio.onended = () => {
+      setIsPlayingPreview(false);
+      setIsGeneratingPreview(false);
+    };
+    audio.onerror = () => {
+      setIsPlayingPreview(false);
+      setIsGeneratingPreview(false);
+      show('音频播放失败', { type: 'error' });
+    };
+    audio.play().catch(err => {
+      console.error('播放失败:', err);
+      setIsPlayingPreview(false);
+      setIsGeneratingPreview(false);
+      show('音频播放失败', { type: 'error' });
+    });
   };
 
   const changeSampleText = () => {
@@ -863,9 +1107,38 @@ export default function VoiceAdd() {
                 value={formData.sampleText}
                 onChange={(e) => handleInputChange('sampleText', e.target.value)}
               />
-              {!isEdit && ttsAudioUrl && (
-                <audio src={ttsAudioUrl} controls className="tts-audio" />
-              )}
+              <div className="preview-btn-wrapper">
+                <button
+                  type="button"
+                  className="preview-btn"
+                  onClick={handlePreview}
+                  disabled={isGeneratingPreview || cloneTaskStatus === 1}
+                >
+                  {isGeneratingPreview ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      生成中...
+                    </>
+                  ) : isPlayingPreview ? (
+                    <>
+                      <i className="fas fa-volume-up"></i>
+                      播放中...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-play"></i>
+                      试听
+                    </>
+                  )}
+                </button>
+                {cloneTaskStatus !== 0 && (
+                  <span className="preview-hint">
+                    {cloneTaskStatus === 1 && '克隆任务进行中...'}
+                    {cloneTaskStatus === 2 && '克隆完成'}
+                    {cloneTaskStatus === 3 && '克隆失败'}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -886,43 +1159,84 @@ export default function VoiceAdd() {
 
           {/* 操作按钮 */}
           <div className="form-actions">
-            <button type="submit" className="btn-submit" disabled={isEdit ? saving : (loading || isCloning)}>
-              {isEdit ? (
-                saving ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i>
-                    保存中...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-save"></i>
-                    保存修改
-                  </>
-                )
-              ) : (
-                isCloning ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i>
-                    克隆中...
-                  </>
-                ) : loading ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i>
-                    保存中...
-                  </>
-                ) : isCloned ? (
-                  <>
-                    <i className="fas fa-check"></i>
-                    完成创建
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-magic"></i>
-                    开始克隆
-                  </>
-                )
-              )}
-            </button>
+            {isEdit ? (
+              // 编辑模式：保存修改按钮
+              <>
+                <button type="submit" className="btn-submit" disabled={saving}>
+                  {saving ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      保存中...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-save"></i>
+                      保存修改
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="btn-clone"
+                  onClick={handleClone}
+                  disabled={isCloning || cloneTaskStatus === 1}
+                >
+                  {isCloning ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      克隆中...
+                    </>
+                  ) : cloneTaskStatus === 1 ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      任务进行中...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-magic"></i>
+                      开始克隆
+                    </>
+                  )}
+                </button>
+              </>
+            ) : (
+              // 新增模式：先保存，再克隆
+              <>
+                <button type="submit" className="btn-submit" disabled={loading || isCloning}>
+                  {loading ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      保存中...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-save"></i>
+                      保存声音
+                    </>
+                  )}
+                </button>
+                {ttsAudioUrl && (
+                  <button
+                    type="button"
+                    className="btn-clone"
+                    onClick={handleClone}
+                    disabled={isCloning}
+                  >
+                    {isCloning ? (
+                      <>
+                        <i className="fas fa-spinner fa-spin"></i>
+                        克隆中...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-magic"></i>
+                        开始克隆
+                      </>
+                    )}
+                  </button>
+                )}
+              </>
+            )}
             <Link to="/voice" className="btn-cancel">
               取消
             </Link>

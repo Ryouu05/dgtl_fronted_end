@@ -56,8 +56,16 @@ export default function UserManagement() {
         // 后端返回的是 records 字段
         const rawList = res.result.records ?? res.result.content ?? res.result.list ?? [];
 
+        // 过滤掉无效用户数据，防止"幽灵用户"
+        const validUsers = rawList.filter((user: any) => {
+          // 必须有有效的ID和名称（或账号）才算有效用户
+          const hasValidId = user.id && user.id.trim() !== '';
+          const hasValidName = (user.name && user.name.trim() !== '') || (user.code && user.code.trim() !== '');
+          return hasValidId && hasValidName;
+        });
+
         // 处理后端返回的指针类型数据
-        const processedList = rawList.map((user: any) => ({
+        const processedList = validUsers.map((user: any) => ({
           id: user.id ?? '',
           name: user.name ?? '',
           code: user.code ?? '',

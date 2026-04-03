@@ -71,7 +71,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                     />
                     <p className="footer-title"> 琥珀AI数字人服务平台</p>
                 </div>
-              <p className="footer-copyright">Copyright © 2026 - All rights reserved</p>
+              <p className="footer-copyright">管理系统数据统计与状态监测</p>
             </div>
           </footer>
         </div>

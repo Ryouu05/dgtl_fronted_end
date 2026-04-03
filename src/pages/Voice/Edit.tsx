@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, UpdateVoice, UploadVoicePreview } from '@/api/voice';
+import { GetVoice, UpdateVoice, UploadVoicePreview, PreviewVoice } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import { getFullImageUrl } from '@/utils/image';
 import './Add.scss';
@@ -38,6 +38,9 @@ export default function VoiceEdit() {
   const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
   const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
+  const [previewAudioUrl, setPreviewAudioUrl] = useState<string>(''); // 试听音频URL
+  const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
 
   useEffect(() => {
     if (id) {
@@ -205,6 +208,58 @@ export default function VoiceEdit() {
     setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
   };
 
+  // 试听功能 - 使用克隆的音色读出试听文本
+  const handlePreview = async () => {
+    if (!formData.sampleText.trim()) {
+      show('请输入试听文本', { type: 'error' });
+      return;
+    }
+
+    if (!id) {
+      show('声音ID不存在', { type: 'error' });
+      return;
+    }
+
+    setIsGeneratingPreview(true);
+    setIsPlayingPreview(true);
+    try {
+      const res = await PreviewVoice({
+        voiceId: id,
+        text: formData.sampleText
+      }) as any;
+
+      console.log('试听响应:', res);
+
+      // axios blob请求返回完整response对象，blob在data字段中
+      const blob = res?.data;
+      if (blob && blob instanceof Blob) {
+        const audioUrl = URL.createObjectURL(blob);
+        setPreviewAudioUrl(audioUrl);
+
+        const audio = new Audio(audioUrl);
+        audio.onended = () => {
+          setIsPlayingPreview(false);
+          URL.revokeObjectURL(audioUrl);
+        };
+        audio.play().catch(err => {
+          console.error('播放失败:', err);
+          show('播放失败，请重试', { type: 'error' });
+          setIsPlayingPreview(false);
+        });
+      } else {
+        console.error('响应数据格式错误:', res);
+        show('语音生成失败，请重试', { type: 'error' });
+        setIsPlayingPreview(false);
+      }
+    } catch (error) {
+      console.error('试听调用失败:', error);
+      show('语音生成失败，请重试', { type: 'error' });
+      setIsPlayingPreview(false);
+    } finally {
+      setIsGeneratingPreview(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="voice-add-page">
@@ -298,6 +353,31 @@ export default function VoiceEdit() {
               value={formData.sampleText}
               onChange={(e) => handleInputChange('sampleText', e.target.value)}
             />
+            <div className="preview-btn-wrapper">
+              <button
+                type="button"
+                className="preview-btn"
+                onClick={handlePreview}
+                disabled={isGeneratingPreview}
+              >
+                {isGeneratingPreview ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    生成中...
+                  </>
+                ) : isPlayingPreview ? (
+                  <>
+                    <i className="fas fa-volume-up"></i>
+                    播放中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-play"></i>
+                    试听
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

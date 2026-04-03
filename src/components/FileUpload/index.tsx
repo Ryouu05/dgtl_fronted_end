@@ -49,6 +49,8 @@ export interface FileUploadProps {
   className?: string;
   /** 是否显示图片缩略图预览 */
   showImagePreview?: boolean;
+  /** 图片方向：'horizontal'(16:9) | 'vertical'(3:4) | undefined(默认) */
+  imageOrientation?: 'horizontal' | 'vertical';
 }
 
 /**
@@ -82,6 +84,7 @@ export default function FileUpload({
   disabled = false,
   className = '',
   showImagePreview = false,
+  imageOrientation,
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const { show } = useToast();
@@ -301,7 +304,7 @@ export default function FileUpload({
     <div className={`file-upload-wrapper ${className}`}>
       {/* 上传区域 */}
       <div
-        className={`upload-area ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''} ${isSingleImageMode && singlePreviewUrl ? 'has-preview' : ''}`}
+        className={`upload-area ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''} ${isSingleImageMode && singlePreviewUrl ? 'has-preview' : ''} ${imageOrientation ? `orientation-${imageOrientation}` : ''}`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

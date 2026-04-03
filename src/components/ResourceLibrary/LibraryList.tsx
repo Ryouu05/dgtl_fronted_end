@@ -27,6 +27,7 @@ import {
 import EmptyState from '@/components/EmptyState';
 import { getFullImageUrl } from '@/utils/image';
 import { getDocFileIconPath } from '@/utils/fileIcon';
+import { canManageResource } from '@/utils/resourcePermission';
 import './LibraryList.scss';
 
 interface LibraryListProps {
@@ -227,7 +228,9 @@ export default function LibraryList({
               </tr>
             </thead>
             <tbody>
-              {libraries.map(library => (
+              {libraries.map(library => {
+                const canManageLibrary = canManageResource(library.userId);
+                return (
                 <tr key={library.id}>
                   <td>
                     <div className="preview-cell">
@@ -315,14 +318,15 @@ export default function LibraryList({
                       >
                         <i className="fas fa-folder-open"></i>
                       </button>
-                      <button
-                        className="action-btn edit-btn"
-                        onClick={() => onEdit(library)}
-                        title="编辑"
-                        disabled={!library.userId && !isAdmin}
-                      >
-                        <i className="fas fa-edit"></i>
-                      </button>
+                      {canManageLibrary && (
+                        <button
+                          className="action-btn edit-btn"
+                          onClick={() => onEdit(library)}
+                          title="编辑"
+                        >
+                          <i className="fas fa-edit"></i>
+                        </button>
+                      )}
                       {isAdmin && (
                         <button
                           className={`action-btn toggle-btn ${
@@ -334,18 +338,20 @@ export default function LibraryList({
                           <i className={`fas fa-${library.status === LibraryStatus.ENABLED ? 'ban' : 'check'}`}></i>
                         </button>
                       )}
-                      <button
-                        className="action-btn delete-btn"
-                        onClick={() => handleDelete(library.id)}
-                        title="删除"
-                        disabled={!library.userId && !isAdmin}
-                      >
-                        <i className="fas fa-trash"></i>
-                      </button>
+                      {canManageLibrary && (
+                        <button
+                          className="action-btn delete-btn"
+                          onClick={() => handleDelete(library.id)}
+                          title="删除"
+                        >
+                          <i className="fas fa-trash"></i>
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
-              ))}
+              );
+              })}
             </tbody>
           </table>
         )}

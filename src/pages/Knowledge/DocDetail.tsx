@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { GetDocKnowledge, GetDocKnowledgeFileList, UploadDocKnowledgeFile, RemoveDocKnowledgeFile } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
 import EmptyState from '@/components/EmptyState';
+import { canManageResource } from '@/utils/resourcePermission';
 import './DocDetail.scss';
 
 interface DocFile {
@@ -42,6 +43,16 @@ export default function DocDetail() {
       return result.list;
     }
     return [];
+  };
+
+  const normalizeFileStatus = (status: any): 'completed' | 'parsing' => {
+    if (status === 'parsing' || status === 'completed') {
+      return status;
+    }
+    if (status === 0 || status === '0') {
+      return 'parsing';
+    }
+    return 'completed';
   };
 
   // 从API获取知识库详情
@@ -99,13 +110,14 @@ export default function DocDetail() {
 
           const formattedFiles = fileList.map((file: any) => {
             const fileSize = file.fileSize || file.FileSize || 0;
+            const fileName = file.fileName || file.FileName || file.name || file.Name || file.originalName || '';
             return {
               id: file.id || file.Id || '',
-              name: file.name || file.Name || file.originalName || '',
+              name: fileName,
               size: formatFileSize(fileSize),
-              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              type: file.fileType || file.FileType || file.type || file.Type || getFileTypeFromName(fileName),
               uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
+              status: normalizeFileStatus(file.status ?? file.Status)
             };
           });
           setDocs(formattedFiles);
@@ -206,11 +218,11 @@ export default function DocDetail() {
             const fileList = normalizeFileList(filesRes.result);
             const formattedFiles = fileList.map((file: any) => ({
               id: file.id || file.Id || '',
-              name: file.name || file.Name || file.originalName || '',
-              size: file.size || file.Size || '0KB',
-              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              name: file.fileName || file.FileName || file.name || file.Name || file.originalName || '',
+              size: formatFileSize(file.fileSize || file.FileSize || file.size || file.Size || 0),
+              type: file.fileType || file.FileType || file.type || file.Type || getFileTypeFromName(file.fileName || file.FileName || file.name || file.Name || ''),
               uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
+              status: normalizeFileStatus(file.status ?? file.Status)
             }));
             setDocs(formattedFiles);
           }
@@ -258,13 +270,14 @@ export default function DocDetail() {
           const fileList = normalizeFileList(filesRes.result);
           const formattedFiles = fileList.map((file: any) => {
             const fileSize = file.fileSize || file.FileSize || 0;
+            const fileName = file.fileName || file.FileName || file.name || file.Name || file.originalName || '';
             return {
               id: file.id || file.Id || '',
-              name: file.name || file.Name || file.originalName || '',
+              name: fileName,
               size: formatFileSize(fileSize),
-              type: file.type || file.Type || getFileTypeFromName(file.name || file.Name || ''),
+              type: file.fileType || file.FileType || file.type || file.Type || getFileTypeFromName(fileName),
               uploadTime: file.uploadTime || file.UploadTime || file.createTime || file.CreateTime || '-',
-              status: (file.status === 'parsing' || file.status === 'completed') ? file.status as 'completed' | 'parsing' : 'completed'
+              status: normalizeFileStatus(file.status ?? file.Status)
             };
           });
           setDocs(formattedFiles);
@@ -327,6 +340,8 @@ export default function DocDetail() {
     );
   }
 
+  const canManageKnowledge = canManageResource(kb.userId);
+
   return (
     <div className="doc-detail-page">
       {/* 页面标题 */}
@@ -346,16 +361,18 @@ export default function DocDetail() {
             </p>
           </div>
         </div>
-        <label className="btn-primary">
-          <i className="fas fa-upload"></i> 上传文档
-          <input
-            type="file"
-            accept=".pdf,.doc,.docx,.txt,.md"
-            multiple
-            onChange={handleUpload}
-            className="hidden-input"
-          />
-        </label>
+        {canManageKnowledge && (
+          <label className="btn-primary">
+            <i className="fas fa-upload"></i> 上传文档
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.txt,.md"
+              multiple
+              onChange={handleUpload}
+              className="hidden-input"
+            />
+          </label>
+        )}
       </div>
 
       {/* 搜索栏 */}
@@ -418,15 +435,17 @@ export default function DocDetail() {
                   <span className="status-badge status-completed">已解析</span>
                 )}
               </div>
-              <div className="doc-actions">
-                <button
-                  className="action-btn delete-btn"
-                  onClick={() => handleDelete(doc.id)}
-                  title="删除"
-                >
-                  <i className="fas fa-trash"></i>
-                </button>
-              </div>
+              {canManageKnowledge && (
+                <div className="doc-actions">
+                  <button
+                    className="action-btn delete-btn"
+                    onClick={() => handleDelete(doc.id)}
+                    title="删除"
+                  >
+                    <i className="fas fa-trash"></i>
+                  </button>
+                </div>
+              )}
             </div>
           ))
         )}

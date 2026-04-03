@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
 import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
 import { isAdmin } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config';
 import './Background.scss';
 
@@ -120,10 +121,15 @@ export default function BackgroundList() {
   const renderBgCard = (bg: Background) => {
     // 尝试多种可能的字段名
     const imageUrl = bg.previewUrl || bg.url || bg.imageUrl || bg.image || bg.fileUrl;
+    const canManageBackground = canManageResource(bg.userId);
 
     return (
-      <div key={bg.id} className="bg-card">
-        <div className="bg-preview" onClick={() => handlePreview(bg)} style={{ cursor: 'pointer' }}>
+      <div key={bg.id} className={`bg-card ${bg.orientation === 'vertical' ? 'bg-card-vertical' : 'bg-card-horizontal'}`}>
+        <div
+          className={`bg-preview ${bg.orientation === 'vertical' ? 'bg-preview-vertical' : 'bg-preview-horizontal'}`}
+          onClick={() => handlePreview(bg)}
+          style={{ cursor: 'pointer' }}
+        >
           <ImageDisplay
             src={imageUrl}
             alt={bg.name}
@@ -157,10 +163,12 @@ export default function BackgroundList() {
                 <i className={`fas fa-${bg.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
               </button>
             )}
-            <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
-              <i className="fas fa-edit"></i>
-            </Link>
-            {(isAdmin() || currentTab === 'mine') && (
+            {canManageBackground && (
+              <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
+                <i className="fas fa-edit"></i>
+              </Link>
+            )}
+            {canManageBackground && (
               <button
                 onClick={() => handleDelete(bg.id)}
                 className="action-btn icon-btn delete-btn"

@@ -232,7 +232,7 @@ export default function KnowledgeList() {
           </div>
           <div className="kb-type-content">
             <h3 className="kb-type-title">问答知识库</h3>
-            <p className="kb-type-desc">问答对管理，支持批量导入</p>
+            <p className="kb-type-desc">问答对话管理，支持批量导入</p>
           </div>
           <div className="kb-type-stats">
             <div className="stat-item">

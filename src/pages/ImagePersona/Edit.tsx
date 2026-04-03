@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { GetFigure, GetFigureVideoList, UpdateFigure, UploadFigureImage } from '@/api/figure';
+import { GetFigure, GetFigureVideoList, UpdateFigure, UploadFigureImage, UploadFigureVideo } from '@/api/figure';
 import { isAdmin } from '@/utils/auth';
 import { ACTION_TYPE, ACTION_TYPE_LABELS, type ActionType } from '@/utils/constants';
 import { getFullImageUrl } from '@/utils/image';
@@ -15,9 +15,18 @@ interface AvatarVideo {
   actionType: number;
   name: string;
   videoUrl: string;
+  movUrl?: string;
   sort: number;
-  triggers?: string;
+  triggerWords?: string;
+  pendingFile?: File | null;
 }
+
+const getVideoDisplayName = (video: AvatarVideo) => {
+  if (video.name?.trim()) return video.name;
+  const raw = video.videoUrl || video.movUrl || '';
+  const segments = raw.split('/');
+  return segments[segments.length - 1] || '未命名视频';
+};
 
 // 后端动作类型数字 -> 前端 ActionType 字符串 映射
 const ACTION_TYPE_NUMBER_MAP: Record<number, ActionType> = {
@@ -118,7 +127,10 @@ export default function FigureEdit() {
         for (const video of res.result) {
           const type = ACTION_TYPE_NUMBER_MAP[video.actionType];
           if (type) {
-            map[type].push(video);
+            map[type].push({
+              ...video,
+              triggerWords: video.triggerWords || video.triggers || '',
+            });
           }
         }
         setVideosMap(map);
@@ -137,58 +149,77 @@ export default function FigureEdit() {
     e.preventDefault();
 
     if (!id) {
-      show('缺少形象ID', { type: 'error' });
+      show('????ID', { type: 'error' });
       return;
     }
 
     setLoading(true);
 
     try {
-      console.log('开始保存形象修改...');
-      console.log('表单数据:', formData);
+      console.log('????????...');
+      console.log('????:', formData);
 
-      // 尝试多种字段名和格式
       const payload = {
-        id: id,
+        id,
         name: formData.name,
-        gender: formData.gender === 'male' ? 1 : 2,  // 数字格式
-        sex: formData.gender === 'male' ? 1 : 2,     // 备选字段名
-        genderStr: formData.gender === 'male' ? '男' : '女', // 字符串格式
-        sexStr: formData.gender === 'male' ? '男' : '女',    // 字符串备选
+        gender: formData.gender === 'male' ? 1 : 2,
+        sex: formData.gender === 'male' ? 1 : 2,
+        genderStr: formData.gender === 'male' ? '?' : '?',
+        sexStr: formData.gender === 'male' ? '?' : '?',
         description: formData.description,
         status: formData.status ? 1 : 2,
       };
 
-      console.log('发送更新请求，数据:', payload);
+      console.log('?????????:', payload);
 
       const response = await UpdateFigure(payload) as any;
-      console.log('更新响应:', response);
+      console.log('????:', response);
 
       if (response && response.code === 200) {
-        show('形象更新成功！', { type: 'success' });
+        const videoRequests = Object.values(videosMap).flat().map(async (video) => {
+          const videoFormData = new FormData();
+          videoFormData.append('id', video.id);
+          videoFormData.append('avatarId', video.avatarId || id);
+          videoFormData.append('actionType', String(video.actionType));
+          videoFormData.append('sort', String(video.sort ?? 0));
+          videoFormData.append('triggerWords', video.triggerWords || '');
+
+          if (video.pendingFile) {
+            videoFormData.append('file', video.pendingFile);
+            videoFormData.append('processVideo', 'true');
+          }
+
+          const uploadResponse = await UploadFigureVideo(videoFormData) as any;
+          if (!uploadResponse || uploadResponse.code !== 200) {
+            throw new Error(uploadResponse?.message || `${getVideoDisplayName(video)} ????`);
+          }
+        });
+
+        await Promise.all(videoRequests);
+        show('???????', { type: 'success' });
         setTimeout(() => {
           navigate('/avatar');
         }, 1500);
       } else {
-        show(response?.message || '更新失败', { type: 'error' });
+        show(response?.message || '????', { type: 'error' });
       }
     } catch (error: any) {
-      console.error('更新形象失败:', error);
-      console.error('错误详情:', error);
-      show(error.message || '更新失败，请稍后重试', { type: 'error' });
+      console.error('??????:', error);
+      console.error('????:', error);
+      show(error.message || '??????????', { type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
   // 更新视频触发词
-  const updateVideoTriggers = (videoId: string, triggersStr: string) => {
+  const updateVideoTriggers = (videoId: string, triggerWords: string) => {
     setVideosMap(prev => {
       const newMap = { ...prev };
       for (const type of Object.keys(newMap) as ActionType[]) {
         if (newMap[type].some(v => v.id === videoId)) {
           newMap[type] = newMap[type].map(v =>
-            v.id === videoId ? { ...v, triggers: triggersStr } : v
+            v.id === videoId ? { ...v, triggerWords } : v
           );
           break;
         }
@@ -202,22 +233,22 @@ export default function FigureEdit() {
     if (!file) return;
 
     if (!file.type.includes('webm')) {
-      show('仅支持WebM格式', { type: 'error' });
+      show('???WebM??', { type: 'error' });
       return;
     }
 
     if (file.size > 30 * 1024 * 1024) {
-      show('视频大小不能超过30MB', { type: 'error' });
+      show('????????30MB', { type: 'error' });
       return;
     }
 
-    // 更新视频在 map 中的记录
+    // ??????????????
     setVideosMap(prev => {
       const newMap = { ...prev };
       for (const type of Object.keys(newMap) as ActionType[]) {
         if (newMap[type].some(v => v.id === videoId)) {
           newMap[type] = newMap[type].map(v =>
-            v.id === videoId ? { ...v, name: file.name } : v
+            v.id === videoId ? { ...v, name: file.name, pendingFile: file } : v
           );
           break;
         }
@@ -225,7 +256,7 @@ export default function FigureEdit() {
       return newMap;
     });
 
-    show('视频重新上传成功', { type: 'success' });
+    show('????????????', { type: 'success' });
     e.target.value = '';
   };
 
@@ -406,10 +437,17 @@ export default function FigureEdit() {
                         <div key={video.id} className="video-item-expanded">
                           <div className="video-header">
                             <div className="video-thumbnail video-thumbnail-clickable" onClick={() => setPreviewVideo(video)}>
+                              <video
+                                src={getFullImageUrl(video.videoUrl)}
+                                className="video-thumb-player"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
                               <i className="fas fa-play video-icon"></i>
                             </div>
                             <div className="video-info">
-                              <div className="video-name">{video.name}</div>
+                              <div className="video-name">{getVideoDisplayName(video)}</div>
                             </div>
                             <span className="video-status-badge status-completed">已生成</span>
                             <label className="btn-reupload-video" title="重新上传">
@@ -429,7 +467,7 @@ export default function FigureEdit() {
                               type="text"
                               className="form-input"
                               placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
-                              value={video.triggers || ''}
+                              value={video.triggerWords || ''}
                               onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
                             />
                             <span className="form-hint">输入触发后播放此视频的关键词，多个用逗号分隔</span>

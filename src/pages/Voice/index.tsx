@@ -4,9 +4,10 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import BaseImage from '@/components/BaseImage';
-import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus } from '@/api/voice';
+import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus, RecloneVoice, GetVoiceTaskStatus, PreviewVoice } from '@/api/voice';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import './Voice.scss';
 
 interface Voice {
@@ -19,6 +20,8 @@ interface Voice {
   audioUrl?: string; // 试听音频URL
   auditionText?: string; // 试听文本
   previewUrl?: string; // 预览图URL
+  taskStatus?: number; // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
+  sampleText?: string; // 试听文案（用于判断是否需要重新克隆）
 }
 
 export default function VoiceList() {
@@ -32,10 +35,9 @@ export default function VoiceList() {
   const [deleteVoiceId, setDeleteVoiceId] = useState<string | null>(null);
   const [voiceData, setVoiceData] = useState<Voice[]>([]);
   const [loading, setLoading] = useState(false);
+  const [cloningVoices, setCloningVoices] = useState<Set<string>>(new Set()); // 正在克隆的声音ID集合
 
   // 获取用户角色
-  const currentUserId = localStorage.getItem('userId') || '';
-
   // 根据角色确定标签名称
   const tabLabels = isAdmin()
     ? { system: '系统声音', mine: '用户声音' }
@@ -105,7 +107,9 @@ export default function VoiceList() {
             userId: item.userId || item.UserId || '',
             createTime: item.createTime || item.CreateTime || item.create_at || Date.now(),
             audioUrl: item.audioUrl || item.AudioUrl || '',
-            auditionText: item.auditionText || item.AuditionText || item.sampleText || item.SampleText || '',
+            auditionText: item.auditionText || item.AuditionText || '',
+            sampleText: item.sampleText || item.SampleText || item.auditionText || item.AuditionText || '',
+            taskStatus: item.taskStatus || item.TaskStatus || 0,
             // 尝试更多可能的预览图字段名
             previewUrl: item.previewUrl || item.PreviewUrl || item.preview_url || item.avatar || item.Avatar || item.icon || item.Icon || ''
           };
@@ -141,7 +145,31 @@ export default function VoiceList() {
       console.log('===== 试听声音 =====');
       console.log('声音ID:', voice.id);
       console.log('声音名称:', voice.name);
+      console.log('试听文本:', voice.sampleText);
+      console.log('上次克隆文本:', voice.auditionText);
 
+      // 检查是否需要重新克隆
+      const needsReclone = voice.sampleText && voice.auditionText &&
+                            voice.sampleText !== voice.auditionText;
+
+      if (needsReclone) {
+        show('试听文案已变化，正在重新生成...', { type: 'info' });
+        await handleReclone(voice.id, voice.sampleText);
+        // 等待克隆完成后再播放
+        await waitForCloneComplete(voice.id, () => playVoiceAudio(voice));
+      } else {
+        // 直接播放试听音频
+        await playVoiceAudio(voice);
+      }
+    } catch (error) {
+      console.error('试听异常:', error);
+      show('试听失败，请重试', { type: 'error' });
+    }
+  };
+
+  // 播放声音音频
+  const playVoiceAudio = async (voice: Voice) => {
+    try {
       const res = await PlayVoice({ id: voice.id }) as any;
       console.log('试听完整响应:', res);
       console.log('响应码:', res?.code);
@@ -173,17 +201,134 @@ export default function VoiceList() {
           });
           setShowAudioModal(true);
         } else {
-          console.error('无法从响应中提取音频URL');
-          show('试听失败：未返回音频地址', { type: 'error' });
+          // 如果没有试听音频URL，尝试使用PreviewVoice接口实时生成
+          if (voice.sampleText) {
+            await generateAndPlayPreview(voice);
+          } else {
+            console.error('无法从响应中提取音频URL');
+            show('试听失败：未返回音频地址', { type: 'error' });
+          }
         }
       } else {
         console.error('试听响应码异常:', res?.code);
         show(res?.message || '试听失败，请重试', { type: 'error' });
       }
     } catch (error) {
-      console.error('试听异常:', error);
-      show('试听失败，请重试', { type: 'error' });
+      console.error('播放音频异常:', error);
+      show('播放失败，请重试', { type: 'error' });
     }
+  };
+
+  // 生成并播放预览音频
+  const generateAndPlayPreview = async (voice: Voice) => {
+    try {
+      const res = await PreviewVoice({
+        voiceId: voice.id,
+        text: voice.sampleText || voice.auditionText || '',
+        speed: 1.0,
+        pitch: 1.0
+      }) as any;
+
+      if (res instanceof Blob) {
+        const audioUrl = URL.createObjectURL(res);
+        setSelectedVoice({
+          ...voice,
+          audioUrl
+        });
+        setShowAudioModal(true);
+      } else {
+        show('音频生成失败，请重试', { type: 'error' });
+      }
+    } catch (error) {
+      console.error('生成预览音频失败:', error);
+      show('音频生成失败，请重试', { type: 'error' });
+    }
+  };
+
+  // 重新克隆声音
+  const handleReclone = async (voiceId: string, sampleText: string) => {
+    try {
+      setCloningVoices(prev => new Set([...prev, voiceId]));
+
+      const res = await RecloneVoice({ id: voiceId, sampleText }) as any;
+      if (res?.code === 200) {
+        show('重新克隆任务已启动', { type: 'success' });
+
+        // 更新本地状态
+        setVoiceData(prev => prev.map(v =>
+          v.id === voiceId ? { ...v, taskStatus: 1, auditionText: sampleText } : v
+        ));
+
+        // 启动轮询检查任务状态
+        pollCloneStatus(voiceId);
+      } else {
+        show(res?.message || '启动克隆任务失败', { type: 'error' });
+      }
+    } catch (error) {
+      console.error('重新克隆失败:', error);
+      show('重新克隆失败，请重试', { type: 'error' });
+    } finally {
+      setCloningVoices(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(voiceId);
+        return newSet;
+      });
+    }
+  };
+
+  // 轮询克隆任务状态
+  const pollCloneStatus = (voiceId: string) => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
+        if (res?.code === 200 && res?.result !== undefined) {
+          setVoiceData(prev => prev.map(v =>
+            v.id === voiceId ? { ...v, taskStatus: res.result } : v
+          ));
+
+          // 任务完成或失败时停止轮询
+          if (res.result === 2 || res.result === 3) {
+            clearInterval(interval);
+            if (res.result === 2) {
+              show('声音克隆完成', { type: 'success' });
+            } else {
+              show('声音克隆失败，请重试', { type: 'error' });
+            }
+          }
+        }
+      } catch (error) {
+        console.error('检查任务状态失败:', error);
+      }
+    }, 3000);
+
+    // 5分钟后停止轮询
+    setTimeout(() => clearInterval(interval), 300000);
+  };
+
+  // 等待克隆完成
+  const waitForCloneComplete = async (voiceId: string, callback: () => void) => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
+        if (res?.code === 200 && res?.result !== undefined) {
+          setVoiceData(prev => prev.map(v =>
+            v.id === voiceId ? { ...v, taskStatus: res.result } : v
+          ));
+
+          if (res.result === 2) {
+            clearInterval(interval);
+            callback();
+          } else if (res.result === 3) {
+            clearInterval(interval);
+            show('声音克隆失败，无法试听', { type: 'error' });
+          }
+        }
+      } catch (error) {
+        console.error('检查任务状态失败:', error);
+      }
+    }, 3000);
+
+    setTimeout(() => clearInterval(interval), 300000);
   };
 
   const handleDelete = (id: string) => {
@@ -230,7 +375,21 @@ export default function VoiceList() {
     }
   };
 
-  const renderVoiceCard = (voice: Voice) => (
+  const renderVoiceCard = (voice: Voice) => {
+    const canManageVoice = canManageResource(voice.userId);
+    const isCloning = cloningVoices.has(voice.id) || voice.taskStatus === 1;
+
+    // 克隆状态显示
+    const getCloneStatusText = () => {
+      if (voice.taskStatus === 1) return '克隆中...';
+      if (voice.taskStatus === 2) return '克隆完成';
+      if (voice.taskStatus === 3) return '克隆失败';
+      return null;
+    };
+
+    const cloneStatusText = getCloneStatusText();
+
+    return (
     <div key={voice.id} className="voice-card">
       <div className="voice-icon-wrapper">
         {voice.previewUrl ? (
@@ -249,24 +408,53 @@ export default function VoiceList() {
       <div className="voice-details">
         <div className="voice-title-row">
           <h3 className="voice-name">{voice.name}</h3>
-          <span className={`voice-status-badge ${voice.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
-            {voice.status === 1 ? '已启用' : '已禁用'}
-          </span>
+          <div className="status-badges">
+            <span className={`voice-status-badge ${voice.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
+              {voice.status === 1 ? '已启用' : '已禁用'}
+            </span>
+            {cloneStatusText && (
+              <span className={`voice-clone-badge ${voice.taskStatus === 2 ? 'clone-success' : voice.taskStatus === 3 ? 'clone-failed' : 'clone-progress'}`}>
+                {cloneStatusText}
+              </span>
+            )}
+          </div>
         </div>
         <p className="voice-desc">{voice.description || '暂无描述'}</p>
 
         {/* 显示试听文本 */}
-        {voice.auditionText && (
+        {(voice.auditionText || voice.sampleText) && (
           <div className="voice-audition">
             <i className="fas fa-quote-left"></i>
-            <span>{voice.auditionText}</span>
+            <span>{voice.sampleText || voice.auditionText}</span>
           </div>
         )}
 
         <div className="voice-card-actions">
-          <button onClick={() => handlePlay(voice)} className="action-btn play-btn">
-            <i className="fas fa-play"></i> 试听
+          <button
+            onClick={() => handlePlay(voice)}
+            className="action-btn play-btn"
+            disabled={isCloning}
+          >
+            <i className={`fas fa-${isCloning ? 'spinner fa-spin' : 'play'}`}></i>
+            {isCloning ? '生成中...' : '试听'}
           </button>
+          {canManageVoice && (
+            <button
+              onClick={() => {
+                const textToClone = voice.sampleText || voice.auditionText || '';
+                if (textToClone) {
+                  handleReclone(voice.id, textToClone);
+                } else {
+                  show('请先编辑声音并设置试听文案', { type: 'warning' });
+                }
+              }}
+              className="action-btn clone-btn"
+              disabled={isCloning}
+            >
+              <i className={`fas fa-${isCloning ? 'spinner fa-spin' : 'magic'}`}></i>
+              {isCloning ? '克隆中...' : '开始克隆'}
+            </button>
+          )}
           <div className="action-group">
             {/* 启用/禁用切换按钮：仅管理员可见 */}
             {isAdmin() && (
@@ -279,13 +467,13 @@ export default function VoiceList() {
               </button>
             )}
             {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
-            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
+            {canManageVoice && (
               <Link to={`/voice/add/${voice.id}`} className="action-btn icon-btn">
                 <i className="fas fa-edit"></i>
               </Link>
             )}
             {/* 删除按钮：管理员可以删除所有声音，普通用户只能删除自己的声音 */}
-            {(isAdmin() || (!!voice.userId && voice.userId === currentUserId)) && (
+            {canManageVoice && (
               <button
                 onClick={() => handleDelete(voice.id)}
                 className="action-btn icon-btn delete-btn"
@@ -298,6 +486,7 @@ export default function VoiceList() {
       </div>
     </div>
   );
+  };
 
   return (
     <div className="voice-page">

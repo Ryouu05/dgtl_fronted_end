@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
 import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
 import { isAdmin, getUserRole } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index';
 import './Figure.scss';
 
@@ -253,7 +254,9 @@ export default function FigureList() {
           </div>
         ) : figureData.length > 0 ? (
           <div className="card-grid">
-            {figureData.map(figure => (
+            {figureData.map(figure => {
+              const canManageFigure = canManageResource(figure.userId);
+              return (
               <div className="figure-card" key={figure.id}>
                 {/* 形象预览区域 */}
                 <div className="figure-preview">
@@ -300,10 +303,12 @@ export default function FigureList() {
                         <i className={`fas fa-${figure.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
                       </button>
                     )}
-                    <Link to={`/avatar/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
-                      <i className="fas fa-edit"></i>
-                    </Link>
-                    {(isAdmin() || figure.userId) && (
+                    {canManageFigure && (
+                      <Link to={`/avatar/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
+                        <i className="fas fa-edit"></i>
+                      </Link>
+                    )}
+                    {canManageFigure && (
                       <button
                         onClick={() => handleDelete(figure.id)}
                         className="action-btn icon-btn delete-btn"
@@ -315,7 +320,8 @@ export default function FigureList() {
                   </div>
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         ) : (
           <EmptyState

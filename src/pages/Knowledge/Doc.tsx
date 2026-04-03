@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import { GetDocKnowledgeList, RemoveDocKnowledge, ToggleDocKnowledgeStatus } from '@/api/knowledge';
 import { isAdmin } from '@/utils/auth';
+import { canManageResource } from '@/utils/resourcePermission';
 import './Doc.scss';
 
 interface DocKnowledge {
@@ -251,7 +252,9 @@ export default function DocKnowledge() {
 
       {/* 知识库卡片网格 */}
       <div className="kb-grid">
-        {getFilteredKnowledge().map(kb => (
+        {getFilteredKnowledge().map(kb => {
+          const canManageKnowledge = canManageResource(kb.userId);
+          return (
           <div key={kb.id} className="kb-card">
             <div className="kb-card-header">
               <div className="kb-icon">
@@ -291,23 +294,28 @@ export default function DocKnowledge() {
                 <i className="fas fa-folder-open"></i> 查看文档
               </Link>
               <div className="action-group">
-                <button
-                  onClick={() => handleToggleStatus(kb)}
-                  className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
-                  title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
-                >
-                  <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
-                </button>
-                <button
-                  onClick={() => handleDelete(kb.id)}
-                  className="action-btn icon-btn delete-btn"
-                >
-                  <i className="fas fa-trash"></i>
-                </button>
+                {isAdmin() && (
+                  <button
+                    onClick={() => handleToggleStatus(kb)}
+                    className={`action-btn icon-btn toggle-btn ${kb.status === 'enabled' ? 'toggle-enabled' : 'toggle-disabled'}`}
+                    title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
+                  >
+                    <i className={`fas fa-${kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'}`}></i>
+                  </button>
+                )}
+                {canManageKnowledge && (
+                  <button
+                    onClick={() => handleDelete(kb.id)}
+                    className="action-btn icon-btn delete-btn"
+                  >
+                    <i className="fas fa-trash"></i>
+                  </button>
+                )}
               </div>
             </div>
           </div>
-        ))}
+        );
+        })}
       </div>
 
       {/* 删除确认弹窗 */}

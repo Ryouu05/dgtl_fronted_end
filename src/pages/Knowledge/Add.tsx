@@ -13,6 +13,7 @@ import {
   SaveQAItem
 } from '@/api/knowledge';
 import { useToast } from '@/hooks/useToast';
+import * as XLSX from 'xlsx';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
@@ -223,17 +224,22 @@ export default function KnowledgeAdd() {
 
   // 下载模板处理函数
   const handleDownloadTemplate = () => {
-    const templateContent = '问题,答案\n什么是琥珀AI数字人？,琥珀AI数字人是一个智能交互系统\n如何使用？,请参考用户手册\n';
-    const blob = new Blob(['\ufeff' + templateContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', '问答知识库模板.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // 使用 xlsx 库生成 Excel 文件
+    // 创建模板数据
+    const templateData = [
+      { '问题': '什么是琥珀AI数字人？', '答案': '琥珀AI数字人是一个智能交互系统' },
+      { '问题': '如何使用？', '答案': '请参考用户手册' }
+    ];
+
+    // 创建工作表
+    const worksheet = XLSX.utils.json_to_sheet(templateData);
+
+    // 创建工作簿
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, '问答知识库');
+
+    // 生成 Excel 文件并下载
+    XLSX.writeFile(workbook, '问答知识库模板.xlsx');
   };
 
   // 问答文件上传处理
@@ -478,7 +484,7 @@ export default function KnowledgeAdd() {
         {kbType === 'qa' && (
           <div className="form-section">
             <div className="section-title">
-              <span>问答对</span>
+              <span>问答对话</span>
               <button
                 type="button"
                 className="download-template-btn"
@@ -522,14 +528,14 @@ export default function KnowledgeAdd() {
                     <i className="fas fa-file-excel"></i>
                   </div>
                   <p className="upload-text">拖拽Excel文件到此处或点击上传</p>
-                  <p className="upload-hint">支持 .xlsx、.csv 格式，单个文件不超过10MB</p>
+                  <p className="upload-hint">支持 .xlsx 格式，单个文件不超过10MB</p>
                   <p className="upload-tips">
                     <i className="fas fa-lightbulb"></i>
                     请先下载模板，按模板格式填写后上传
                   </p>
                   <input
                     type="file"
-                    accept=".xlsx,.csv"
+                    accept=".xlsx"
                     className="file-input"
                     multiple
                     onChange={(e) => handleQaFileUpload(e.target.files)}
