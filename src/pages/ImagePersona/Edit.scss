@@ -527,6 +527,34 @@
     }
   }
 
+  .video-item-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 10px;
+
+    [data-theme="dark"] & {
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    [data-theme="light"] & {
+      border: 1px dashed rgba(0, 0, 0, 0.12);
+      background: rgba(0, 0, 0, 0.01);
+    }
+  }
+
+  .empty-video-text {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.55);
+    }
+  }
+
   .empty-videos {
     text-align: center;
     padding: 32px 0;

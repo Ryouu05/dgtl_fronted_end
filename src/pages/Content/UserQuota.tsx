@@ -10,7 +10,6 @@ interface QuotaConfig {
   figureCount: number;
   figureEditLimit: number;
   videoGenerationCount: number;
-  videoActionLimit: number;
   voiceCloneCount: number;
   storageSpace: number;
 }
@@ -19,7 +18,6 @@ const defaultConfig: QuotaConfig = {
   figureCount: 1,
   figureEditLimit: 5,
   videoGenerationCount: 1,
-  videoActionLimit: 4,
   voiceCloneCount: 1,
   storageSpace: 1024,
 };
@@ -58,14 +56,6 @@ export default function UserQuota() {
         accent: 'pink',
       },
       {
-        key: 'videoActionLimit' as const,
-        title: '????????',
-        desc: '??????????????',
-        icon: 'fas fa-film',
-        unit: '?',
-        accent: 'orange',
-      },
-      {
         key: 'voiceCloneCount' as const,
         title: '声音克隆次数',
         desc: '新用户可用的声音克隆总次数',
@@ -95,7 +85,6 @@ export default function UserQuota() {
           figureCount: Number(res.result.figureCount ?? defaultConfig.figureCount),
           figureEditLimit: Number(res.result.figureEditLimit ?? defaultConfig.figureEditLimit),
           videoGenerationCount: Number(res.result.videoGenerationCount ?? defaultConfig.videoGenerationCount),
-          videoActionLimit: Number(res.result.videoActionLimit ?? defaultConfig.videoActionLimit),
           voiceCloneCount: Number(res.result.voiceCloneCount ?? defaultConfig.voiceCloneCount),
           storageSpace: Number(res.result.storageSpace ?? defaultConfig.storageSpace),
         });
@@ -125,7 +114,6 @@ export default function UserQuota() {
           figureCount: Number(res.result.figureCount ?? quotaConfig.figureCount),
           figureEditLimit: Number(res.result.figureEditLimit ?? quotaConfig.figureEditLimit),
           videoGenerationCount: Number(res.result.videoGenerationCount ?? quotaConfig.videoGenerationCount),
-          videoActionLimit: Number(res.result.videoActionLimit ?? quotaConfig.videoActionLimit),
           voiceCloneCount: Number(res.result.voiceCloneCount ?? quotaConfig.voiceCloneCount),
           storageSpace: Number(res.result.storageSpace ?? quotaConfig.storageSpace),
         });
