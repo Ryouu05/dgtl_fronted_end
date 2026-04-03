@@ -412,8 +412,8 @@ export default function VoiceList() {
             <span className={`voice-status-badge ${voice.status === 1 ? 'status-enabled' : 'status-disabled'}`}>
               {voice.status === 1 ? '已启用' : '已禁用'}
             </span>
-            {cloneStatusText && (
-              <span className={`voice-clone-badge ${voice.taskStatus === 2 ? 'clone-success' : voice.taskStatus === 3 ? 'clone-failed' : 'clone-progress'}`}>
+            {cloneStatusText && voice.taskStatus === 2 && (
+              <span className="voice-clone-badge clone-success">
                 {cloneStatusText}
               </span>
             )}
@@ -438,23 +438,6 @@ export default function VoiceList() {
             <i className={`fas fa-${isCloning ? 'spinner fa-spin' : 'play'}`}></i>
             {isCloning ? '生成中...' : '试听'}
           </button>
-          {canManageVoice && (
-            <button
-              onClick={() => {
-                const textToClone = voice.sampleText || voice.auditionText || '';
-                if (textToClone) {
-                  handleReclone(voice.id, textToClone);
-                } else {
-                  show('请先编辑声音并设置试听文案', { type: 'warning' });
-                }
-              }}
-              className="action-btn clone-btn"
-              disabled={isCloning}
-            >
-              <i className={`fas fa-${isCloning ? 'spinner fa-spin' : 'magic'}`}></i>
-              {isCloning ? '克隆中...' : '开始克隆'}
-            </button>
-          )}
           <div className="action-group">
             {/* 启用/禁用切换按钮：仅管理员可见 */}
             {isAdmin() && (

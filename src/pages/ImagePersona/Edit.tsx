@@ -280,17 +280,31 @@ export default function FigureEdit() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const type = ACTION_TYPE_NUMBER_MAP[video.actionType];
-    if (!type) {
-      show('未知动作类型', { type: 'error' });
+    if (!file.type.includes('webm')) {
+      show('仅支持WebM格式', { type: 'error' });
       e.target.value = '';
       return;
     }
 
-    const success = await uploadVideoFile(file, type, video.sort || 1);
-    if (success) {
-      show('视频重新上传成功', { type: 'success' });
+    if (file.size > 30 * 1024 * 1024) {
+      show('视频大小不能超过30MB', { type: 'error' });
+      e.target.value = '';
+      return;
     }
+
+    setVideosMap(prev => {
+      const next = { ...prev };
+      for (const type of Object.keys(next) as ActionType[]) {
+        next[type] = next[type].map(item =>
+          item.id === video.id
+            ? { ...item, name: file.name, pendingFile: file }
+            : item
+        );
+      }
+      return next;
+    });
+
+    show('已暂存新视频，保存修改后生效', { type: 'success' });
     e.target.value = '';
   };
 

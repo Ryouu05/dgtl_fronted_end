@@ -279,6 +279,7 @@ function logOperation(config, response, isError = false) {
       status: isError ? 0 : 1,
       operatorId: user?.id || user?.userId || 'anonymous',
       operatorName: user?.username || user?.name || '匿名用户',
+      ipAddress: typeof window !== 'undefined' ? (window.clientIP || '') : '',
       errorMessage: isError ? (responseData?.message || '操作失败') : '',
     };
     
@@ -302,6 +303,12 @@ service.interceptors.response.use(
 
     if (response.config.responseType === 'blob') {
       return response;
+    }
+
+    // 保存客户端IP地址到全局变量，用于操作日志记录
+    const clientIP = response.headers['x-client-ip'];
+    if (clientIP && typeof window !== 'undefined') {
+      window.clientIP = clientIP;
     }
 
     const responseData = response.data;

@@ -32,6 +32,12 @@ export default defineConfig({
                 configure: (proxy, options) => {
                     proxy.on('proxyReq', (proxyReq, req) => {
                         console.log(`[vite-proxy] ${req.method} ${req.url} -> ${options.target}${proxyReq.path}`)
+                        // 传递真实客户端 IP
+                        const clientIP = req.socket.remoteAddress?.replace('::ffff:', '') || ''
+                        if (clientIP) {
+                            proxyReq.setHeader('X-Forwarded-For', clientIP)
+                            proxyReq.setHeader('X-Real-IP', clientIP)
+                        }
                     })
                 }
             },

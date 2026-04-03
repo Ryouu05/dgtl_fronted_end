@@ -415,7 +415,10 @@ export default function VoiceAdd() {
       if (formData.controlCmd) {
         formDataSubmit.append('controlCmd', formData.controlCmd);
       }
-      // 不传递sampleText，避免后端自动触发克隆
+      // 传递sampleText，让后端自动触发克隆
+      if (formData.sampleText) {
+        formDataSubmit.append('sampleText', formData.sampleText);
+      }
       if (formData.previewImage) {
         formDataSubmit.append('previewImage', formData.previewImage as File);
       }
@@ -448,8 +451,11 @@ export default function VoiceAdd() {
       const res = await SaveVoice(formDataSubmit as any) as any;
 
       if (res?.code === 200) {
-        show('保存成功，请点击"开始克隆"按钮', { type: 'success' });
-        navigate(`/voice?from=${fromParam}&t=` + Date.now());
+        show('声音保存成功，克隆任务已自动启动', { type: 'success' });
+        // 跳转到编辑页面查看克隆进度
+        setTimeout(() => {
+          navigate(`/voice/edit/${res.result}`);
+        }, 1500);
       } else {
         show(res?.message || '保存失败', { type: 'error' });
       }
@@ -678,65 +684,38 @@ export default function VoiceAdd() {
       return;
     }
 
-    const currentText = formData.sampleText.trim();
+    // 新增模式：提示用户需要先保存
+    if (!isEdit) {
+      show('请先点击"保存并开始克隆"按钮，保存后即可试听', { type: 'info' });
+      return;
+    }
 
-    // 检查文案是否发生变化
-    if (currentText !== lastClonedText) {
-      // 文案变化了，需要重新克隆
-      show('试听文案已变化，正在重新生成...', { type: 'info' });
+    // 编辑模式：使用后端接口播放试听音频
+    setIsGeneratingPreview(true);
+    setIsPlayingPreview(true);
 
-      // 先触发克隆
-      await handleClone();
+    try {
+      const res = await PreviewVoice({
+        voiceId: id,
+        text: formData.sampleText,
+        speed: 1.0,
+        pitch: 1.0
+      }) as any;
 
-      // 克隆完成后播放试听
-      if (isEdit && id) {
-        // 编辑模式：等待克隆任务完成
-        setIsGeneratingPreview(true);
-
-        // 轮询检查任务状态并播放
-        const checkInterval = setInterval(async () => {
-          try {
-            const statusRes = await GetVoiceTaskStatus({ id }) as any;
-            if (statusRes?.code === 200 && statusRes?.result === 2) {
-              // 任务完成，播放试听
-              clearInterval(checkInterval);
-              setIsGeneratingPreview(false);
-              playPreviewAudio(id);
-            } else if (statusRes?.result === 3) {
-              // 任务失败
-              clearInterval(checkInterval);
-              setIsGeneratingPreview(false);
-              show('声音克隆失败，无法试听', { type: 'error' });
-            }
-          } catch (error) {
-            console.error('检查任务状态失败:', error);
-          }
-        }, 3000);
-
-        // 5分钟后停止轮询
-        setTimeout(() => {
-          clearInterval(checkInterval);
-          setIsGeneratingPreview(false);
-        }, 300000);
-      } else {
-        // 新增模式：直接播放新生成的音频
-        if (ttsAudioUrl) {
-          playAudioUrl(ttsAudioUrl);
-        }
+      if (res instanceof Blob) {
+        const audioUrl = URL.createObjectURL(res);
+        const audio = new Audio(audioUrl);
+        audio.onended = () => {
+          setIsPlayingPreview(false);
+          URL.revokeObjectURL(audioUrl);
+        };
+        audio.play().catch(err => console.error('播放失败:', err));
       }
-    } else {
-      // 文案没有变化，直接播放现有音频
-      if (isEdit && id) {
-        // 编辑模式：使用后端接口播放试听音频
-        playPreviewAudio(id);
-      } else {
-        // 新增模式：播放本地生成的音频
-        if (ttsAudioUrl) {
-          playAudioUrl(ttsAudioUrl);
-        } else {
-          show('请先点击"开始克隆"按钮', { type: 'warning' });
-        }
-      }
+    } catch (error) {
+      console.error('试听失败:', error);
+      show('试听失败，请重试', { type: 'error' });
+    } finally {
+      setIsGeneratingPreview(false);
     }
   };
 
@@ -1111,7 +1090,7 @@ export default function VoiceAdd() {
                   type="button"
                   className="preview-btn"
                   onClick={handlePreview}
-                  disabled={isGeneratingPreview || cloneTaskStatus === 1}
+                  disabled={isGeneratingPreview}
                 >
                   {isGeneratingPreview ? (
                     <>
@@ -1160,81 +1139,34 @@ export default function VoiceAdd() {
           <div className="form-actions">
             {isEdit ? (
               // 编辑模式：保存修改按钮
-              <>
-                <button type="submit" className="btn-submit" disabled={saving}>
-                  {saving ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      保存中...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-save"></i>
-                      保存修改
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="btn-clone"
-                  onClick={handleClone}
-                  disabled={isCloning || cloneTaskStatus === 1}
-                >
-                  {isCloning ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      克隆中...
-                    </>
-                  ) : cloneTaskStatus === 1 ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      任务进行中...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-magic"></i>
-                      开始克隆
-                    </>
-                  )}
-                </button>
-              </>
-            ) : (
-              // 新增模式：先保存，再克隆
-              <>
-                <button type="submit" className="btn-submit" disabled={loading || isCloning}>
-                  {loading ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      保存中...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-save"></i>
-                      保存声音
-                    </>
-                  )}
-                </button>
-                {ttsAudioUrl && (
-                  <button
-                    type="button"
-                    className="btn-clone"
-                    onClick={handleClone}
-                    disabled={isCloning}
-                  >
-                    {isCloning ? (
-                      <>
-                        <i className="fas fa-spinner fa-spin"></i>
-                        克隆中...
-                      </>
-                    ) : (
-                      <>
-                        <i className="fas fa-magic"></i>
-                        开始克隆
-                      </>
-                    )}
-                  </button>
+              <button type="submit" className="btn-submit" disabled={saving}>
+                {saving ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    保存中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-save"></i>
+                    保存修改
+                  </>
                 )}
-              </>
+              </button>
+            ) : (
+              // 新增模式：保存并自动克隆
+              <button type="submit" className="btn-submit" disabled={loading}>
+                {loading ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i>
+                    保存并克隆中...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-save"></i>
+                    保存并开始克隆
+                  </>
+                )}
+              </button>
             )}
             <Link to="/voice" className="btn-cancel">
               取消
