@@ -15,9 +15,17 @@ interface AvatarVideo {
   actionType: number;
   name: string;
   videoUrl: string;
+  movUrl?: string;
   sort: number;
-  triggers?: string;
+  triggerWords?: string;
 }
+
+const getVideoDisplayName = (video: AvatarVideo) => {
+  if (video.name?.trim()) return video.name;
+  const raw = video.videoUrl || video.movUrl || '';
+  const segments = raw.split('/');
+  return segments[segments.length - 1] || '未命名视频';
+};
 
 // 后端动作类型数字 -> 前端 ActionType 字符串 映射
 const ACTION_TYPE_NUMBER_MAP: Record<number, ActionType> = {
@@ -118,7 +126,10 @@ export default function FigureEdit() {
         for (const video of res.result) {
           const type = ACTION_TYPE_NUMBER_MAP[video.actionType];
           if (type) {
-            map[type].push(video);
+            map[type].push({
+              ...video,
+              triggerWords: video.triggerWords || video.triggers || '',
+            });
           }
         }
         setVideosMap(map);
@@ -182,13 +193,13 @@ export default function FigureEdit() {
   };
 
   // 更新视频触发词
-  const updateVideoTriggers = (videoId: string, triggersStr: string) => {
+  const updateVideoTriggers = (videoId: string, triggerWords: string) => {
     setVideosMap(prev => {
       const newMap = { ...prev };
       for (const type of Object.keys(newMap) as ActionType[]) {
         if (newMap[type].some(v => v.id === videoId)) {
           newMap[type] = newMap[type].map(v =>
-            v.id === videoId ? { ...v, triggers: triggersStr } : v
+            v.id === videoId ? { ...v, triggerWords } : v
           );
           break;
         }
@@ -406,10 +417,19 @@ export default function FigureEdit() {
                         <div key={video.id} className="video-item-expanded">
                           <div className="video-header">
                             <div className="video-thumbnail video-thumbnail-clickable" onClick={() => setPreviewVideo(video)}>
+                              <video
+                                src={getFullImageUrl(video.videoUrl)}
+                                className="video-thumb-player"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
                               <i className="fas fa-play video-icon"></i>
                             </div>
                             <div className="video-info">
-                              <div className="video-name">{video.name}</div>
+                              <div className="video-name">{getVideoDisplayName(video)}</div>
+                              <div className="video-meta">WEBM: {video.videoUrl || '-'}</div>
+                              <div className="video-meta">MOV: {video.movUrl || '-'}</div>
                             </div>
                             <span className="video-status-badge status-completed">已生成</span>
                             <label className="btn-reupload-video" title="重新上传">
@@ -429,7 +449,7 @@ export default function FigureEdit() {
                               type="text"
                               className="form-input"
                               placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
-                              value={video.triggers || ''}
+                              value={video.triggerWords || ''}
                               onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
                             />
                             <span className="form-hint">输入触发后播放此视频的关键词，多个用逗号分隔</span>

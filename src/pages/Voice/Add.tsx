@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview } from '@/api/voice';
+import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview, PreviewVoice } from '@/api/voice';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
@@ -66,13 +66,14 @@ export default function VoiceAdd() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
   const [isRecognizing, setIsRecognizing] = useState(false); // ASR识别状态
-  const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS试听音频URL
-  const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS播放状态
   const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
   const [micBlockedReason, setMicBlockedReason] = useState(''); // 麦克风不可用原因（非权限拒绝）
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
   const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
   const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
+  const [previewAudioUrl, setPreviewAudioUrl] = useState<string>(''); // 试听音频URL
+  const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
 
   // 加载用户列表
   useEffect(() => {
@@ -524,29 +525,56 @@ export default function VoiceAdd() {
     }
   };
 
-  // TTS 语音合成试听
-  const handleTTSPlay = async (text: string) => {
-    if (!text.trim()) return;
+  // 试听功能 - 使用克隆的音色读出试听文本
+  const handlePreview = async () => {
+    if (!formData.sampleText.trim()) {
+      show('请输入试听文本', { type: 'error' });
+      return;
+    }
 
-    setIsPlayingTTS(true);
-    try {
-      const res = await SynthesizeSpeech({ text }) as any;
+    // 编辑模式：使用 PreviewVoice 接口
+    if (isEdit && id) {
+      setIsGeneratingPreview(true);
+      setIsPlayingPreview(true);
+      try {
+        const res = await PreviewVoice({
+          voiceId: id,
+          text: formData.sampleText
+        }) as any;
 
-      if (res?.code === 200 && res?.result?.url) {
-        const audioUrl = res.result.url;
-        setTtsAudioUrl(audioUrl);
+        console.log('试听响应:', res);
 
-        const audio = new Audio(audioUrl);
-        audio.onended = () => setIsPlayingTTS(false);
-        audio.play().catch(err => console.error('播放失败:', err));
-      } else {
-        show('语音合成失败，请重试', { type: 'error' });
-        setIsPlayingTTS(false);
+        // axios blob请求返回完整response对象，blob在data字段中
+        const blob = res?.data;
+        if (blob && blob instanceof Blob) {
+          const audioUrl = URL.createObjectURL(blob);
+          setPreviewAudioUrl(audioUrl);
+
+          const audio = new Audio(audioUrl);
+          audio.onended = () => {
+            setIsPlayingPreview(false);
+            URL.revokeObjectURL(audioUrl);
+          };
+          audio.play().catch(err => {
+            console.error('播放失败:', err);
+            show('播放失败，请重试', { type: 'error' });
+            setIsPlayingPreview(false);
+          });
+        } else {
+          console.error('响应数据格式错误:', res);
+          show('语音生成失败，请重试', { type: 'error' });
+          setIsPlayingPreview(false);
+        }
+      } catch (error) {
+        console.error('试听调用失败:', error);
+        show('语音生成失败，请重试', { type: 'error' });
+        setIsPlayingPreview(false);
+      } finally {
+        setIsGeneratingPreview(false);
       }
-    } catch (error) {
-      console.error('TTS调用失败:', error);
-      show('语音合成失败，请重试', { type: 'error' });
-      setIsPlayingTTS(false);
+    } else {
+      // 新增模式：提示用户先保存
+      show('请先保存声音后再试听', { type: 'warning' });
     }
   };
 
@@ -863,9 +891,34 @@ export default function VoiceAdd() {
                 value={formData.sampleText}
                 onChange={(e) => handleInputChange('sampleText', e.target.value)}
               />
-              {!isEdit && ttsAudioUrl && (
-                <audio src={ttsAudioUrl} controls className="tts-audio" />
-              )}
+              <div className="preview-btn-wrapper">
+                <button
+                  type="button"
+                  className="preview-btn"
+                  onClick={handlePreview}
+                  disabled={isGeneratingPreview || !isEdit}
+                >
+                  {isGeneratingPreview ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i>
+                      生成中...
+                    </>
+                  ) : isPlayingPreview ? (
+                    <>
+                      <i className="fas fa-volume-up"></i>
+                      播放中...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-play"></i>
+                      试听
+                    </>
+                  )}
+                </button>
+                {!isEdit && (
+                  <span className="preview-hint">保存后可试听</span>
+                )}
+              </div>
             </div>
           </div>
 

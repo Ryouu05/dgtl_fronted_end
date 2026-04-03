@@ -37,3 +37,11 @@ export const UpdateAgreement = (data: {
 /** 删除协议 */
 export const RemoveAgreement = (data: { id: string }) =>
   post('/Agreement/remove', data);
+
+/** 用户签署协议 */
+export const SignAgreement = (data: { agreementId: string }) =>
+  post('/Agreement/sign', data);
+
+/** 获取我已签署的协议列表 */
+export const GetMyAgreements = (params?: { type?: string }) =>
+  get('/Agreement/myAgreements', params);

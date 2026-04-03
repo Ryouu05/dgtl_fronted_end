@@ -48,8 +48,30 @@
       .upload-preview-image {
         width: 100%;
         height: 220px;
-        object-fit: cover;
+        object-fit: contain;  // 改为contain，保持图片原始比例
         display: block;
+      }
+
+      // 横向图片 (16:9)
+      &.orientation-horizontal {
+        aspect-ratio: 16 / 9;
+        min-height: auto;
+
+        .upload-preview-image {
+          height: auto;
+          aspect-ratio: 16 / 9;
+        }
+      }
+
+      // 纵向图片 (3:4)
+      &.orientation-vertical {
+        aspect-ratio: 3 / 4;
+        max-height: 400px;
+
+        .upload-preview-image {
+          height: auto;
+          aspect-ratio: 3 / 4;
+        }
       }
 
       .upload-preview-mask {

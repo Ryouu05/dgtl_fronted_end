@@ -297,6 +297,7 @@ export default function BackgroundAdd() {
                 maxSize={5 * 1024 * 1024}
                 files={uploadedFiles}
                 onFilesChange={handleFilesChange}
+                imageOrientation={formData.orientation}
                 uploadText="拖拽背景图片到此处或点击上传"
                 uploadHint="支持 JPG、JPEG、PNG 格式，不超过5MB"
                 icon={<i className="fas fa-image"></i>}
