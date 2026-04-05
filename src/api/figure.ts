@@ -9,7 +9,7 @@ export const GetFigureList = (params?: Params) => get('/Avatar/list', params);
 export const GetFigure = (params: { id: string }) => get('/Avatar/get', params);
 export const GetFigureVideoList = (params: { id?: string; avatarId?: string }) =>
   get('/Avatar/videoList', { avatarId: params.avatarId || params.id });
-export const GetFigureTaskStatus = (params: { taskId: string }) => get('/Avatar/taskStatus', params);
+export const GetFigureTaskStatus = (params: { id?: string; taskId?: string }) => get('/Avatar/taskStatus', params);
 export const SaveFigure = (data: Params) => post('/Avatar/save', data);
 export const SaveFigureByAI = (data: Params) => post('/Avatar/saveByAI', data);
 export const UploadFigureImage = (data: FormData, onUploadProgress?: (e: ProgressEvent) => void) =>

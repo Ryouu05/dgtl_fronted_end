@@ -6,7 +6,7 @@ import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type Act
 import type { FileInfo } from '@/components/FileUpload';
 import { isAdmin } from '@/utils/auth';
 import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVideosMap } from './helpers';
-import { SaveFigure, UploadFigureImage, UploadFigureVideo } from '@/api/figure';
+import { SaveFigure, SaveFigureByAI, UploadFigureImage, UploadFigureVideo } from '@/api/figure';
 import { GetUserList } from '@/api/user';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
@@ -252,7 +252,9 @@ export default function FigureAdd() {
       console.log('发送保存请求，数据:', payload);
 
       // 4. 调用真实 API
-      const response = await SaveFigure(payload) as any;
+      const response = await (formData.createType === CREATE_TYPE.AI
+        ? SaveFigureByAI(payload)
+        : SaveFigure(payload)) as any;
 
       if (response && response.code === 200) {
         const avatarId = response?.result?.id || response?.result?.Id || response?.result;

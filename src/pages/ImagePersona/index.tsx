@@ -21,6 +21,7 @@ interface Figure {
   createTime?: number;
   previewUrl?: string;
   sourceImageUrl?: string;
+  taskStatus?: number;
 }
 
 interface PageResult {
@@ -116,7 +117,8 @@ export default function FigureList() {
           createType: item.createType ?? '',
           createTime: item.createTime ?? Date.now(),
           previewUrl: item.previewUrl ?? '',
-          sourceImageUrl: item.sourceImageUrl ?? ''
+          sourceImageUrl: item.sourceImageUrl ?? '',
+          taskStatus: item.taskStatus ?? 0,
         }));
 
         console.log('===== 处理后的记录 ======');
@@ -139,6 +141,22 @@ export default function FigureList() {
   useEffect(() => {
     fetchFigures();
   }, [fetchFigures]);
+
+  useEffect(() => {
+    const hasPendingAI = figureData.some(item =>
+      item.createType === CREATE_TYPE_VALUE.AI &&
+      (item.taskStatus === 0 || item.taskStatus === 1)
+    );
+    if (!hasPendingAI) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      fetchFigures();
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [figureData, fetchFigures]);
 
   // 当路由变化时刷新列表（例如从新增/编辑页面返回）
   useEffect(() => {
@@ -288,6 +306,18 @@ export default function FigureList() {
                         <i className={`fas ${figure.createType === CREATE_TYPE_VALUE.AI ? 'fa-robot' : 'fa-upload'}`}></i>
                         {CREATE_TYPE_TEXT[figure.createType]}
                       </span>
+                      {figure.createType === CREATE_TYPE_VALUE.AI && figure.taskStatus !== undefined && (
+                        <span className={`create-type-badge ${
+                          figure.taskStatus === 2 ? 'create-upload' :
+                          figure.taskStatus === 3 ? 'status-disabled' :
+                          'create-ai'
+                        }`}>
+                          {figure.taskStatus === 0 && '排队中'}
+                          {figure.taskStatus === 1 && '生成中'}
+                          {figure.taskStatus === 2 && '已完成'}
+                          {figure.taskStatus === 3 && '生成失败'}
+                        </span>
+                      )}
                     </div>
                   )}
 
