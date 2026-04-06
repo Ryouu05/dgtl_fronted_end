@@ -42,3 +42,10 @@ import时，除了本级目录可以使用"./"引入外，其余统一使用“@
 ## 注意：
 
 当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并
+
+# 新的修改需求
+- 数据模型采用“API 类型 -> DTO -> 视图”分层：
+    - API 响应类型与 DTO 在 `src/types/user.types.ts`
+    - 映射逻辑在 `src/services/mappers/user.mapper.ts`
+    - API 调用在 `src/services/api/users.api.ts`
+    - 页面/组件消费 DTO，避免直接耦合后端字段命名

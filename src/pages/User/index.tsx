@@ -2,26 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
-import { GetUserList, ToggleUserStatus, RemoveUser, ResetPassword } from '@/api/user';
+import {
+  deleteUser,
+  deleteUsers,
+  fetchUserListViewData,
+  resetUserPassword,
+  toggleUserEnabled,
+} from '@/services/user.service';
+import type { UserListItem } from '@/types/user.types';
 import { isAdmin } from '@/utils/auth';
 import './User.scss';
-
-interface User {
-  id: string;
-  name: string;
-  code: string;
-  phone: string;
-  role: number;  // 0=管理员, 1=普通用户（后端实际定义）
-  status: number; // 1=启用, 2=禁用
-  createTime: number; // 毫秒时间戳
-}
-
-interface PageResult {
-  records: User[];  // 后端实际使用 records 字段
-  total: number;
-  page: number;
-  pageSize: number;
-}
 
 export default function UserManagement() {
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -30,7 +20,7 @@ export default function UserManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(10);
   const [total, setTotal] = useState(0);
-  const [userData, setUserData] = useState<User[]>([]);
+  const [userData, setUserData] = useState<UserListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
@@ -47,38 +37,16 @@ export default function UserManagement() {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, unknown> = { page: currentPage, pageSize };
-      if (searchKeyword) params.name = searchKeyword;
-      if (statusFilter) params.status = Number(statusFilter);
-      if (roleFilter) params.role = Number(roleFilter);
-      const res = await GetUserList(params) as { result: PageResult };
-      if (res?.result) {
-        // 后端返回的是 records 字段
-        const rawList = res.result.records ?? res.result.content ?? res.result.list ?? [];
+      const data = await fetchUserListViewData({
+        keyword: searchKeyword,
+        status: statusFilter,
+        role: roleFilter,
+        page: currentPage,
+        pageSize,
+      });
 
-        // 过滤掉无效用户数据，防止"幽灵用户"
-        const validUsers = rawList.filter((user: any) => {
-          // 必须有有效的ID和名称（或账号）才算有效用户
-          const hasValidId = user.id && user.id.trim() !== '';
-          const hasValidName = (user.name && user.name.trim() !== '') || (user.code && user.code.trim() !== '');
-          return hasValidId && hasValidName;
-        });
-
-        // 处理后端返回的指针类型数据
-        const processedList = validUsers.map((user: any) => ({
-          id: user.id ?? '',
-          name: user.name ?? '',
-          code: user.code ?? '',
-          phone: user.phone ?? '',
-          role: user.role ?? 1, // 默认普通用户
-          status: user.status ?? 1, // 默认启用
-          createTime: user.createTime ?? Date.now()
-        }));
-
-        setUserData(processedList);
-        setTotal(res.result.total ?? 0);
-        console.log('用户列表数据:', { raw: res.result, processed: processedList });
-      }
+      setUserData(data.items);
+      setTotal(data.total);
     } catch (error) {
       console.error('获取用户列表失败:', error);
     } finally {
@@ -100,8 +68,8 @@ export default function UserManagement() {
   const confirmDelete = async () => {
     if (!deleteUserId) return;
     try {
-      await RemoveUser({ id: deleteUserId });
-      fetchUsers();
+      await deleteUser(deleteUserId);
+      await fetchUsers();
     } catch { /* ignore */ }
     setShowDeleteModal(false);
     setDeleteUserId(null);
@@ -109,8 +77,8 @@ export default function UserManagement() {
 
   const toggleStatus = async (id: string, currentStatus: number) => {
     try {
-      await ToggleUserStatus({ id, status: currentStatus === 1 ? 2 : 1 } as never);
-      fetchUsers();
+      await toggleUserEnabled(id, currentStatus);
+      await fetchUsers();
     } catch { /* ignore */ }
   };
 
@@ -139,12 +107,12 @@ export default function UserManagement() {
   };
 
   const confirmBatchDelete = async () => {
-    for (const id of selectedUserIds) {
-      try { await RemoveUser({ id }); } catch { /* ignore */ }
-    }
+    try {
+      await deleteUsers(selectedUserIds);
+    } catch { /* ignore */ }
     setSelectedUserIds([]);
     setShowBatchDeleteModal(false);
-    fetchUsers();
+    await fetchUsers();
   };
 
   const handleChangePassword = (userId: string, userName: string) => {
@@ -179,7 +147,7 @@ export default function UserManagement() {
     setPasswordError('');
 
     try {
-      await ResetPassword({ id: passwordUserId, password: newPassword });
+      await resetUserPassword(passwordUserId, newPassword);
       setShowPasswordModal(false);
       setPasswordUserId(null);
       setPasswordUserName('');

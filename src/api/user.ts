@@ -1,6 +1,7 @@
 /**
  * 用户管理接口
  */
+// @ts-expect-error 本地 JS 请求封装暂未提供独立类型声明
 import { post, get } from './axios-init.js';
 
 type Params = Record<string, unknown>;

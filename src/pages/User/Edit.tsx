@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { GetUser, UpdateUser } from '@/api/user';
+import { fetchUserFormData, updateUser } from '@/services/user.service';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
@@ -25,17 +25,8 @@ export default function UserEdit() {
   const loadUserInfo = async () => {
     if (!id) return;
     try {
-      const res = await GetUser({ id }) as any;
-      if (res?.code === 200 && res?.result) {
-        const user = res.result;
-        setFormData({
-          name: user.name || '',
-          username: user.code || '',
-          phone: user.phone || '',
-          email: user.email || '',
-          role: String(user.role ?? 1)
-        });
-      }
+      const user = await fetchUserFormData(id);
+      setFormData(user);
     } catch (error) {
       console.error('加载用户信息失败:', error);
     }
@@ -60,20 +51,13 @@ export default function UserEdit() {
     setLoading(true);
 
     try {
-      const response = await UpdateUser({
-        id: id,
-        name: formData.name,
-        phone: formData.phone,
-        email: formData.email || undefined,
-        role: parseInt(formData.role)
-      }) as any;
-
-      if (response.code === 200) {
-        show('用户更新成功！', { type: 'success' });
-        setTimeout(() => navigate('/user'), 1500);
-      } else {
-        show(response.message || '更新失败', { type: 'error' });
+      if (!id) {
+        throw new Error('缺少用户ID');
       }
+
+      await updateUser(id, formData);
+      show('用户更新成功！', { type: 'success' });
+      setTimeout(() => navigate('/user'), 1500);
     } catch (error: any) {
       show(error.message || '更新失败，请稍后重试', { type: 'error' });
     } finally {

@@ -1,17 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { GetUserList } from '@/api/user';
-
-interface User {
-  id: string;
-  username: string;
-  email?: string;
-  phone?: string;
-  realName?: string;
-}
+import { fetchUserSelectOptions } from '@/services/user.service';
+import type { UserSelectOption } from '@/types/user.types';
 
 interface UserSelectProps {
   value?: string;
-  onChange?: (userId: string, user?: User) => void;
+  onChange?: (userId: string, user?: UserSelectOption) => void;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
@@ -24,7 +17,7 @@ export default function UserSelect({
   placeholder = '请选择用户',
   className = ''
 }: UserSelectProps) {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<UserSelectOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -36,21 +29,8 @@ export default function UserSelect({
   const loadUsers = async () => {
     try {
       setLoading(true);
-      const res = await GetUserList({ 
-        page: 1, 
-        pageSize: 50,
-        keyword: search || undefined
-      }) as any;
-      
-      if (res?.code === 200 && res?.result?.data) {
-        setUsers(res.result.data.map((user: any) => ({
-          id: user.id,
-          username: user.username,
-          email: user.email,
-          phone: user.phone,
-          realName: user.realName
-        })));
-      }
+      const options = await fetchUserSelectOptions(search, 50);
+      setUsers(options);
     } catch (error) {
       console.error('加载用户列表失败:', error);
     } finally {
@@ -72,7 +52,7 @@ export default function UserSelect({
     }
   };
 
-  const handleSelectUser = (user: User) => {
+  const handleSelectUser = (user: UserSelectOption) => {
     if (onChange) {
       onChange(user.id, user);
     }

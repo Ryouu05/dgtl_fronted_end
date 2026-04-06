@@ -1,14 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SaveUser } from '@/api/user';
+import { createUser } from '@/services/user.service';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
-
-interface Permission {
-  id: string;
-  label: string;
-  checked: boolean;
-}
 
 export default function UserAdd() {
   const navigate = useNavigate();
@@ -23,16 +17,6 @@ export default function UserAdd() {
     email: '',
     role: '1' // 1=普通用户, 0=管理员（后端实际定义）
   });
-  const [permissions, setPermissions] = useState<Permission[]>([
-    { id: 'avatar', label: '形象管理', checked: true },
-    { id: 'figure', label: '数字人管理', checked: true },
-    { id: 'background', label: '背景管理', checked: true },
-    { id: 'voice', label: '声音管理', checked: true },
-    { id: 'knowledge', label: '知识库管理', checked: true },
-    { id: 'resource', label: '资源管理', checked: false }
-    // { id: 'content', label: '内容管理', checked: false },
-    // { id: 'user', label: '用户管理', checked: false }
-  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,23 +50,19 @@ export default function UserAdd() {
     setLoading(true);
 
     try {
-      const response = await SaveUser({
+      await createUser({
         name: formData.name,
-        code: formData.username,
+        username: formData.username,
         phone: formData.phone,
         password: formData.password,
-        email: formData.email || undefined,
-        role: parseInt(formData.role) // 转换为数字：0=管理员，1=普通用户
-      }) as any;
+        email: formData.email,
+        role: formData.role
+      });
 
-      if (response.code === 200) {
-        show('用户创建成功！', { type: 'success' });
-        setTimeout(() => {
-          navigate('/user');
-        }, 1500);
-      } else {
-        show(response.message || '创建失败', { type: 'error' });
-      }
+      show('用户创建成功！', { type: 'success' });
+      setTimeout(() => {
+        navigate('/user');
+      }, 1500);
     } catch (error: any) {
       show(error.message || '创建失败，请稍后重试', { type: 'error' });
     } finally {
@@ -92,12 +72,6 @@ export default function UserAdd() {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const togglePermission = (id: string) => {
-    setPermissions(prev => prev.map(p =>
-      p.id === id ? { ...p, checked: !p.checked } : p
-    ));
   };
 
   return (
