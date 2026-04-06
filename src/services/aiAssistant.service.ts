@@ -1,0 +1,139 @@
+import {
+  GetAIAssistantList,
+  SaveAIAssistant,
+  UpdateAIAssistant,
+} from '@/services/api/aiAssistant';
+import { GetDocKnowledgeFileList, GetDocKnowledgeList } from '@/services/api/knowledge';
+import { GetVoiceList } from '@/services/api/voice';
+import {
+  createDefaultAIAssistantConfigState,
+  createDefaultAIAssistantPresetQAs,
+  isVisibleAIAssistant,
+  mapAIAssistantConfigState,
+  mapAIAssistantKnowledgeBaseFile,
+  mapAIAssistantKnowledgeBaseOption,
+  mapAIAssistantPresetQuestionItems,
+  mapAIAssistantVoiceOption,
+  toSaveAIAssistantPayload,
+} from '@/services/mappers/aiAssistant.mapper';
+import { isVisibleKnowledge } from '@/services/mappers/knowledge.mapper';
+import { isVisibleVoice } from '@/services/mappers/voice.mapper';
+import type {
+  AIAssistantConfigState,
+  AIAssistantConfigViewData,
+  AIAssistantKnowledgeBaseFile,
+  AIAssistantKnowledgeBaseOption,
+  AIAssistantPresetQuestionItem,
+  AIAssistantVoiceOption,
+} from '@/types/aiAssistant.types';
+
+const AI_ASSISTANT_LIST_PARAMS = {
+  page: 1,
+  pageSize: 100,
+};
+
+const VOICE_LIST_PARAMS = {
+  page: 1,
+  pageSize: 500,
+  status: 0,
+};
+
+const uniqueIds = (items: string[]): string[] => {
+  return Array.from(new Set(items.map((item) => item.trim()).filter(Boolean)));
+};
+
+const getAssistantUpdatedAt = (timestampA: number, timestampB: number): number => {
+  return Math.max(timestampA, timestampB, 0);
+};
+
+export {
+  createDefaultAIAssistantConfigState,
+  createDefaultAIAssistantPresetQAs,
+};
+
+export const fetchAIAssistantConfigViewData = async (): Promise<AIAssistantConfigViewData> => {
+  const response = await GetAIAssistantList(AI_ASSISTANT_LIST_PARAMS);
+  const assistants = (response?.result?.records ?? []).filter(isVisibleAIAssistant);
+
+  if (assistants.length === 0) {
+    return {
+      config: createDefaultAIAssistantConfigState(),
+      presetQAs: createDefaultAIAssistantPresetQAs(),
+    };
+  }
+
+  const latestAssistant = [...assistants].sort((assistantA, assistantB) => {
+    return (
+      getAssistantUpdatedAt(assistantB.updateTime, assistantB.createTime) -
+      getAssistantUpdatedAt(assistantA.updateTime, assistantA.createTime)
+    );
+  })[0];
+
+  return {
+    config: mapAIAssistantConfigState(latestAssistant),
+    presetQAs: mapAIAssistantPresetQuestionItems(latestAssistant.presetQuestions),
+  };
+};
+
+export const fetchAIAssistantKnowledgeBaseOptions = async (): Promise<
+  AIAssistantKnowledgeBaseOption[]
+> => {
+  const response = await GetDocKnowledgeList({ tab: 'system' });
+
+  return (response?.result?.records ?? [])
+    .filter((item) => isVisibleKnowledge(item) && item.userId.trim() === '')
+    .map(mapAIAssistantKnowledgeBaseOption);
+};
+
+export const fetchAIAssistantVoiceOptions = async (): Promise<AIAssistantVoiceOption[]> => {
+  const response = await GetVoiceList(VOICE_LIST_PARAMS);
+
+  return (response?.result?.records ?? [])
+    .filter(isVisibleVoice)
+    .map(mapAIAssistantVoiceOption);
+};
+
+export const fetchAIAssistantKnowledgeBaseFiles = async (
+  knowledgeBaseIds: string[],
+): Promise<AIAssistantKnowledgeBaseFile[]> => {
+  const uniqueKnowledgeBaseIds = uniqueIds(knowledgeBaseIds);
+  const fileGroups = await Promise.all(
+    uniqueKnowledgeBaseIds.map(async (kbId) => {
+      const response = await GetDocKnowledgeFileList({ kbId });
+
+      return (response?.result?.records ?? [])
+        .filter((file) => file.id.trim() !== '' || file.name.trim() !== '')
+        .map((file) => mapAIAssistantKnowledgeBaseFile(file, kbId));
+    }),
+  );
+
+  return fileGroups.flat();
+};
+
+export const saveAIAssistantConfig = async (
+  config: AIAssistantConfigState,
+  presetQAs: AIAssistantPresetQuestionItem[],
+): Promise<string> => {
+  const payload = toSaveAIAssistantPayload({
+    ...config,
+    presetQuestions: presetQAs.map(({ question, answer }) => ({ question, answer })),
+  });
+
+  if (config.id.trim()) {
+    await UpdateAIAssistant({
+      id: config.id,
+      ...payload,
+    });
+
+    return config.id;
+  }
+
+  const response = await SaveAIAssistant(payload);
+  const assistantId = response?.result?.trim() || '';
+
+  if (!assistantId) {
+    throw new Error('保存 AI 配置失败');
+  }
+
+  return assistantId;
+};

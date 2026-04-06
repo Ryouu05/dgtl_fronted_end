@@ -2,70 +2,38 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import {
-  GetAIAssistantList,
-  SaveAIAssistant,
-  UpdateAIAssistant,
-} from '@/api/aiAssistant.ts';
-import {
-  GetDocKnowledgeList,
-  GetDocKnowledgeFileList,
-} from '@/api/knowledge';
-import { GetVoiceList } from '@/api/voice';
+  createDefaultAIAssistantConfigState,
+  fetchAIAssistantConfigViewData,
+  fetchAIAssistantKnowledgeBaseFiles,
+  fetchAIAssistantKnowledgeBaseOptions,
+  fetchAIAssistantVoiceOptions,
+  saveAIAssistantConfig,
+} from '@/services/aiAssistant.service';
 import { useToast } from '@/hooks/useToast';
+import type {
+  AIAssistantConfigState,
+  AIAssistantKnowledgeBaseFile,
+  AIAssistantKnowledgeBaseOption,
+  AIAssistantPresetQuestionItem,
+  AIAssistantVoiceOption,
+} from '@/types/aiAssistant.types';
 import './AiConfig.scss';
-
-interface PresetQA {
-  id: number;
-  question: string;
-  answer: string;
-}
-
-interface KnowledgeBase {
-  id: string;
-  name: string;
-  type: 'doc' | 'qa';
-  status: 'enabled' | 'disabled';
-}
-
-interface KBFile {
-  id: string;
-  fileName: string;
-  fileSize: number;
-  status: number;
-  createTime: number;
-  kbId?: string;
-}
-
-interface Voice {
-  id: string;
-  name: string;
-  status: number;
-}
 
 export default function AiConfig() {
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
 
-  const [config, setConfig] = useState({
-    id: '',
-    aiName: 'AI助手',
-    systemPrompt: '',
-    greetings: ['您好！欢迎来到我们的智能客服系统。'],
-    voiceId: '',
-    knowledgeBaseIds: [] as string[],
-    excludedFileIds: [] as string[],
-    maxTokens: 2000,
-    temperature: 0.7,
-  });
-
-  const [presetQAs, setPresetQAs] = useState<PresetQA[]>([]);
-  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
-  const [voices, setVoices] = useState<Voice[]>([]);
+  const [config, setConfig] = useState<AIAssistantConfigState>(() =>
+    createDefaultAIAssistantConfigState(),
+  );
+  const [presetQAs, setPresetQAs] = useState<AIAssistantPresetQuestionItem[]>([]);
+  const [knowledgeBases, setKnowledgeBases] = useState<AIAssistantKnowledgeBaseOption[]>([]);
+  const [voices, setVoices] = useState<AIAssistantVoiceOption[]>([]);
   const [loadingKB, setLoadingKB] = useState(false);
   const [loadingVoice, setLoadingVoice] = useState(false);
 
   // 知识库文件
-  const [kbFiles, setKbFiles] = useState<KBFile[]>([]);
+  const [kbFiles, setKbFiles] = useState<AIAssistantKnowledgeBaseFile[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
 
   // 新增 QA 弹窗
@@ -74,185 +42,113 @@ export default function AiConfig() {
   const [newAnswer, setNewAnswer] = useState('');
 
   useEffect(() => {
-    loadAIConfig();
-    loadKnowledgeBases();
-    loadVoices();
+    let isMounted = true;
+
+    const loadAIConfig = async () => {
+      try {
+        const data = await fetchAIAssistantConfigViewData();
+        if (!isMounted) {
+          return;
+        }
+
+        setConfig(data.config);
+        setPresetQAs(data.presetQAs);
+      } catch (error) {
+        console.error('加载 AI 配置失败:', error);
+      }
+    };
+
+    const loadKnowledgeBases = async () => {
+      setLoadingKB(true);
+      try {
+        const items = await fetchAIAssistantKnowledgeBaseOptions();
+        if (isMounted) {
+          setKnowledgeBases(items);
+        }
+      } catch (error) {
+        console.error('加载知识库列表失败:', error);
+      } finally {
+        if (isMounted) {
+          setLoadingKB(false);
+        }
+      }
+    };
+
+    const loadVoices = async () => {
+      setLoadingVoice(true);
+      try {
+        const items = await fetchAIAssistantVoiceOptions();
+        if (isMounted) {
+          setVoices(items);
+        }
+      } catch (error) {
+        console.error('加载声音列表失败:', error);
+      } finally {
+        if (isMounted) {
+          setLoadingVoice(false);
+        }
+      }
+    };
+
+    void loadAIConfig();
+    void loadKnowledgeBases();
+    void loadVoices();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // 当关联知识库变化时，加载所有选中知识库的文件列表
   useEffect(() => {
-    if (config.knowledgeBaseIds.length > 0) {
-      setLoadingFiles(true);
-      Promise.all(config.knowledgeBaseIds.map((kbId) => loadKBFilesFor(kbId))).then((results) => {
-        setKbFiles(results.flat());
-        setLoadingFiles(false);
-      });
-    } else {
+    let isMounted = true;
+    const knowledgeBaseIds = Array.from(
+      new Set(config.knowledgeBaseIds.map((id) => id.trim()).filter(Boolean)),
+    );
+
+    if (knowledgeBaseIds.length === 0) {
       setKbFiles([]);
       setLoadingFiles(false);
+      return () => {
+        isMounted = false;
+      };
     }
-  }, [config.knowledgeBaseIds]);
 
-  const loadAIConfig = async () => {
-    try {
-      const listRes = (await GetAIAssistantList({ page: 1, pageSize: 100 })) as any;
-
-      if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
-        const records = listRes.result.records;
-        const latestRecord = records.sort((a: any, b: any) => {
-          const timeA = a.updateTime || a.createTime || 0;
-          const timeB = b.updateTime || b.createTime || 0;
-          return timeB - timeA;
-        })[0];
-
-        setConfig({
-          id: latestRecord.id || '',
-          aiName: latestRecord.name || 'AI助手',
-          systemPrompt: latestRecord.systemPrompt || '',
-          greetings: Array.isArray(latestRecord.greetings) ? latestRecord.greetings : ['您好！欢迎来到我们的智能客服系统。'],
-          voiceId: latestRecord.voiceId || '',
-          knowledgeBaseIds: Array.isArray(latestRecord.knowledgeIds) ? latestRecord.knowledgeIds : [],
-          excludedFileIds: Array.isArray(latestRecord.excludedFileIds) ? latestRecord.excludedFileIds : [],
-          maxTokens: latestRecord.maxTokens || 2000,
-          temperature: latestRecord.temperature || 0.7,
-        });
-
-        // 解析预设问答（兼容新旧格式）
-        if (latestRecord.presetQuestions) {
-          try {
-            let data = latestRecord.presetQuestions;
-            if (typeof data === 'string') {
-              data = JSON.parse(data);
-            }
-            if (Array.isArray(data)) {
-              setPresetQAs(
-                data.map((item: any, index: number) => ({
-                  id: index + 1,
-                  question: typeof item === 'string' ? item : (item.question || ''),
-                  answer: typeof item === 'string' ? '' : (item.answer || ''),
-                }))
-              );
-            }
-          } catch (e) {
-            console.error('解析 presetQuestions 失败:', e);
-          }
+    const loadFiles = async () => {
+      setLoadingFiles(true);
+      try {
+        const files = await fetchAIAssistantKnowledgeBaseFiles(knowledgeBaseIds);
+        if (isMounted) {
+          setKbFiles(files);
         }
-      } else {
-        setPresetQAs([
-          { id: 1, question: '如何使用数字人系统？', answer: '您可以创建数字人、配置形象和声音，然后通过对话或预设问答与用户互动。' },
-          { id: 2, question: '如何创建新的数字人？', answer: '进入形象管理页面，上传形象图片，配置声音参数，即可快速创建数字人。' },
-        ]);
+      } catch (error) {
+        console.error('加载知识库文件列表失败:', error);
+      } finally {
+        if (isMounted) {
+          setLoadingFiles(false);
+        }
       }
-    } catch (error) {
-      console.error('加载 AI 配置失败:', error);
-    }
-  };
+    };
 
-  const loadKnowledgeBases = async () => {
-    setLoadingKB(true);
-    try {
-      const [docRes] = await Promise.all([
-        GetDocKnowledgeList({ tab: 'system' }) as any,
-      ]);
+    void loadFiles();
 
-      const allKnowledgeBases: KnowledgeBase[] = [];
-
-      if (docRes?.code === 200) {
-        let docRecords = docRes?.result?.records || docRes?.result?.list || [];
-        if (!Array.isArray(docRecords)) docRecords = [];
-        allKnowledgeBases.push(
-          ...docRecords.map((item: any) => ({
-            id: item.id || item.Id || '',
-            name: item.name || item.Name || '未命名知识库',
-            type: 'doc' as const,
-            status: item.status === 1 || item.status === 'enabled' ? 'enabled' : 'disabled',
-          }))
-        );
-      }
-
-      setKnowledgeBases(allKnowledgeBases);
-    } catch (error) {
-      console.error('加载知识库列表失败:', error);
-    } finally {
-      setLoadingKB(false);
-    }
-  };
-
-  const loadVoices = async () => {
-    setLoadingVoice(true);
-    try {
-      const res = (await GetVoiceList({ page: 1, pageSize: 500, status: 0 })) as any;
-      if (res?.code === 200) {
-        let records = res?.result?.records || res?.result?.list || [];
-        if (!Array.isArray(records)) records = [];
-        setVoices(
-          records.map((item: any) => ({
-            id: item.id || item.Id || '',
-            name: item.name || item.Name || '未命名声音',
-            status: item.status ?? 0,
-          }))
-        );
-      }
-    } catch (error) {
-      console.error('加载声音列表失败:', error);
-    } finally {
-      setLoadingVoice(false);
-    }
-  };
-
-  const loadKBFilesFor = async (kbId: string): Promise<KBFile[]> => {
-    try {
-      const res = (await GetDocKnowledgeFileList({ kbId })) as any;
-      if (res?.code === 200) {
-        let files = res?.result?.list || res?.result?.records || res?.result || [];
-        if (!Array.isArray(files)) files = [];
-        return files.map((f: any) => ({
-          id: f.id || f.Id || '',
-          fileName: f.fileName || f.name || f.FileName || '未知文件',
-          fileSize: f.fileSize || f.size || f.FileSize || 0,
-          status: f.status ?? 1,
-          createTime: f.createTime || f.CreateTime || 0,
-          kbId,
-        }));
-      }
-    } catch (error) {
-      console.error('加载知识库文件列表失败:', error);
-    }
-    return [];
-  };
+    return () => {
+      isMounted = false;
+    };
+  }, [config.knowledgeBaseIds]);
 
   const handleSave = async () => {
     setLoading(true);
     try {
-      const payload = {
-        name: config.aiName,
-        systemPrompt: config.systemPrompt,
-        greetings: config.greetings,
-        voiceId: config.voiceId,
-        knowledgeIds: config.knowledgeBaseIds,
-        excludedFileIds: config.excludedFileIds,
-        maxTokens: config.maxTokens,
-        temperature: config.temperature,
-        presetQuestions: presetQAs.map(({ question, answer }) => ({ question, answer })),
-      };
+      const assistantId = await saveAIAssistantConfig(config, presetQAs);
 
-      let response;
-      if (config.id) {
-        response = (await UpdateAIAssistant({ id: config.id, ...payload })) as any;
-      } else {
-        response = (await SaveAIAssistant(payload)) as any;
+      show('AI配置保存成功', { type: 'success' });
+      if (!config.id && assistantId) {
+        setConfig((prev) => ({ ...prev, id: assistantId }));
       }
-
-      if (response.code === 200) {
-        show('AI配置保存成功', { type: 'success' });
-        if (!config.id && response.result?.id) {
-          setConfig((prev) => ({ ...prev, id: response.result.id }));
-        }
-      } else {
-        show(response.message || '保存失败', { type: 'error' });
-      }
-    } catch (error: any) {
-      show(error.message || '保存失败，请稍后重试', { type: 'error' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '保存失败，请稍后重试';
+      show(message, { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -265,14 +161,14 @@ export default function AiConfig() {
     }
     setPresetQAs((prev) => [
       ...prev,
-      { id: Date.now(), question: newQuestion.trim(), answer: newAnswer.trim() },
+      { id: String(Date.now()), question: newQuestion.trim(), answer: newAnswer.trim() },
     ]);
     setNewQuestion('');
     setNewAnswer('');
     setShowAddQA(false);
   };
 
-  const removeQA = (id: number) => {
+  const removeQA = (id: string) => {
     setPresetQAs((prev) => prev.filter((q) => q.id !== id));
   };
 
@@ -280,7 +176,7 @@ export default function AiConfig() {
   const handleExcludeFile = (fileId: string) => {
     setConfig((prev) => ({
       ...prev,
-      excludedFileIds: [...prev.excludedFileIds, fileId],
+      excludedFileIds: Array.from(new Set([...prev.excludedFileIds, fileId])),
     }));
     show('已排除该文件', { type: 'success' });
   };
@@ -504,7 +400,7 @@ export default function AiConfig() {
                         if (e.target.checked) {
                           setConfig((prev) => ({
                             ...prev,
-                            knowledgeBaseIds: [...prev.knowledgeBaseIds, kb.id],
+                            knowledgeBaseIds: Array.from(new Set([...prev.knowledgeBaseIds, kb.id])),
                           }));
                         } else {
                           handleUnlinkKB(kb.id);
