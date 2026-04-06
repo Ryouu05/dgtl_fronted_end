@@ -1,109 +1,62 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
-import { GetLibraryList } from '@/api/resourceLibrary';
-import { LibrarySource, LibraryType, type BaseLibrary } from '@/types/resourceLibrary';
+import { fetchResourceLibraryOverviewViewData } from '@/services/resourceLibrary.service';
+import type {
+  ResourceLibraryOverviewItem,
+  ResourceLibraryTab,
+} from '@/types/resourceLibrary.types';
 import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
-interface ResourceItem extends BaseLibrary {
-  type: 'video' | 'doc';
-  contentCount: number;
-  contentUnit: string;
-  updateTimeDisplay: string;
-  updateTimeValue: number;
-}
-
-const formatDateTime = (raw: unknown): string => {
-  if (raw === null || raw === undefined || raw === '') {
-    return '-';
-  }
-  const num = Number(raw);
-  if (!Number.isNaN(num) && num > 0) {
-    return new Date(num).toLocaleString('zh-CN');
-  }
-  if (typeof raw === 'string') {
-    return raw;
-  }
-  return '-';
-};
-
-const normalizeLibraryItem = (item: any, type: 'video' | 'doc'): ResourceItem => {
-  const id = item?.Id || item?.id || item?.baseEntity?.id || '';
-  const name = item?.Name || item?.name || item?.baseEntity?.name || '';
-  const fileCount = Number(item?.FileCount ?? item?.fileCount ?? 0) || 0;
-  const status = Number(item?.Status ?? item?.status ?? 2) || 2;
-  const updateTimeRaw =
-    item?.UpdateAt ||
-    item?.updateAt ||
-    item?.UpdateTime ||
-    item?.updateTime ||
-    item?.CreateAt ||
-    item?.createAt ||
-    item?.CreateTime ||
-    item?.createTime ||
-    item?.baseEntity?.updateAt ||
-    item?.baseEntity?.updateTime ||
-    item?.baseEntity?.createAt ||
-    item?.baseEntity?.createTime;
-
-  const updateTimeNum = Number(updateTimeRaw);
-  const updateTimeValue = Number.isNaN(updateTimeNum) ? 0 : updateTimeNum;
-
-  return {
-    ...item,
-    id,
-    name,
-    type,
-    fileCount,
-    status,
-    updateTime: updateTimeValue,
-    contentCount: fileCount,
-    contentUnit: type === 'video' ? '个视频' : '份文档',
-    updateTimeDisplay: formatDateTime(updateTimeRaw),
-  } as ResourceItem;
-};
-
 export default function ResourceLibraryList() {
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
-  const [resourceList, setResourceList] = useState<ResourceItem[]>([]);
+  const [currentTab, setCurrentTab] = useState<ResourceLibraryTab>('system');
+  const [resourceList, setResourceList] = useState<ResourceLibraryOverviewItem[]>(
+    [],
+  );
   const [loading, setLoading] = useState(false);
+  const isAdminUser = isAdmin();
 
-  const tabLabels = isAdmin()
+  const tabLabels = isAdminUser
     ? { system: '系统资源库', mine: '用户资源库' }
     : { system: '公共资源库', mine: '我的资源库' };
 
   useEffect(() => {
+    let mounted = true;
+
     const fetchResourceList = async () => {
       setLoading(true);
       try {
-        const source = currentTab === 'system' ? LibrarySource.SYSTEM : LibrarySource.USER;
-        const [videoRes, docRes] = await Promise.all([
-          GetLibraryList({ source, page: 1, pageSize: 100 }, LibraryType.VIDEO, isAdmin) as any,
-          GetLibraryList({ source, page: 1, pageSize: 100 }, LibraryType.DOC, isAdmin) as any
-        ]);
+        const data = await fetchResourceLibraryOverviewViewData(currentTab);
+        if (!mounted) {
+          return;
+        }
 
-        const mergedList: ResourceItem[] = [];
-        if (videoRes?.code === 200) {
-          mergedList.push(...(videoRes?.result?.records || []).map((item: any) => normalizeLibraryItem(item, 'video')));
-        }
-        if (docRes?.code === 200) {
-          mergedList.push(...(docRes?.result?.records || []).map((item: any) => normalizeLibraryItem(item, 'doc')));
-        }
-        setResourceList(mergedList);
+        setResourceList(data.items);
       } catch (error) {
-        console.error('fetch resource list failed', error);
-        setResourceList([]);
+        console.error('获取资源库列表失败:', error);
+        if (mounted) {
+          setResourceList([]);
+        }
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
+
     fetchResourceList();
+
+    return () => {
+      mounted = false;
+    };
   }, [currentTab]);
 
   const videoList = resourceList.filter((r) => r.type === 'video');
   const docList = resourceList.filter((r) => r.type === 'doc');
-  const recentList = [...resourceList].sort((a, b) => (b.updateTimeValue || 0) - (a.updateTimeValue || 0)).slice(0, 5);
+  const recentList = [...resourceList]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 5);
 
   return (
     <div className="resource-library-page">
@@ -112,7 +65,7 @@ export default function ResourceLibraryList() {
           <h1 className="page-title">资源库管理</h1>
           <p className="page-subtitle">管理视频资源和文档资源</p>
         </div>
-        <Link to="/resource-library/add" className="btn-primary">
+        <Link to={`/resource-library/add?from=${currentTab}`} className="btn-primary">
           <i className="fas fa-plus"></i> 新增资源库
         </Link>
       </div>
@@ -135,7 +88,7 @@ export default function ResourceLibraryList() {
           </div>
           <div className="resource-type-stats">
             <div className="stat-item"><span className="stat-label">资源库数量</span><span className="stat-value video-color">{videoList.length}</span></div>
-            <div className="stat-item"><span className="stat-label">视频数量</span><span className="stat-value video-color">{videoList.reduce((sum, r) => sum + (r.fileCount || 0), 0)}</span></div>
+            <div className="stat-item"><span className="stat-label">视频数量</span><span className="stat-value video-color">{videoList.reduce((sum, r) => sum + r.contentCount, 0)}</span></div>
           </div>
         </Link>
 
@@ -147,7 +100,7 @@ export default function ResourceLibraryList() {
           </div>
           <div className="resource-type-stats">
             <div className="stat-item"><span className="stat-label">资源库数量</span><span className="stat-value doc-color">{docList.length}</span></div>
-            <div className="stat-item"><span className="stat-label">文档数量</span><span className="stat-value doc-color">{docList.reduce((sum, r) => sum + (r.fileCount || 0), 0)}</span></div>
+            <div className="stat-item"><span className="stat-label">文档数量</span><span className="stat-value doc-color">{docList.reduce((sum, r) => sum + r.contentCount, 0)}</span></div>
           </div>
         </Link>
       </div>
@@ -177,8 +130,8 @@ export default function ResourceLibraryList() {
                     <td>{item.name}</td>
                     <td><span className={`badge badge-${item.type}`}>{item.type === 'video' ? '视频' : '文档'}</span></td>
                     <td>{item.contentCount} {item.contentUnit}</td>
-                    <td><span className={`status-badge ${item.status === 1 ? 'status-enabled' : 'status-disabled'}`}>{item.status === 1 ? '启用' : '禁用'}</span></td>
-                    <td>{item.updateTimeDisplay}</td>
+                    <td><span className={`status-badge ${item.status === 'enabled' ? 'status-enabled' : 'status-disabled'}`}>{item.status === 'enabled' ? '启用' : '禁用'}</span></td>
+                    <td>{item.updateTime}</td>
                   </tr>
                 ))}
               </tbody>

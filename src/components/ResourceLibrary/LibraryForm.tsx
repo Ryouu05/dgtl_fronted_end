@@ -10,9 +10,15 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
-import { CreateLibrary, UpdateLibrary } from '@/api/resourceLibrary';
-import { GetUserList } from '@/api/user';
 import { useToast } from '@/hooks/useToast';
+import {
+  createResourceLibrary,
+  updateResourceLibrary,
+} from '@/services/resourceLibrary.service';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import type { ResourceLibraryOwnerType } from '@/types/resourceLibrary.types';
+import type { UserSelectOption } from '@/types/user.types';
+import { getCurrentUserId } from '@/utils/resourcePermission';
 import './LibraryForm.scss';
 
 interface LibraryFormProps {
@@ -22,6 +28,8 @@ interface LibraryFormProps {
   returnPath?: string;
   showTypeSelector?: boolean;
   onTypeChange?: (type: 'video' | 'doc') => void;
+  defaultOwnerType?: ResourceLibraryOwnerType;
+  defaultUserId?: string;
 }
 
 export default function LibraryForm({
@@ -30,7 +38,9 @@ export default function LibraryForm({
   isAdmin,
   returnPath,
   showTypeSelector = false,
-  onTypeChange
+  onTypeChange,
+  defaultOwnerType,
+  defaultUserId,
 }: LibraryFormProps) {
   const navigate = useNavigate();
   const { show } = useToast();
@@ -41,31 +51,54 @@ export default function LibraryForm({
     description: initialData?.description || ''
   });
 
-  const [ownerType, setOwnerType] = useState<'system' | 'user'>(
-    !initialData?.userId ? 'system' : 'user'
+  const [ownerType, setOwnerType] = useState<ResourceLibraryOwnerType>(
+    initialData?.userId
+      ? 'user'
+      : defaultOwnerType || (isAdmin ? 'system' : 'user')
   );
-  const [userList, setUserList] = useState<any[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState('');
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState(
+    initialData?.userId || defaultUserId || (isAdmin ? '' : getCurrentUserId())
+  );
   const [loading, setLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   // 加载用户列表
   useEffect(() => {
-    if (isAdmin) {
+    if (isAdmin && !isEditMode) {
       loadUserList();
     }
-  }, [isAdmin]);
+  }, [isAdmin, isEditMode]);
 
   const loadUserList = async () => {
     try {
-      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      if (res?.code === 200) {
-        const records = res?.result?.records || res?.result?.list || [];
-        setUserList(records);
-      }
+      const users = await fetchUserSelectOptions('', 1000);
+      setUserList(users);
     } catch (error) {
       console.error('加载用户列表失败:', error);
     }
+  };
+
+  const resolveOwnerId = (): string | undefined => {
+    if (isAdmin) {
+      if (ownerType === 'system') {
+        return undefined;
+      }
+
+      const targetUserId = selectedUserId.trim();
+      if (!targetUserId) {
+        throw new Error('请选择用户');
+      }
+
+      return targetUserId;
+    }
+
+    const currentUserId = (selectedUserId || defaultUserId || getCurrentUserId()).trim();
+    if (!currentUserId) {
+      throw new Error('用户信息获取失败，请重新登录');
+    }
+
+    return currentUserId;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -82,7 +115,7 @@ export default function LibraryForm({
       return;
     }
 
-    if (ownerType === 'user' && !selectedUserId) {
+    if (isAdmin && ownerType === 'user' && !selectedUserId.trim()) {
       show('请选择用户', { type: 'error' });
       return;
     }
@@ -91,19 +124,20 @@ export default function LibraryForm({
     try {
       if (isEditMode && initialData) {
         // 编辑模式
-        await UpdateLibrary({
+        await updateResourceLibrary({
           id: initialData.id,
           name: formData.name,
           description: formData.description,
           type: libraryType
         });
       } else {
+        const ownerId = resolveOwnerId();
+
         // 新增模式
-        await CreateLibrary({
+        await createResourceLibrary({
           name: formData.name,
           description: formData.description,
-          // userId为空表示公共资源，有值表示私有资源
-          userId: ownerType === 'user' ? selectedUserId : '',
+          ...(ownerId !== undefined ? { userId: ownerId } : {}),
           type: libraryType
         });
       }
@@ -135,9 +169,6 @@ export default function LibraryForm({
     const listPath = returnPath || defaultPath;
     navigate(listPath);
   };
-
-  const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
-  const listPath = returnPath || defaultPath;
 
   return (
     <div className="library-form-page">
@@ -215,7 +246,7 @@ export default function LibraryForm({
                   <option value="">请选择用户</option>
                   {userList.map(user => (
                     <option key={user.id} value={user.id}>
-                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
                     </option>
                   ))}
                 </FormSelect>
