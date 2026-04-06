@@ -50,8 +50,17 @@ import 规范：
 - `src/pages/DigitalHuman/Edit/index.tsx` 当前不是路由生效入口，后续维护前需先确认是否仍在使用
 若后续改造形象管理（/avatar），保持新增页与编辑页分离，只调整数据层与页面数据消费方式，不合并页面结构
 
+当前知识库管理（/knowledge）已按新数据层模式完成列表页 / 新增页 / 详情页改造，当前路由入口为：
+- `/knowledge` 使用 `src/pages/Knowledge/index.tsx`
+- `/knowledge/doc` 使用 `src/pages/Knowledge/Doc.tsx`
+- `/knowledge/qa` 使用 `src/pages/Knowledge/Qa.tsx`
+- `/knowledge/add` 使用 `src/pages/Knowledge/Add.tsx`
+- `/knowledge/doc/:id` 使用 `src/pages/Knowledge/DocDetail.tsx`
+- `/knowledge/qa/:id` 使用 `src/pages/Knowledge/QaDetail.tsx`
+- `/knowledge/edit/:id` 当前仍使用 `src/pages/Knowledge/Edit.tsx`，且还是旧的模拟数据实现；后续维护前需先确认是否仍在使用，再决定是否继续按同一模式改造
+
 # 新的修改需求
-- 以下 `user` / `voice` / `background` / `digitalHuman` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
+- 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
 - 不能影响旧功能，必须同时考虑新旧代码兼容
 - 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
@@ -84,10 +93,16 @@ import 规范：
         - `src/services/mappers/digitalHuman.mapper.ts`
         - `src/services/api/digitalHuman.ts`
         - `src/services/digitalHuman.service.ts`
+    - `knowledge`
+        - `src/types/knowledge.types.ts`
+        - `src/services/mappers/knowledge.mapper.ts`
+        - `src/services/api/knowledge.ts`
+        - `src/services/knowledge.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
     - 页面里不再手写后端大小写字段兼容、列表路径兼容、播放地址兼容等逻辑
+    - 对于 `knowledge` 模块，列表聚合、公共/私有归属判断、文档文件列表、问答条目列表、上传/导入/删除刷新等逻辑统一收口到 `src/services/knowledge.service.ts`
     - 新增或修改 `src/services/*`、`src/pages/*`、`src/components/*` 文件时，跨目录 import 必须使用 `@/`，不要再写 `../` 相对路径
 - 构建与验证说明：
     - Windows 下以 `npm.cmd run build` 作为生产构建参考结果

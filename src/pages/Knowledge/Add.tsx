@@ -1,36 +1,45 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import TypeSelect from '@/components/TypeSelect';
-import UserSelect from '@/components/UserSelect';
 import FormSelect from '@/components/FormSelect';
-import { GetUserList } from '@/api/user';
 import { isAdmin } from '@/utils/auth';
 import {
-  SaveDocKnowledge,
-  SaveQAKnowledge,
-  UploadDocKnowledgeFile,
-  ImportQAItems,
-  SaveQAItem
-} from '@/api/knowledge';
+  createDocKnowledge,
+  createQaKnowledge,
+} from '@/services/knowledge.service';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import { getCurrentUserId } from '@/utils/resourcePermission';
+import type {
+  KnowledgeQaInputType,
+} from '@/types/knowledge.types';
+import type { UserSelectOption } from '@/types/user.types';
 import { useToast } from '@/hooks/useToast';
 import * as XLSX from 'xlsx';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
-type QaInputType = 'upload' | 'manual';
+type QaInputType = KnowledgeQaInputType;
+
+const parseKnowledgeType = (value: string | null): KbType | null => {
+  if (value === 'doc' || value === 'qa') {
+    return value;
+  }
+
+  return null;
+};
 
 export default function KnowledgeAdd() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { show } = useToast();
   const isAdminUser = isAdmin();
-  const typeParam = searchParams.get('type') as KbType | null;
-  const fromParam = searchParams.get('from') || 'system';
+  const currentUserId = getCurrentUserId();
+  const typeParam = parseKnowledgeType(searchParams.get('type'));
+  const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
   const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
   const [qaFiles, setQaFiles] = useState<File[]>([]);
   const [ownerType, setOwnerType] = useState<'system' | 'user'>(fromParam === 'mine' ? 'user' : 'system');
-  const [userList, setUserList] = useState<any[]>([]);
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -50,10 +59,8 @@ export default function KnowledgeAdd() {
 
   const loadUserList = async () => {
     try {
-      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      if (res?.code === 200 && res?.result?.records) {
-        setUserList(res.result.records);
-      }
+      const users = await fetchUserSelectOptions('', 1000);
+      setUserList(users);
     } catch (error) {
       console.error('加载用户列表失败:', error);
     }
@@ -63,7 +70,7 @@ export default function KnowledgeAdd() {
   const hasTypeParam = typeParam !== null;
 
   const validateForm = () => {
-    if (ownerType === 'user' && !selectedUserId) {
+    if (isAdminUser && ownerType === 'user' && !selectedUserId) {
       show('请选择用户', { type: 'error' });
       return false;
     }
@@ -76,6 +83,26 @@ export default function KnowledgeAdd() {
     return true;
   };
 
+  const resolveOwnerId = (): string | undefined => {
+    if (isAdminUser) {
+      if (ownerType === 'system') {
+        return undefined;
+      }
+
+      if (!selectedUserId) {
+        throw new Error('请选择用户');
+      }
+
+      return selectedUserId;
+    }
+
+    if (!currentUserId) {
+      throw new Error('用户信息获取失败，请重新登录');
+    }
+
+    return currentUserId;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -86,110 +113,33 @@ export default function KnowledgeAdd() {
     setLoading(true);
 
     try {
-      console.log('===== 开始保存知识库 =====');
-      console.log('知识库类型:', kbType);
-      console.log('资源所有者类型:', ownerType);
-      console.log('选中用户ID:', selectedUserId);
-
-      // 构建保存数据
-      const payload: Record<string, unknown> = {
-        name: formData.name,
-        description: formData.description,
-        userId: '',
+      const ownerId = resolveOwnerId();
+      const basePayload = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        ...(ownerId !== undefined ? { userId: ownerId } : {}),
       };
 
-      // 资源所有者信息
-      // 后端通过userId判断资源类型：
-      // - 公共资源：完全不传userId字段（字段不存在）
-      // - 私有资源：userId为用户ID
-      if (ownerType === 'user') {
-        // 私有资源：需要指定用户
-        if (!selectedUserId) {
-          show('请选择用户', { type: 'error' });
-          setLoading(false);
-          return;
-        }
-        payload.userId = selectedUserId;
-        console.log('✓ 创建私人知识库：userId =', selectedUserId);
-      } else {
-        // 公共资源：完全不传userId字段
-        console.log('✓ 创建公共知识库：不传userId字段');
-      }
-
-      let kbId = '';
-
       if (kbType === 'doc') {
-        // 文档知识库：先创建知识库
-        const res = await SaveDocKnowledge(payload) as any;
-        if (res?.code === 200 && res?.result) {
-          kbId = res.result.id || res.result;
-        } else {
-          show(res?.message || '创建知识库失败', { type: 'error' });
-          setLoading(false);
-          return;
-        }
-
-        // 上传文档文件
-        if (formData.files.length > 0) {
-          for (const file of formData.files) {
-            const formDataUpload = new FormData();
-            formDataUpload.append('file', file);
-            formDataUpload.append('kbId', kbId);
-
-            console.log('上传文件，kbId:', kbId, '文件名:', file.name);
-
-            const uploadRes = await UploadDocKnowledgeFile(formDataUpload) as any;
-            console.log('上传响应:', uploadRes);
-            if (uploadRes?.code !== 200) {
-              console.error('文件上传失败:', file.name, uploadRes);
-            }
-          }
-        }
+        await createDocKnowledge({
+          ...basePayload,
+          files: formData.files,
+        });
       } else {
-        // 问答知识库：先创建知识库
-        const res = await SaveQAKnowledge(payload) as any;
-        if (res?.code === 200 && res?.result) {
-          kbId = res.result.id || res.result;
-        } else {
-          show(res?.message || '创建知识库失败', { type: 'error' });
-          setLoading(false);
-          return;
-        }
-
-        // 如果是批量导入，上传问答文件
-        if (qaInputType === 'upload' && qaFiles.length > 0) {
-          for (const file of qaFiles) {
-            const formDataUpload = new FormData();
-            formDataUpload.append('file', file);
-            formDataUpload.append('kbId', kbId);
-
-            const importRes = await ImportQAItems(formDataUpload) as any;
-            if (importRes?.code !== 200) {
-              console.error('问答文件导入失败:', file.name, importRes);
-            }
-          }
-        }
-
-        // 如果是手动添加，添加问答对
-        if (qaInputType === 'manual') {
-          for (const pair of qaPairs) {
-            if (pair.question.trim() && pair.answer.trim()) {
-              const qaPayload = {
-                kbId: kbId,
-                question: pair.question,
-                answer: pair.answer,
-              };
-              const saveRes = await SaveQAItem(qaPayload) as any;
-              if (saveRes?.code !== 200) {
-                console.error('问答对保存失败:', pair, saveRes);
-              }
-            }
-          }
-        }
+        await createQaKnowledge({
+          ...basePayload,
+          inputType: qaInputType,
+          files: qaFiles,
+          pairs: qaPairs,
+        });
       }
 
       show('保存成功', { type: 'success' });
-      navigate(kbType === 'doc' ? `/knowledge/doc?from=${fromParam}` : `/knowledge/qa?from=${fromParam}`);
+      navigate(
+        kbType === 'doc'
+          ? `/knowledge/doc?from=${fromParam}`
+          : `/knowledge/qa?from=${fromParam}`,
+      );
     } catch (error: any) {
       console.error('保存失败:', error);
       show(error.message || '保存失败，请稍后重试', { type: 'error' });
@@ -386,8 +336,8 @@ export default function KnowledgeAdd() {
               >
                 <option value="">请选择用户</option>
                 {userList.map(user => (
-                  <option key={user.id} value={user.id}>
-                    {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                <option key={user.id} value={user.id}>
+                    {user.name || user.username} ({user.phone || user.email || '无联系方式'})
                   </option>
                 ))}
               </FormSelect>
