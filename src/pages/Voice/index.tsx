@@ -4,36 +4,52 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import BaseImage from '@/components/BaseImage';
-import { GetVoiceList, RemoveVoice, PlayVoice, ToggleVoiceStatus, RecloneVoice, GetVoiceTaskStatus, PreviewVoice } from '@/api/voice';
+import {
+  deleteVoice,
+  fetchPlayableVoiceUrl,
+  fetchVoiceCloneTaskStatus,
+  fetchVoiceListViewData,
+  fetchVoicePreviewBlob,
+  startVoiceReclone,
+  toggleVoiceEnabled,
+} from '@/services/voice.service';
+import type { VoiceListItem, VoiceTab } from '@/types/voice.types';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import { canManageResource } from '@/utils/resourcePermission';
 import './Voice.scss';
 
-interface Voice {
-  id: string;
-  name: string;
-  description: string;
-  status: number; // 1=启用, 2=禁用
-  userId?: string; // 资源所有者ID（空=公共资源）
-  createTime?: number;
-  audioUrl?: string; // 试听音频URL
-  auditionText?: string; // 试听文本
-  previewUrl?: string; // 预览图URL
-  taskStatus?: number; // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
-  sampleText?: string; // 试听文案（用于判断是否需要重新克隆）
-}
+type VoiceModalState = VoiceListItem & { audioUrl?: string };
+
+const voiceListRequestCache = new Map<VoiceTab, Promise<VoiceListItem[]>>();
+
+const runVoiceListRequest = (
+  tab: VoiceTab,
+  factory: () => Promise<VoiceListItem[]>,
+): Promise<VoiceListItem[]> => {
+  const currentRequest = voiceListRequestCache.get(tab);
+  if (currentRequest) {
+    return currentRequest;
+  }
+
+  const request = factory().finally(() => {
+    voiceListRequestCache.delete(tab);
+  });
+
+  voiceListRequestCache.set(tab, request);
+  return request;
+};
 
 export default function VoiceList() {
   const { show } = useToast();
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const [currentTab, setCurrentTab] = useState<VoiceTab>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [showAudioModal, setShowAudioModal] = useState(false);
-  const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
+  const [selectedVoice, setSelectedVoice] = useState<VoiceModalState | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteVoiceId, setDeleteVoiceId] = useState<string | null>(null);
-  const [voiceData, setVoiceData] = useState<Voice[]>([]);
+  const [voiceData, setVoiceData] = useState<VoiceListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [cloningVoices, setCloningVoices] = useState<Set<string>>(new Set()); // 正在克隆的声音ID集合
 
@@ -51,88 +67,17 @@ export default function VoiceList() {
 
   // 加载声音列表
   useEffect(() => {
-    fetchVoices();
+    void fetchVoices(currentTab);
   }, [currentTab]);
 
-  const fetchVoices = async () => {
+  const fetchVoices = async (tab: VoiceTab = currentTab) => {
     setLoading(true);
     try {
-      console.log('===== 获取声音列表 =====');
-      console.log('当前标签:', currentTab);
-      console.log('用户角色:', isAdmin() ? 'admin' : 'user');
-
-      const res = await GetVoiceList({ tab: currentTab }) as any;
-      console.log('声音列表响应:', res);
-      console.log('响应码:', res?.code);
-      console.log('完整result对象:', JSON.stringify(res?.result, null, 2));
-
-      if (res?.code === 200 && res?.result) {
-        // 尝试多种可能的数据路径
-        let rawList = res.result.records || res.result.list || res.result.data || [];
-        // 确保rawList是数组，如果不是则使用空数组
-        if (!Array.isArray(rawList)) {
-          console.log('rawList不是数组，使用空数组');
-          rawList = [];
-        }
-        console.log('原始记录数量:', rawList.length);
-        console.log('rawList类型:', Array.isArray(rawList) ? '数组' : typeof rawList);
-        console.log('rawList内容:', JSON.stringify(rawList, null, 2));
-
-        const processedList = rawList.map((item: any) => {
-          // 详细日志：检查所有可能的字段
-          console.log('===== 原始声音数据 =====');
-          console.log('完整对象:', JSON.stringify(item, null, 2));
-          console.log('所有字段名:', Object.keys(item));
-          console.log('previewUrl相关:', {
-            previewUrl: item.previewUrl,
-            PreviewUrl: item.PreviewUrl,
-            preview_url: item.preview_url,
-            avatar: item.avatar,
-            Avatar: item.Avatar,
-            icon: item.icon,
-            Icon: item.Icon
-          });
-          console.log('userId相关:', {
-            userId: item.userId,
-            UserId: item.UserId,
-            is_system: item.is_system
-          });
-
-          // 处理各种可能的字段名
-          const voice = {
-            id: item.id || item.Id || '',
-            name: item.name || item.Name || '',
-            description: item.description || item.Description || '',
-            status: item.status || item.Status || 1,
-            userId: item.userId || item.UserId || '',
-            createTime: item.createTime || item.CreateTime || item.create_at || Date.now(),
-            audioUrl: item.audioUrl || item.AudioUrl || '',
-            auditionText: item.auditionText || item.AuditionText || '',
-            sampleText: item.sampleText || item.SampleText || item.auditionText || item.AuditionText || '',
-            taskStatus: item.taskStatus || item.TaskStatus || 0,
-            // 尝试更多可能的预览图字段名
-            previewUrl: item.previewUrl || item.PreviewUrl || item.preview_url || item.avatar || item.Avatar || item.icon || item.Icon || ''
-          };
-
-          console.log('处理后的声音:', voice);
-          return voice;
-        });
-
-        // 根据当前tab筛选：system只显示公共资源（userId为空），mine只显示用户资源
-        const filteredList = processedList.filter((item) => {
-          const isPublicResource = !item.userId;
-          if (currentTab === 'system') {
-            return isPublicResource;
-          } else {
-            return !isPublicResource;
-          }
-        });
-
-        console.log('筛选后记录数量:', filteredList.length);
-        console.log('筛选后列表:', filteredList);
-
-        setVoiceData(filteredList);
-      }
+      const items = await runVoiceListRequest(tab, async () => {
+        const data = await fetchVoiceListViewData(tab);
+        return data.items;
+      });
+      setVoiceData(items);
     } catch (error) {
       console.error('获取声音列表失败:', error);
     } finally {
@@ -140,14 +85,8 @@ export default function VoiceList() {
     }
   };
 
-  const handlePlay = async (voice: Voice) => {
+  const handlePlay = async (voice: VoiceListItem) => {
     try {
-      console.log('===== 试听声音 =====');
-      console.log('声音ID:', voice.id);
-      console.log('声音名称:', voice.name);
-      console.log('试听文本:', voice.sampleText);
-      console.log('上次克隆文本:', voice.auditionText);
-
       // 检查是否需要重新克隆
       const needsReclone = voice.sampleText && voice.auditionText &&
                             voice.sampleText !== voice.auditionText;
@@ -156,7 +95,9 @@ export default function VoiceList() {
         show('试听文案已变化，正在重新生成...', { type: 'info' });
         await handleReclone(voice.id, voice.sampleText);
         // 等待克隆完成后再播放
-        await waitForCloneComplete(voice.id, () => playVoiceAudio(voice));
+        await waitForCloneComplete(voice.id, () => {
+          void playVoiceAudio(voice);
+        });
       } else {
         // 直接播放试听音频
         await playVoiceAudio(voice);
@@ -168,50 +109,20 @@ export default function VoiceList() {
   };
 
   // 播放声音音频
-  const playVoiceAudio = async (voice: Voice) => {
+  const playVoiceAudio = async (voice: VoiceListItem) => {
     try {
-      const res = await PlayVoice({ id: voice.id }) as any;
-      console.log('试听完整响应:', res);
-      console.log('响应码:', res?.code);
-      console.log('响应结果:', res?.result);
+      const audioUrl = await fetchPlayableVoiceUrl(voice.id);
 
-      // 尝试从不同的路径获取音频URL
-      let audioUrl = null;
-      if (res?.code === 200) {
-        // 尝试多种可能的响应格式
-        if (res?.result?.url) {
-          audioUrl = res.result.url;
-        } else if (res?.result?.Url) {
-          audioUrl = res.result.Url;
-        } else if (res?.result?.audioUrl) {
-          audioUrl = res.result.audioUrl;
-        } else if (typeof res?.result === 'string') {
-          audioUrl = res.result;
-        } else if (res?.data?.url) {
-          audioUrl = res.data.url;
-        }
-
-        console.log('解析的音频URL:', audioUrl);
-
-        if (audioUrl) {
-          // 设置音频URL并显示弹窗
-          setSelectedVoice({
-            ...voice,
-            audioUrl
-          });
-          setShowAudioModal(true);
-        } else {
-          // 如果没有试听音频URL，尝试使用PreviewVoice接口实时生成
-          if (voice.sampleText) {
-            await generateAndPlayPreview(voice);
-          } else {
-            console.error('无法从响应中提取音频URL');
-            show('试听失败：未返回音频地址', { type: 'error' });
-          }
-        }
+      if (audioUrl) {
+        setSelectedVoice({
+          ...voice,
+          audioUrl,
+        });
+        setShowAudioModal(true);
+      } else if (voice.sampleText) {
+        await generateAndPlayPreview(voice);
       } else {
-        console.error('试听响应码异常:', res?.code);
-        show(res?.message || '试听失败，请重试', { type: 'error' });
+        show('试听失败：未返回音频地址', { type: 'error' });
       }
     } catch (error) {
       console.error('播放音频异常:', error);
@@ -220,25 +131,21 @@ export default function VoiceList() {
   };
 
   // 生成并播放预览音频
-  const generateAndPlayPreview = async (voice: Voice) => {
+  const generateAndPlayPreview = async (voice: VoiceListItem) => {
     try {
-      const res = await PreviewVoice({
+      const blob = await fetchVoicePreviewBlob({
         voiceId: voice.id,
         text: voice.sampleText || voice.auditionText || '',
         speed: 1.0,
-        pitch: 1.0
-      }) as any;
+        pitch: 1.0,
+      });
 
-      if (res instanceof Blob) {
-        const audioUrl = URL.createObjectURL(res);
-        setSelectedVoice({
-          ...voice,
-          audioUrl
-        });
-        setShowAudioModal(true);
-      } else {
-        show('音频生成失败，请重试', { type: 'error' });
-      }
+      const audioUrl = URL.createObjectURL(blob);
+      setSelectedVoice({
+        ...voice,
+        audioUrl,
+      });
+      setShowAudioModal(true);
     } catch (error) {
       console.error('生成预览音频失败:', error);
       show('音频生成失败，请重试', { type: 'error' });
@@ -250,20 +157,16 @@ export default function VoiceList() {
     try {
       setCloningVoices(prev => new Set([...prev, voiceId]));
 
-      const res = await RecloneVoice({ id: voiceId, sampleText }) as any;
-      if (res?.code === 200) {
-        show('重新克隆任务已启动', { type: 'success' });
+      await startVoiceReclone(voiceId, sampleText);
+      show('重新克隆任务已启动', { type: 'success' });
 
-        // 更新本地状态
-        setVoiceData(prev => prev.map(v =>
-          v.id === voiceId ? { ...v, taskStatus: 1, auditionText: sampleText } : v
-        ));
+      // 更新本地状态
+      setVoiceData(prev => prev.map(v =>
+        v.id === voiceId ? { ...v, taskStatus: 1, auditionText: sampleText } : v
+      ));
 
-        // 启动轮询检查任务状态
-        pollCloneStatus(voiceId);
-      } else {
-        show(res?.message || '启动克隆任务失败', { type: 'error' });
-      }
+      // 启动轮询检查任务状态
+      pollCloneStatus(voiceId);
     } catch (error) {
       console.error('重新克隆失败:', error);
       show('重新克隆失败，请重试', { type: 'error' });
@@ -280,20 +183,18 @@ export default function VoiceList() {
   const pollCloneStatus = (voiceId: string) => {
     const interval = setInterval(async () => {
       try {
-        const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
-        if (res?.code === 200 && res?.result !== undefined) {
-          setVoiceData(prev => prev.map(v =>
-            v.id === voiceId ? { ...v, taskStatus: res.result } : v
-          ));
+        const taskStatus = await fetchVoiceCloneTaskStatus({ id: voiceId });
+        setVoiceData(prev => prev.map(v =>
+          v.id === voiceId ? { ...v, taskStatus } : v
+        ));
 
-          // 任务完成或失败时停止轮询
-          if (res.result === 2 || res.result === 3) {
-            clearInterval(interval);
-            if (res.result === 2) {
-              show('声音克隆完成', { type: 'success' });
-            } else {
-              show('声音克隆失败，请重试', { type: 'error' });
-            }
+        // 任务完成或失败时停止轮询
+        if (taskStatus === 2 || taskStatus === 3) {
+          clearInterval(interval);
+          if (taskStatus === 2) {
+            show('声音克隆完成', { type: 'success' });
+          } else {
+            show('声音克隆失败，请重试', { type: 'error' });
           }
         }
       } catch (error) {
@@ -307,28 +208,33 @@ export default function VoiceList() {
 
   // 等待克隆完成
   const waitForCloneComplete = async (voiceId: string, callback: () => void) => {
-    const interval = setInterval(async () => {
-      try {
-        const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
-        if (res?.code === 200 && res?.result !== undefined) {
+    await new Promise<void>((resolve) => {
+      const interval = setInterval(async () => {
+        try {
+          const taskStatus = await fetchVoiceCloneTaskStatus({ id: voiceId });
           setVoiceData(prev => prev.map(v =>
-            v.id === voiceId ? { ...v, taskStatus: res.result } : v
+            v.id === voiceId ? { ...v, taskStatus } : v
           ));
 
-          if (res.result === 2) {
+          if (taskStatus === 2) {
             clearInterval(interval);
             callback();
-          } else if (res.result === 3) {
+            resolve();
+          } else if (taskStatus === 3) {
             clearInterval(interval);
             show('声音克隆失败，无法试听', { type: 'error' });
+            resolve();
           }
+        } catch (error) {
+          console.error('检查任务状态失败:', error);
         }
-      } catch (error) {
-        console.error('检查任务状态失败:', error);
-      }
-    }, 3000);
+      }, 3000);
 
-    setTimeout(() => clearInterval(interval), 300000);
+      setTimeout(() => {
+        clearInterval(interval);
+        resolve();
+      }, 300000);
+    });
   };
 
   const handleDelete = (id: string) => {
@@ -339,10 +245,10 @@ export default function VoiceList() {
   const confirmDelete = async () => {
     if (!deleteVoiceId) return;
     try {
-      await RemoveVoice({ id: deleteVoiceId });
+      await deleteVoice(deleteVoiceId);
       setShowDeleteModal(false);
       setDeleteVoiceId(null);
-      fetchVoices(); // 刷新列表
+      await fetchVoices();
     } catch (error) {
       console.error('删除失败:', error);
     }
@@ -353,29 +259,17 @@ export default function VoiceList() {
       const voice = voiceData.find(v => v.id === id);
       if (!voice) return;
 
-      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
-      const newStatus = voice.status === 1 ? 2 : 1;
-
-      console.log(`切换声音状态: ${id} from ${voice.status} to ${newStatus}`);
-
-      const res = await ToggleVoiceStatus({ id, status: newStatus }) as any;
-      console.log('切换状态响应:', res);
-
-      if (res?.code === 200) {
-        // 更新本地状态
-        setVoiceData(prev => prev.map(v =>
-          v.id === id ? { ...v, status: newStatus } : v
-        ));
-      } else {
-        show(res?.message || '操作失败', { type: 'error' });
-      }
+      const newStatus = await toggleVoiceEnabled(id, voice.status);
+      setVoiceData(prev => prev.map(v =>
+        v.id === id ? { ...v, status: newStatus } : v
+      ));
     } catch (error) {
       console.error('切换状态失败:', error);
       show('操作失败', { type: 'error' });
     }
   };
 
-  const renderVoiceCard = (voice: Voice) => {
+  const renderVoiceCard = (voice: VoiceListItem) => {
     const canManageVoice = canManageResource(voice.userId);
     const isCloning = cloningVoices.has(voice.id) || voice.taskStatus === 1;
 
@@ -572,10 +466,10 @@ export default function VoiceList() {
               </button>
             </div>
             <div className="modal-body">
-              {(selectedVoice as any).audioUrl ? (
+              {selectedVoice.audioUrl ? (
                 <div className="audio-player-wrapper">
                   <audio
-                    src={(selectedVoice as any).audioUrl}
+                    src={selectedVoice.audioUrl}
                     controls
                     autoPlay
                     className="tts-audio"

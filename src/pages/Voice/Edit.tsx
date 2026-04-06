@@ -3,42 +3,32 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, UpdateVoice, UploadVoicePreview, PreviewVoice } from '@/api/voice';
+import {
+  fetchVoiceFormData,
+  fetchVoicePreviewBlob,
+  updateVoice,
+} from '@/services/voice.service';
+import type { VoiceFormState } from '@/types/voice.types';
 import { useToast } from '@/hooks/useToast';
-import { getFullImageUrl } from '@/utils/image';
 import './Add.scss';
-
-type GetType = 'upload' | 'record';
-
-// 示例文本库
-const SAMPLE_TEXTS = [
-  '您好，欢迎使用琥珀AI数字人系统。我是一名智能助手，可以为您提供专业的咨询和服务。如果您有任何问题，请随时告诉我。',
-  '人工智能技术正在改变我们的生活。通过深度学习和自然语言处理，我们创造了更加智能、更加人性化的交互体验。',
-  '在这春暖花开的季节里，愿您心情愉快，万事如意。让我们一起迎接美好的明天，创造更加精彩的未来。',
-  '科技的发展离不开创新与探索。我们始终致力于为用户提供最优质的服务，让科技真正服务于人类的生活。',
-  '数字人技术是人工智能与虚拟现实的完美结合。通过语音合成、面部表情模拟等技术，让虚拟角色更加真实生动。'
-];
 
 export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { show } = useToast();
-  const [getType] = useState<GetType>('upload');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<VoiceFormState>({
     name: '',
     description: '',
     controlCmd: '',
-    previewImage: null as File | null,
-    sampleText: ''
+    previewImage: null,
+    sampleText: '',
+    audio: null,
+    enabled: true,
   });
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordTime, setRecordTime] = useState(0);
-  const [currentSampleIndex, setCurrentSampleIndex] = useState(0);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
   const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
-  const [previewAudioUrl, setPreviewAudioUrl] = useState<string>(''); // 试听音频URL
   const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
 
@@ -51,78 +41,14 @@ export default function VoiceEdit() {
   const loadVoiceData = async (voiceId: string) => {
     setLoading(true);
     try {
-      console.log('===== 加载声音数据 =====');
-      console.log('声音ID:', voiceId);
-
-      const res = await GetVoice({ id: voiceId }) as any;
-      console.log('完整响应:', res);
-      console.log('响应码:', res?.code);
-      console.log('响应消息:', res?.message);
-
-      if (res?.code === 200) {
-        // 尝试多种可能的数据路径
-        const data = res?.result || res?.data;
-        console.log('结果数据:', data);
-
-        if (!data) {
-          console.error('响应中没有数据');
-          show('未找到声音数据', { type: 'error' });
-          return;
-        }
-
-        console.log('解析字段:');
-        console.log('- id:', data.id);
-        console.log('- name:', data.name);
-        console.log('- description:', data.description);
-        console.log('- controlCmd:', data.controlCmd || data.control_cmd || data.control);
-        console.log('- sampleText:', data.sampleText || data.sample_text || data.auditionText);
-        console.log('- status:', data.status);
-        console.log('- userId:', data.userId || data.user_id);
-        console.log('所有字段名:', Object.keys(data));
-        console.log('预览图相关字段:', {
-          previewUrl: data.previewUrl,
-          PreviewUrl: data.PreviewUrl,
-          preview_url: data.preview_url,
-          avatar: data.avatar,
-          Avatar: data.Avatar,
-          icon: data.icon,
-          Icon: data.Icon,
-          image: data.image,
-          Image: data.Image
-        });
-
-        const formData = {
-          name: data.name || '',
-          description: data.description || '',
-          controlCmd: data.controlCmd || data.control_cmd || data.control || '',
-          previewImage: null,
-          sampleText: data.sampleText || data.sample_text || data.auditionText || data.audition_text || data.auditiontext || ''
-        };
-
-        console.log('设置表单数据:', formData);
-        setFormData(formData);
-
-        // 如果有预览图URL，设置到文件列表中显示
-        const previewUrl = data.previewUrl || data.PreviewUrl || '';
-        if (previewUrl) {
-          setUploadedFiles([{ url: getFullImageUrl(previewUrl), name: '预览图', size: 0 }]);
-          console.log('设置预览图:', previewUrl);
-        }
-
-        const resourceUserId = data.userId || data.UserId || data.user_id || '';
-        const isPublic = !resourceUserId;
-        // isPublic 记录日志，无需手动判断权限
-        console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
-        console.log('是否为公共资源(userId为空):', isPublic, 'userId:', resourceUserId);
-
-        // 记录资源所属用户ID，用于只读判断
-        if (resourceUserId) {
-          setResourceOwnerId(String(resourceUserId));
-        }
-      } else {
-        console.error('获取声音数据失败:', res?.code, res?.message);
-        show(res?.message || '获取声音数据失败', { type: 'error' });
-      }
+      const voice = await fetchVoiceFormData(voiceId);
+      setFormData(voice.formData);
+      setResourceOwnerId(voice.resourceOwnerId);
+      setUploadedFiles(
+        voice.previewImageUrl
+          ? [{ url: voice.previewImageUrl, name: '预览图', size: 0 }]
+          : [],
+      );
     } catch (error) {
       console.error('加载声音数据异常:', error);
       show('加载声音数据失败', { type: 'error' });
@@ -141,42 +67,15 @@ export default function VoiceEdit() {
 
     setSaving(true);
     try {
-      // 准备数据
-      const payload: Record<string, unknown> = {
-        id,
+      await updateVoice(id, {
         name: formData.name,
         description: formData.description,
         controlCmd: formData.controlCmd,
-        sampleText: formData.sampleText
-      };
-
-      // 如果上传了新的预览图，先上传图片
-      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
-        const formDataUpload = new FormData();
-        formDataUpload.append('file', uploadedFiles[0].file);
-
-        const uploadRes = await UploadVoicePreview(formDataUpload) as any;
-        console.log('图片上传响应:', uploadRes);
-
-        if (uploadRes?.code === 200 && uploadRes?.result) {
-          const imageUrl = typeof uploadRes.result === 'string'
-            ? uploadRes.result
-            : uploadRes.result?.url || uploadRes.result?.Url;
-          if (imageUrl) {
-            payload.previewUrl = imageUrl;
-          }
-        }
-      }
-
-      console.log('更新声音数据:', payload);
-      const res = await UpdateVoice(payload) as any;
-
-      if (res?.code === 200) {
-        show('保存成功', { type: 'success' });
-        navigate('/voice?t=' + Date.now());
-      } else {
-        show(res?.message || '保存失败', { type: 'error' });
-      }
+        sampleText: formData.sampleText,
+        previewImage: uploadedFiles[0]?.file ?? null,
+      });
+      show('保存成功', { type: 'success' });
+      navigate('/voice?t=' + Date.now());
     } catch (error: any) {
       console.error('保存失败:', error);
       show(error.message || '保存失败', { type: 'error' });
@@ -185,7 +84,10 @@ export default function VoiceEdit() {
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (
+    field: 'name' | 'description' | 'controlCmd' | 'sampleText',
+    value: string,
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -195,17 +97,6 @@ export default function VoiceEdit() {
       ...prev,
       previewImage: files[0]?.file ?? null
     }));
-  };
-
-  const toggleRecord = () => {
-    setIsRecording(!isRecording);
-    if (!isRecording) {
-      setRecordTime(0);
-    }
-  };
-
-  const changeSampleText = () => {
-    setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
   };
 
   // 试听功能 - 使用克隆的音色读出试听文本
@@ -223,34 +114,21 @@ export default function VoiceEdit() {
     setIsGeneratingPreview(true);
     setIsPlayingPreview(true);
     try {
-      const res = await PreviewVoice({
+      const blob = await fetchVoicePreviewBlob({
         voiceId: id,
-        text: formData.sampleText
-      }) as any;
-
-      console.log('试听响应:', res);
-
-      // axios blob请求返回完整response对象，blob在data字段中
-      const blob = res?.data;
-      if (blob && blob instanceof Blob) {
-        const audioUrl = URL.createObjectURL(blob);
-        setPreviewAudioUrl(audioUrl);
-
-        const audio = new Audio(audioUrl);
-        audio.onended = () => {
-          setIsPlayingPreview(false);
-          URL.revokeObjectURL(audioUrl);
-        };
-        audio.play().catch(err => {
-          console.error('播放失败:', err);
-          show('播放失败，请重试', { type: 'error' });
-          setIsPlayingPreview(false);
-        });
-      } else {
-        console.error('响应数据格式错误:', res);
-        show('语音生成失败，请重试', { type: 'error' });
+        text: formData.sampleText,
+      });
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+      audio.onended = () => {
         setIsPlayingPreview(false);
-      }
+        URL.revokeObjectURL(audioUrl);
+      };
+      audio.play().catch(err => {
+        console.error('播放失败:', err);
+        show('播放失败，请重试', { type: 'error' });
+        setIsPlayingPreview(false);
+      });
     } catch (error) {
       console.error('试听调用失败:', error);
       show('语音生成失败，请重试', { type: 'error' });

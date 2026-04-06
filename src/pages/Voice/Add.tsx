@@ -3,9 +3,17 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetVoice, SaveVoice, UpdateVoice, VoiceToText, SynthesizeSpeech, UploadVoicePreview, PreviewVoice, RecloneVoice, GetVoiceTaskStatus } from '@/api/voice';
-import { GetUserList } from '@/api/user';
-import { useQuotaCheck } from '@/hooks/useQuotaCheck';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import {
+  createVoice,
+  fetchVoiceCloneTaskStatus,
+  fetchVoiceFormData,
+  fetchVoicePreviewBlob,
+  transcribeVoiceAudio,
+  updateVoice,
+} from '@/services/voice.service';
+import type { UserSelectOption } from '@/types/user.types';
+import type { VoiceFormState } from '@/types/voice.types';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import './Add.scss';
@@ -21,6 +29,25 @@ const SAMPLE_TEXTS = [
   '数字人技术是人工智能与虚拟现实的完美结合。通过语音合成、面部表情模拟等技术，让虚拟角色更加真实生动。'
 ];
 
+const voiceAddRequestCache = new Map<string, Promise<unknown>>();
+
+const runVoiceAddRequest = <T,>(
+  key: string,
+  factory: () => Promise<T>,
+): Promise<T> => {
+  const currentRequest = voiceAddRequestCache.get(key) as Promise<T> | undefined;
+  if (currentRequest) {
+    return currentRequest;
+  }
+
+  const request = factory().finally(() => {
+    voiceAddRequestCache.delete(key);
+  });
+
+  voiceAddRequestCache.set(key, request);
+  return request;
+};
+
 export default function VoiceAdd() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -33,17 +60,15 @@ export default function VoiceAdd() {
   const isAdminUser = isAdmin();
   const currentUserId = localStorage.getItem('userId') || '';
 
-  // 额度检查 hook
-  const { canCloneVoice } = useQuotaCheck();
-
   const [getType, setGetType] = useState<GetType>('upload');
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<VoiceFormState>({
     name: '',
     description: '',
     controlCmd: '',
-    previewImage: null as File | null,
+    previewImage: null,
     sampleText: '您好，很高兴为您服务。',
-    enabled: true
+    audio: null,
+    enabled: true,
   });
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
@@ -51,7 +76,7 @@ export default function VoiceAdd() {
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
   const [uploadedAudioFiles, setUploadedAudioFiles] = useState<FileInfo[]>([]);
   const [ownerType, setOwnerType] = useState<'system' | 'user'>(fromParam === 'mine' ? 'user' : 'system');
-  const [userList, setUserList] = useState<any[]>([]);
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,48 +88,42 @@ export default function VoiceAdd() {
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [recordedChunks, setRecordedChunks] = useState<Blob[]>([]);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string>('');
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
   const [isRecognizing, setIsRecognizing] = useState(false); // ASR识别状态
   const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
   const [micBlockedReason, setMicBlockedReason] = useState(''); // 麦克风不可用原因（非权限拒绝）
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
-  const [isCloned, setIsCloned] = useState(false); // 声音是否已克隆（TTS合成完成）
-  const [isCloning, setIsCloning] = useState(false); // 是否正在克隆
-  const [ttsAudioUrl, setTtsAudioUrl] = useState<string>(''); // TTS合成音频URL
-  const [isPlayingTTS, setIsPlayingTTS] = useState(false); // TTS音频播放状态
-  const [previewAudioUrl, setPreviewAudioUrl] = useState<string>(''); // 试听音频URL
   const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
   const [cloneTaskStatus, setCloneTaskStatus] = useState<number>(0); // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
 
-  // 上次克隆的文案，用于判断是否需要重新克隆
-  const [lastClonedText, setLastClonedText] = useState<string>('');
-
-  // 编辑模式：轮询克隆任务状态
   useEffect(() => {
     if (isEdit && id) {
-      // 初始加载时检查一次状态
-      checkCloneTaskStatus(id);
-
-      // 如果任务状态是进行中，启动轮询
-      if (cloneTaskStatus === 1) {
-        const interval = setInterval(() => {
-          checkCloneTaskStatus(id);
-        }, 3000); // 每3秒检查一次
-
-        return () => clearInterval(interval);
-      }
+      void checkCloneTaskStatus(id);
     }
-  }, [id, cloneTaskStatus]);
+  }, [id, isEdit]);
+
+  useEffect(() => {
+    if (!isEdit || !id || cloneTaskStatus !== 1) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      void checkCloneTaskStatus(id);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [id, isEdit, cloneTaskStatus]);
 
   // 检查克隆任务状态
   const checkCloneTaskStatus = async (voiceId: string) => {
     try {
-      const res = await GetVoiceTaskStatus({ id: voiceId }) as any;
-      if (res?.code === 200 && res?.result !== undefined) {
-        setCloneTaskStatus(res.result);
-      }
+      const taskStatus = await runVoiceAddRequest(
+        `voice:add:task-status:${voiceId}`,
+        () => fetchVoiceCloneTaskStatus({ id: voiceId }),
+      );
+      setCloneTaskStatus(taskStatus);
     } catch (error) {
       console.error('检查克隆任务状态失败:', error);
     }
@@ -150,24 +169,11 @@ export default function VoiceAdd() {
 
   const loadUserList = async () => {
     try {
-      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      if (res?.code === 200) {
-        let records = res?.result?.records || res?.result?.list || res?.result || [];
-        if (!Array.isArray(records)) {
-          records = [];
-        }
-
-        // 处理字段映射（Go后端返回大写字段名）
-        const mappedRecords = records.map((item: any) => ({
-          id: item.Id || item.id || item.baseEntity?.id || '',
-          name: item.Name || item.name || item.baseEntity?.name || '',
-          code: item.Code || item.code || '',
-          phone: item.Phone || item.phone || '',
-          email: item.Email || item.email || ''
-        }));
-
-        setUserList(mappedRecords);
-      }
+      const users = await runVoiceAddRequest(
+        'voice:add:user-options',
+        () => fetchUserSelectOptions('', 1000),
+      );
+      setUserList(users);
     } catch (error) {
       console.error('Voice: 加载用户列表异常:', error);
     }
@@ -177,38 +183,20 @@ export default function VoiceAdd() {
   const loadVoiceData = async (voiceId: string) => {
     setPageLoading(true);
     try {
-      const res = await GetVoice({ id: voiceId }) as any;
-
-      if (res?.code === 200) {
-        const data = res?.result || res?.data;
-
-        if (!data) {
-          show('未找到声音数据', { type: 'error' });
-          return;
-        }
-
-        setFormData({
-          name: data.name || '',
-          description: data.description || '',
-          controlCmd: data.controlCmd || data.control_cmd || data.control || '',
-          previewImage: null,
-          sampleText: data.sampleText || data.sample_text || data.auditionText || data.audition_text || data.auditiontext || ''
-        });
-
-        // 如果有预览图URL，设置到文件列表中显示
-        const previewUrl = data.previewUrl || data.PreviewUrl || '';
-        if (previewUrl) {
-          setUploadedFiles([{ url: previewUrl, name: '预览图', size: 0 }]);
-        }
-
-        // 记录资源所属用户ID，用于只读判断
-        const resourceUserId = data.userId || data.UserId || data.user_id || '';
-        if (resourceUserId) {
-          setResourceOwnerId(String(resourceUserId));
-        }
-      } else {
-        show(res?.message || '获取声音数据失败', { type: 'error' });
-      }
+      const voice = await runVoiceAddRequest(
+        `voice:add:form:${voiceId}`,
+        () => fetchVoiceFormData(voiceId),
+      );
+      setFormData(voice.formData);
+      setCloneTaskStatus(voice.cloneTaskStatus);
+      setResourceOwnerId(voice.resourceOwnerId);
+      setOwnerType(voice.ownerType);
+      setSelectedUserId(voice.selectedUserId);
+      setUploadedFiles(
+        voice.previewImageUrl
+          ? [{ url: voice.previewImageUrl, name: '预览图', size: 0 }]
+          : [],
+      );
     } catch (error) {
       console.error('加载声音数据异常:', error);
       show('加载声音数据失败', { type: 'error' });
@@ -223,159 +211,70 @@ export default function VoiceAdd() {
     await handleSave();
   };
 
-  // 克隆声音（手动触发）
-  const handleClone = async () => {
-    if (!formData.name.trim()) {
-      show('请输入声音名称', { type: 'error' });
-      return;
+  const buildAudioFile = (): File | null => {
+    if (getType === 'upload') {
+      return formData.audio;
     }
 
-    if (!formData.sampleText.trim()) {
-      show('请输入试听文本', { type: 'error' });
-      return;
+    if (getType === 'record' && recordedChunks.length > 0) {
+      const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
+      return new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
     }
 
-    // 检查是否有音频文件
-    if (!isEdit && getType === 'upload' && !formData.audio) {
-      show('请先上传音频文件', { type: 'error' });
-      return;
+    return null;
+  };
+
+  const resolveOwnerId = (): string => {
+    if (isAdminUser) {
+      if (ownerType === 'system') {
+        return '';
+      }
+
+      if (!selectedUserId) {
+        throw new Error('请选择用户');
+      }
+
+      return selectedUserId;
     }
 
-    if (!isEdit && getType === 'record' && !recordedAudioUrl) {
-      show('请先录制音频', { type: 'error' });
-      return;
+    if (!currentUserId) {
+      throw new Error('用户信息获取失败，请重新登录');
     }
 
-    // ===== 额度检查 =====
-    const canClone = await canCloneVoice({ showLoading: true, showAlert: true });
-    if (!canClone) {
-      return;
-    }
+    return currentUserId;
+  };
 
-    setIsCloning(true);
-    setCloneTaskStatus(1); // 设置为进行中状态
+  const playGeneratedPreview = async (voiceId: string) => {
+    setIsGeneratingPreview(true);
+    setIsPlayingPreview(true);
 
     try {
-      // 编辑模式：使用重新克隆接口
-      if (isEdit && id) {
-        const res = await RecloneVoice({ id, sampleText: formData.sampleText }) as any;
-        if (res?.code === 200) {
-          show('克隆任务已启动，请等待完成', { type: 'success' });
-          setLastClonedText(formData.sampleText.trim());
+      const blob = await fetchVoicePreviewBlob({
+        voiceId,
+        text: formData.sampleText,
+        speed: 1.0,
+        pitch: 1.0,
+      });
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
 
-          // 启动轮询检查任务状态
-          const checkInterval = setInterval(async () => {
-            try {
-              const statusRes = await GetVoiceTaskStatus({ id }) as any;
-              if (statusRes?.code === 200 && statusRes?.result !== undefined) {
-                setCloneTaskStatus(statusRes.result);
+      audio.onended = () => {
+        setIsPlayingPreview(false);
+        URL.revokeObjectURL(audioUrl);
+      };
+      audio.onerror = () => {
+        setIsPlayingPreview(false);
+        URL.revokeObjectURL(audioUrl);
+        show('试听失败，请重试', { type: 'error' });
+      };
 
-                // 任务完成或失败时停止轮询
-                if (statusRes.result === 2 || statusRes.result === 3) {
-                  clearInterval(checkInterval);
-                  if (statusRes.result === 2) {
-                    show('声音克隆完成', { type: 'success' });
-                  } else {
-                    show('声音克隆失败，请重试', { type: 'error' });
-                  }
-                }
-              }
-            } catch (error) {
-              console.error('检查任务状态失败:', error);
-            }
-          }, 3000);
-
-          // 5分钟后停止轮询（防止无限轮询）
-          setTimeout(() => clearInterval(checkInterval), 300000);
-        } else {
-          show(res?.message || '启动克隆任务失败', { type: 'error' });
-          setCloneTaskStatus(0);
-        }
-      } else {
-        // 新增模式：先保存声音记录，再触发克隆
-        // 准备音频文件
-        const audioFile = getType === 'upload' ? (formData.audio as File) : null;
-        let fileToUpload: File | null = null;
-
-        if (getType === 'upload' && audioFile) {
-          fileToUpload = audioFile;
-        } else if (getType === 'record' && recordedChunks.length > 0) {
-          const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
-          fileToUpload = new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
-        }
-
-        // 创建 FormData，一次性提交所有数据
-        const formDataSubmit = new FormData();
-        formDataSubmit.append('name', formData.name);
-        if (formData.description) {
-          formDataSubmit.append('description', formData.description);
-        }
-        if (formData.controlCmd) {
-          formDataSubmit.append('controlCmd', formData.controlCmd);
-        }
-        if (formData.sampleText) {
-          formDataSubmit.append('sampleText', formData.sampleText);
-        }
-        if (formData.previewImage) {
-          formDataSubmit.append('previewImage', formData.previewImage as File);
-        }
-        if (fileToUpload) {
-          formDataSubmit.append('file', fileToUpload);
-        }
-
-        // 添加状态
-        formDataSubmit.append('status', formData.enabled ? '1' : '2');
-
-        // 处理资源所有者类型
-        if (isAdminUser) {
-          if (ownerType === 'system') {
-            formDataSubmit.append('userId', '');
-          } else if (ownerType === 'user') {
-            if (!selectedUserId) {
-              show('请选择用户', { type: 'error' });
-              return;
-            }
-            formDataSubmit.append('userId', selectedUserId);
-          }
-        } else {
-          if (!currentUserId) {
-            show('用户信息获取失败，请重新登录', { type: 'error' });
-            return;
-          }
-          formDataSubmit.append('userId', currentUserId);
-        }
-
-        // 先保存声音记录
-        const saveRes = await SaveVoice(formDataSubmit as any) as any;
-        if (saveRes?.code === 200) {
-          const voiceId = saveRes.result;
-          show('声音保存成功，正在启动克隆任务...', { type: 'success' });
-
-          // 然后触发克隆任务
-          const recloneRes = await RecloneVoice({ id: voiceId, sampleText: formData.sampleText }) as any;
-          if (recloneRes?.code === 200) {
-            show('克隆任务已启动', { type: 'success' });
-            setLastClonedText(formData.sampleText.trim());
-
-            // 跳转到编辑页面
-            setTimeout(() => {
-              navigate(`/voice/edit/${voiceId}`);
-            }, 2000);
-          } else {
-            show(recloneRes?.message || '启动克隆任务失败', { type: 'error' });
-            setCloneTaskStatus(3); // 失败状态
-          }
-        } else {
-          show(saveRes?.message || '保存声音失败', { type: 'error' });
-          setCloneTaskStatus(3); // 失败状态
-        }
-      }
+      await audio.play();
     } catch (error) {
-      console.error('克隆异常:', error);
-      show('声音克隆失败，请重试', { type: 'error' });
-      setCloneTaskStatus(3); // 失败状态
+      console.error('试听失败:', error);
+      setIsPlayingPreview(false);
+      show('试听失败，请重试', { type: 'error' });
     } finally {
-      setIsCloning(false);
+      setIsGeneratingPreview(false);
     }
   };
 
@@ -395,70 +294,21 @@ export default function VoiceAdd() {
 
     setLoading(true);
     try {
-      // 准备音频文件
-      const audioFile = getType === 'upload' ? (formData.audio as File) : null;
-      let fileToUpload: File | null = null;
+      const voiceId = await createVoice({
+        name: formData.name,
+        description: formData.description,
+        controlCmd: formData.controlCmd,
+        sampleText: formData.sampleText,
+        previewImage: formData.previewImage,
+        audioFile: buildAudioFile(),
+        userId: resolveOwnerId(),
+        status: 2,
+      });
 
-      if (getType === 'upload' && audioFile) {
-        fileToUpload = audioFile;
-      } else if (getType === 'record' && recordedChunks.length > 0) {
-        const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
-        fileToUpload = new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
-      }
-
-      // 创建 FormData，一次性提交所有数据
-      const formDataSubmit = new FormData();
-      formDataSubmit.append('name', formData.name);
-      if (formData.description) {
-        formDataSubmit.append('description', formData.description);
-      }
-      if (formData.controlCmd) {
-        formDataSubmit.append('controlCmd', formData.controlCmd);
-      }
-      // 传递sampleText，让后端自动触发克隆
-      if (formData.sampleText) {
-        formDataSubmit.append('sampleText', formData.sampleText);
-      }
-      if (formData.previewImage) {
-        formDataSubmit.append('previewImage', formData.previewImage as File);
-      }
-      if (fileToUpload) {
-        formDataSubmit.append('file', fileToUpload);
-      }
-
-      // 添加状态，默认为禁用状态（2），等待克隆完成后再启用
-      formDataSubmit.append('status', '2');
-
-      // 处理资源所有者类型
-      if (isAdminUser) {
-        if (ownerType === 'system') {
-          formDataSubmit.append('userId', '');
-        } else if (ownerType === 'user') {
-          if (!selectedUserId) {
-            show('请选择用户', { type: 'error' });
-            return;
-          }
-          formDataSubmit.append('userId', selectedUserId);
-        }
-      } else {
-        if (!currentUserId) {
-          show('用户信息获取失败，请重新登录', { type: 'error' });
-          return;
-        }
-        formDataSubmit.append('userId', currentUserId);
-      }
-
-      const res = await SaveVoice(formDataSubmit as any) as any;
-
-      if (res?.code === 200) {
-        show('声音保存成功，克隆任务已自动启动', { type: 'success' });
-        // 跳转到编辑页面查看克隆进度
-        setTimeout(() => {
-          navigate(`/voice/edit/${res.result}`);
-        }, 1500);
-      } else {
-        show(res?.message || '保存失败', { type: 'error' });
-      }
+      show('声音保存成功，克隆任务已自动启动', { type: 'success' });
+      setTimeout(() => {
+        navigate(`/voice/add/${voiceId}`);
+      }, 1500);
     } catch (error: any) {
       console.error('保存异常:', error);
       show(error.message || '保存失败', { type: 'error' });
@@ -478,39 +328,15 @@ export default function VoiceAdd() {
 
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = {
-        id,
+      await updateVoice(id, {
         name: formData.name,
         description: formData.description,
         controlCmd: formData.controlCmd,
-        sampleText: formData.sampleText
-      };
-
-      // 如果上传了新的预览图，先上传图片
-      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
-        const formDataUpload = new FormData();
-        formDataUpload.append('file', uploadedFiles[0].file);
-
-        const uploadRes = await UploadVoicePreview(formDataUpload) as any;
-
-        if (uploadRes?.code === 200 && uploadRes?.result) {
-          const imageUrl = typeof uploadRes.result === 'string'
-            ? uploadRes.result
-            : uploadRes.result?.url || uploadRes.result?.Url;
-          if (imageUrl) {
-            payload.previewUrl = imageUrl;
-          }
-        }
-      }
-
-      const res = await UpdateVoice(payload) as any;
-
-      if (res?.code === 200) {
-        show('保存成功', { type: 'success' });
-        navigate('/voice?t=' + Date.now());
-      } else {
-        show(res?.message || '保存失败', { type: 'error' });
-      }
+        sampleText: formData.sampleText,
+        previewImage: uploadedFiles[0]?.file ?? null,
+      });
+      show('保存成功', { type: 'success' });
+      navigate('/voice?t=' + Date.now());
     } catch (error: any) {
       console.error('保存失败:', error);
       show(error.message || '保存失败', { type: 'error' });
@@ -519,11 +345,14 @@ export default function VoiceAdd() {
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (
+    field: 'name' | 'description' | 'controlCmd' | 'sampleText',
+    value: string,
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileUpload = (field: string, file: File | null) => {
+  const handleFileUpload = (field: 'audio' | 'previewImage', file: File | null) => {
     setFormData(prev => ({ ...prev, [field]: file }));
 
     // 如果移除文件，清空 file input
@@ -648,25 +477,7 @@ export default function VoiceAdd() {
   const recognizeAudio = async (audioFile: File) => {
     setIsRecognizing(true);
     try {
-      const formData = new FormData();
-      formData.append('file', audioFile);
-
-      const res = await VoiceToText(formData) as any;
-
-      let recognizedText = '';
-
-      if (res?.code === 200) {
-        if (res?.result?.text) {
-          recognizedText = res.result.text;
-        } else if (res?.result?.data?.text) {
-          recognizedText = res.result.data.text;
-        } else if (res?.data?.text) {
-          recognizedText = res.data.text;
-        } else if (typeof res?.result === 'string') {
-          recognizedText = res.result;
-        }
-      }
-
+      const recognizedText = await transcribeVoiceAudio(audioFile);
       if (recognizedText) {
         setFormData(prev => ({ ...prev, sampleText: recognizedText }));
       }
@@ -690,86 +501,12 @@ export default function VoiceAdd() {
       return;
     }
 
-    // 编辑模式：使用后端接口播放试听音频
-    setIsGeneratingPreview(true);
-    setIsPlayingPreview(true);
-
-    try {
-      const res = await PreviewVoice({
-        voiceId: id,
-        text: formData.sampleText,
-        speed: 1.0,
-        pitch: 1.0
-      }) as any;
-
-      if (res instanceof Blob) {
-        const audioUrl = URL.createObjectURL(res);
-        const audio = new Audio(audioUrl);
-        audio.onended = () => {
-          setIsPlayingPreview(false);
-          URL.revokeObjectURL(audioUrl);
-        };
-        audio.play().catch(err => console.error('播放失败:', err));
-      }
-    } catch (error) {
-      console.error('试听失败:', error);
-      show('试听失败，请重试', { type: 'error' });
-    } finally {
-      setIsGeneratingPreview(false);
+    if (!id) {
+      show('声音ID不存在', { type: 'error' });
+      return;
     }
-  };
 
-  // 播放预览音频（编辑模式）
-  const playPreviewAudio = async (voiceId: string) => {
-    setIsGeneratingPreview(true);
-    setIsPlayingPreview(true);
-
-    try {
-      const res = await PreviewVoice({
-        voiceId,
-        text: formData.sampleText,
-        speed: 1.0,
-        pitch: 1.0
-      }) as any;
-
-      if (res instanceof Blob) {
-        const audioUrl = URL.createObjectURL(res);
-        const audio = new Audio(audioUrl);
-        audio.onended = () => {
-          setIsPlayingPreview(false);
-          URL.revokeObjectURL(audioUrl);
-        };
-        audio.play().catch(err => console.error('播放失败:', err));
-      }
-    } catch (error) {
-      console.error('试听失败:', error);
-      show('试听失败，请重试', { type: 'error' });
-    } finally {
-      setIsGeneratingPreview(false);
-    }
-  };
-
-  // 播放音频URL
-  const playAudioUrl = (url: string) => {
-    setIsGeneratingPreview(true);
-    setIsPlayingPreview(true);
-
-    const audio = new Audio(url);
-    audio.onended = () => {
-      setIsPlayingPreview(false);
-      setIsGeneratingPreview(false);
-    };
-    audio.onerror = () => {
-      setIsPlayingPreview(false);
-      setIsGeneratingPreview(false);
-      show('音频播放失败', { type: 'error' });
-    };
-    audio.play().catch(err => {
-      console.error('播放失败:', err);
-      setIsPlayingPreview(false);
-      setIsGeneratingPreview(false);
-      show('音频播放失败', { type: 'error' });
-    });
+    await playGeneratedPreview(id);
   };
 
   const changeSampleText = () => {
@@ -837,7 +574,7 @@ export default function VoiceAdd() {
                   <option value="">请选择用户</option>
                   {userList.map(user => (
                     <option key={user.id} value={user.id}>
-                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
                     </option>
                   ))}
                 </FormSelect>

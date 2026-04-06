@@ -1,0 +1,161 @@
+import {
+  GetVoice,
+  GetVoiceList,
+  GetVoiceTaskStatus,
+  PlayVoice,
+  PreviewVoice,
+  RecloneVoice,
+  RemoveVoice,
+  SaveVoice,
+  ToggleVoiceStatus,
+  UpdateVoice,
+  UploadVoicePreview,
+  VoiceToText,
+} from '@/services/api/voice';
+import {
+  isVisibleVoice,
+  mapVoiceFormState,
+  mapVoiceListItem,
+  toCreateVoiceFormData,
+} from '@/services/mappers/voice.mapper';
+import type {
+  CreateVoicePayload,
+  UpdateVoicePayload,
+  VoiceFormViewData,
+  VoiceListViewData,
+  VoicePreviewPayload,
+  VoiceTab,
+  VoiceTaskStatusParams,
+} from '@/types/voice.types';
+import { getFullImageUrl } from '@/utils/image';
+
+const filterVoiceItemsByTab = <T extends { userId: string }>(
+  items: T[],
+  tab: VoiceTab,
+): T[] => {
+  return items.filter((item) => {
+    const isPublic = item.userId.trim() === '';
+    return tab === 'system' ? isPublic : !isPublic;
+  });
+};
+
+export const fetchVoiceListViewData = async (
+  tab: VoiceTab,
+): Promise<VoiceListViewData> => {
+  const response = await GetVoiceList({ tab });
+  const items = filterVoiceItemsByTab(
+    (response?.result?.records ?? [])
+      .filter(isVisibleVoice)
+      .map(mapVoiceListItem),
+    tab,
+  );
+
+  return { items };
+};
+
+export const fetchVoiceFormData = async (
+  id: string,
+): Promise<VoiceFormViewData> => {
+  const response = await GetVoice({ id });
+  if (!response?.result) {
+    throw new Error('未找到声音数据');
+  }
+
+  const voice = response.result;
+
+  return {
+    formData: mapVoiceFormState(voice),
+    previewImageUrl: voice.previewUrl ? getFullImageUrl(voice.previewUrl) : '',
+    resourceOwnerId: voice.userId || null,
+    ownerType: voice.userId ? 'user' : 'system',
+    selectedUserId: voice.userId || '',
+    cloneTaskStatus: voice.taskStatus ?? 0,
+  };
+};
+
+export const createVoice = async (
+  payload: CreateVoicePayload,
+): Promise<string> => {
+  const response = await SaveVoice(toCreateVoiceFormData(payload));
+  const voiceId = response?.result;
+
+  if (!voiceId) {
+    throw new Error('保存声音失败');
+  }
+
+  return voiceId;
+};
+
+export const updateVoice = async (
+  id: string,
+  payload: UpdateVoicePayload & { previewImage?: File | null },
+): Promise<void> => {
+  let previewUrl = payload.previewUrl;
+
+  if (payload.previewImage instanceof File) {
+    const formData = new FormData();
+    formData.append('file', payload.previewImage);
+    const uploadResponse = await UploadVoicePreview(formData);
+    previewUrl = uploadResponse?.result?.url || previewUrl;
+  }
+
+  await UpdateVoice({
+    id,
+    name: payload.name,
+    description: payload.description,
+    controlCmd: payload.controlCmd,
+    sampleText: payload.sampleText,
+    previewUrl,
+  });
+};
+
+export const deleteVoice = async (id: string): Promise<void> => {
+  await RemoveVoice({ id });
+};
+
+export const toggleVoiceEnabled = async (
+  id: string,
+  currentStatus: number,
+): Promise<number> => {
+  const nextStatus = currentStatus === 1 ? 2 : 1;
+
+  await ToggleVoiceStatus({
+    id,
+    status: nextStatus,
+  });
+
+  return nextStatus;
+};
+
+export const fetchPlayableVoiceUrl = async (id: string): Promise<string> => {
+  const response = await PlayVoice({ id });
+  return response?.result?.url || '';
+};
+
+export const fetchVoicePreviewBlob = async (
+  payload: VoicePreviewPayload,
+): Promise<Blob> => {
+  return PreviewVoice(payload);
+};
+
+export const startVoiceReclone = async (
+  id: string,
+  sampleText: string,
+): Promise<void> => {
+  await RecloneVoice({ id, sampleText });
+};
+
+export const fetchVoiceCloneTaskStatus = async (
+  params: VoiceTaskStatusParams,
+): Promise<number> => {
+  const response = await GetVoiceTaskStatus(params);
+  return response?.result ?? 0;
+};
+
+export const transcribeVoiceAudio = async (audioFile: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('file', audioFile);
+
+  const response = await VoiceToText(formData);
+  return response?.result?.text || '';
+};

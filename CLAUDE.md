@@ -44,8 +44,34 @@ import时，除了本级目录可以使用"./"引入外，其余统一使用“@
 当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并
 
 # 新的修改需求
-- 数据模型采用“API 类型 -> DTO -> 视图”分层：
-    - API 响应类型与 DTO 在 `src/types/user.types.ts`
-    - 映射逻辑在 `src/services/mappers/user.mapper.ts`
-    - API 调用在 `src/services/api/users.api.ts`
-    - 页面/组件消费 DTO，避免直接耦合后端字段命名
+- 以下 `user` / `voice` 只是改造示例，不代表只改这两个模块；后续其他模块也按同一模式逐步改造
+- 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
+- 不能影响旧功能，必须同时考虑新旧代码兼容
+- 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
+    - 模块类型与 DTO 放在 `src/types/<module>.types.ts`
+    - 字段兼容与映射逻辑放在 `src/services/mappers/<module>.mapper.ts`
+    - 模块 API 适配层放在 `src/services/api/<module>.ts`
+    - 页面/组件通过 `src/services/<module>.service.ts` 获取可直接渲染的数据，避免在 UI 中直接耦合后端字段命名
+- 兼容策略：
+    - 保留旧的 `src/api/*.ts` 作为旧代码兼容入口，避免一次性改动全仓
+    - 新增的 `src/services/*` 负责字段兼容、结果归一化和 UI 数据组装
+    - 页面按模块逐步从 `@/api/*` 切换到 `@/services/*`
+- 当前已完成的示例模块：
+    - `user`
+        - `src/types/user.types.ts`
+        - `src/services/mappers/user.mapper.ts`
+        - `src/services/api/user.ts`
+        - `src/services/user.service.ts`
+    - `voice`
+        - `src/types/voice.types.ts`
+        - `src/services/mappers/voice.mapper.ts`
+        - `src/services/api/voice.ts`
+        - `src/services/voice.service.ts`
+- 实施原则：
+    - 只按当前目标模块推进，不顺带改无关模块
+    - 先收口兼容逻辑到 service，再让页面消费 service 返回值
+    - 页面里不再手写后端大小写字段兼容、列表路径兼容、播放地址兼容等逻辑
+- 构建与验证说明：
+    - Windows 下以 `npm.cmd run build` 作为生产构建参考结果
+    - 若 Bash / WSL 环境下 `pnpm build` 因 Rollup 可选原生包缺失失败，优先视为环境差异，不直接判定为业务代码问题
+    - 在改造阶段，优先对目标模块做定向类型检查与功能验证

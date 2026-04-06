@@ -1,5 +1,5 @@
 // @ts-expect-error 本地 JS 请求封装暂未提供独立类型声明
-import { get, post } from '../../api/axios-init.js';
+import { get, post } from '@/api/axios-init.js';
 import type { SaveUserPayload, UpdateUserPayload, UserDto, UserListDto } from '@/types/user.types';
 import { mapUserDto, toSaveUserPayload, toUpdateUserPayload } from '@/services/mappers/user.mapper';
 
