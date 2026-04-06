@@ -29,6 +29,9 @@ import type {
   DashboardTrendQuery,
 } from '@/types/statistics.types';
 
+// 复用进行中的同参请求，避免 StrictMode 和并发刷新导致同接口重复发起。
+const statisticsRequestCache = new Map<string, Promise<unknown>>();
+
 const buildTrendParams = (query: DashboardTrendQuery): Record<string, string> => {
   const params: Record<string, string> = {
     timeType: query.timeType,
@@ -48,6 +51,36 @@ const buildTrendParams = (query: DashboardTrendQuery): Record<string, string> =>
   return params;
 };
 
+const withInFlightRequest = <T>(
+  key: string,
+  loader: () => Promise<T>,
+): Promise<T> => {
+  const currentRequest = statisticsRequestCache.get(key) as Promise<T> | undefined;
+
+  if (currentRequest) {
+    return currentRequest;
+  }
+
+  const nextRequest = loader().finally(() => {
+    if (statisticsRequestCache.get(key) === nextRequest) {
+      statisticsRequestCache.delete(key);
+    }
+  });
+
+  statisticsRequestCache.set(key, nextRequest);
+  return nextRequest;
+};
+
+const buildTrendRequestKey = (query: DashboardTrendQuery): string => {
+  // 趋势请求会受时间类型和自定义日期范围影响，key 需要完整区分筛选条件。
+  return [
+    'dashboard-trend',
+    query.timeType,
+    query.startDate?.trim() || '',
+    query.endDate?.trim() || '',
+  ].join(':');
+};
+
 export {
   createEmptyDashboardModelStatusViewData,
   createEmptyDashboardOverviewViewData,
@@ -57,44 +90,54 @@ export {
 
 export const fetchDashboardOverviewViewData =
   async (): Promise<DashboardOverviewViewData> => {
-    const response = await GetStatisticsOverview();
+    return withInFlightRequest('dashboard-overview', async () => {
+      const response = await GetStatisticsOverview();
 
-    return mapDashboardOverviewViewData(
-      response?.result ?? createEmptyStatisticsOverviewDto(),
-    );
+      return mapDashboardOverviewViewData(
+        response?.result ?? createEmptyStatisticsOverviewDto(),
+      );
+    });
   };
 
 export const fetchDashboardTrendViewData = async (
   query: DashboardTrendQuery,
 ): Promise<DashboardTrendPointViewData[]> => {
-  const response = await GetStatisticsTrend(buildTrendParams(query));
+  return withInFlightRequest(buildTrendRequestKey(query), async () => {
+    const response = await GetStatisticsTrend(buildTrendParams(query));
 
-  return mapDashboardTrendViewData(response?.result ?? []);
+    return mapDashboardTrendViewData(response?.result ?? []);
+  });
 };
 
 export const fetchDashboardResourceDistributionViewData =
   async (): Promise<DashboardResourceDistributionViewData> => {
-    const response = await GetResourceDistribution();
+    return withInFlightRequest('dashboard-resource-distribution', async () => {
+      const response = await GetResourceDistribution();
 
-    return mapDashboardResourceDistributionViewData(
-      response?.result ?? createEmptyStatisticsResourceDistributionDto(),
-    );
+      return mapDashboardResourceDistributionViewData(
+        response?.result ?? createEmptyStatisticsResourceDistributionDto(),
+      );
+    });
   };
 
 export const fetchDashboardModelStatusViewData =
   async (): Promise<DashboardModelStatusViewData> => {
-    const response = await GetModelStatus();
+    return withInFlightRequest('dashboard-model-status', async () => {
+      const response = await GetModelStatus();
 
-    return mapDashboardModelStatusViewData(
-      response?.result ?? createEmptyStatisticsModelStatusDto(),
-    );
+      return mapDashboardModelStatusViewData(
+        response?.result ?? createEmptyStatisticsModelStatusDto(),
+      );
+    });
   };
 
 export const fetchDashboardStorageStatusViewData =
   async (): Promise<DashboardStorageStatusViewData> => {
-    const response = await GetStorageStatus();
+    return withInFlightRequest('dashboard-storage-status', async () => {
+      const response = await GetStorageStatus();
 
-    return mapDashboardStorageStatusViewData(
-      response?.result ?? createEmptyStatisticsStorageStatusDto(),
-    );
+      return mapDashboardStorageStatusViewData(
+        response?.result ?? createEmptyStatisticsStorageStatusDto(),
+      );
+    });
   };
