@@ -70,8 +70,13 @@ import 规范：
 - `/resource-library/doc/manage/:id` 使用 `src/pages/DocLibrary/Manage.tsx`
 - `/user/resource-library/video*` 与 `/user/resource-library/doc*` 当前为用户侧兼容路由别名，仍复用上述视频 / 文档资源库页面；后续维护前需先确认是否仍需保留双路由入口
 
+当前内容管理文案管理（/content/script）已按新数据层模式完成改造，当前路由入口为：
+- `/content/script` 使用 `src/pages/Content/Script.tsx`
+- 旧接口兼容入口仍保留在 `src/api/copywriting.ts`
+- 当前页面通过 `src/services/copywriting.service.ts` 消费文案视图数据，并由 `src/services/api/copywriting.ts` / `src/services/mappers/copywriting.mapper.ts` 统一处理字段兼容、默认值与保存逻辑
+
 # 新的修改需求
-- 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` / `resourceLibrary` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
+- 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` / `resourceLibrary` / `copywriting` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
 - 不能影响旧功能，必须同时考虑新旧代码兼容
 - 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
@@ -114,12 +119,18 @@ import 规范：
         - `src/services/mappers/resourceLibrary.mapper.ts`
         - `src/services/api/resourceLibrary.ts`
         - `src/services/resourceLibrary.service.ts`
+    - `copywriting`
+        - `src/types/copywriting.types.ts`
+        - `src/services/mappers/copywriting.mapper.ts`
+        - `src/services/api/copywriting.ts`
+        - `src/services/copywriting.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
     - 页面里不再手写后端大小写字段兼容、列表路径兼容、播放地址兼容等逻辑
     - 对于 `knowledge` 模块，列表聚合、公共/私有归属判断、文档文件列表、问答条目列表、上传/导入/删除刷新等逻辑统一收口到 `src/services/knowledge.service.ts`
     - 对于 `resourceLibrary` 模块，总览聚合、资源库类型统计、公共/私有归属判断、创建/更新数据兼容等逻辑统一优先收口到 `src/services/resourceLibrary.service.ts`
+    - 对于 `copywriting` 模块，默认文案装配、文案内容 JSON 解析、按文案名称执行新增/更新的兼容逻辑统一收口到 `src/services/copywriting.service.ts`
     - 新增或修改 `src/services/*`、`src/pages/*`、`src/components/*` 文件时，跨目录 import 必须使用 `@/`，不要再写 `../` 相对路径
 - 构建与验证说明：
     - Windows 下以 `npm.cmd run build` 作为生产构建参考结果

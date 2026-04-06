@@ -1,96 +1,43 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { GetCopywritingList, SaveCopywriting, UpdateCopywriting } from '@/api/copywriting';
+import {
+  createDefaultScriptManagementData,
+  fetchScriptManagementData,
+  saveScriptManagementData,
+} from '@/services/copywriting.service';
 import { useToast } from '@/hooks/useToast';
+import type { ScriptManagementData } from '@/types/copywriting.types';
 import './Script.scss';
-
-interface ScriptData {
-  // 录制文案数组
-  recordScripts: string[];
-  // 试听文案
-  auditionScript: string;
-  // 形象生成提示词（四个动作视频）
-  avatarPrompts: {
-    idle: string;       // 待机动作
-    greeting: string;   // 打招呼动作
-    explaining: string; // 讲解动作
-    custom: string;     // 特定动作
-  };
-  // 动作视频触发词（按动作类型固定4个）
-  videoTriggers: {
-    idle: string;       // 待机动作
-    greeting: string;   // 打招呼动作
-    explaining: string; // 讲解动作
-    custom: string;     // 特定动作
-  };
-}
 
 export default function ScriptManagement() {
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'voice' | 'avatar'>('voice');
 
-  const [scriptData, setScriptData] = useState<ScriptData>({
-    // 录制文案示例
-    recordScripts: [
-      '您好，欢迎使用琥珀AI数字人系统。我是一名智能助手，可以为您提供专业的咨询和服务。如果您有任何问题，请随时告诉我。',
-      '人工智能技术正在改变我们的生活。通过深度学习和自然语言处理，我们创造了更加智能、更加人性化的交互体验。',
-      '在这春暖花开的季节里，愿您心情愉快，万事如意。让我们一起迎接美好的明天，创造更加精彩的未来。',
-      '科技的发展离不开创新与探索。我们始终致力于为用户提供最优质的服务，让科技真正服务于人类的生活。',
-      '数字人技术是人工智能与虚拟现实的完美结合。通过语音合成、面部表情模拟等技术，让虚拟角色更加真实生动。'
-    ],
-    // 试听文案
-    auditionScript: '您好，很高兴为您服务。',
-    // 形象生成提示词
-    avatarPrompts: {
-      idle: '一个友好的数字人形象，穿着专业商务服装，面带中性表情，以优雅的姿势站立，带有轻微的呼吸动作，高质量3D渲染',
-      greeting: '一个友好的数字人形象，挥手打招呼，面带温暖的微笑，穿着专业商务服装，欢迎的手势，流畅的动画，高质量3D渲染',
-      explaining: '一个专业的数字人形象，手势配合讲解内容，表情认真专注，穿着专业商务服装，讲解演示动作，高质量3D渲染',
-      custom: '一个富有表现力的数字人形象，展示特定动作，动作自然流畅，穿着专业商务服装，自定义动画，高质量3D渲染'
-    },
-    // 动作视频触发词（逗号分隔）
-    videoTriggers: {
-      idle: '',
-      greeting: '你好,你好呀,在吗,您好,打招呼,问候,哈喽',
-      explaining: '讲解,介绍,说明,解释',
-      custom: '跳个舞,来一段,表演一下'
-    }
-  });
+  const [scriptData, setScriptData] = useState<ScriptManagementData>(() =>
+    createDefaultScriptManagementData(),
+  );
 
   useEffect(() => {
-    loadScriptData();
-  }, []);
+    let isMounted = true;
 
-  const loadScriptData = async () => {
-    try {
-      const res = await GetCopywritingList({ page: 1, pageSize: 100 }) as any;
-      if (res?.code === 200 && res?.result?.records) {
-        const copywritings = res.result.records;
-        const newScriptData = { ...scriptData };
-
-        copywritings.forEach((item: any) => {
-          switch (item.name) {
-            case 'recordScripts':
-              newScriptData.recordScripts = JSON.parse(item.content || '[]');
-              break;
-            case 'auditionScript':
-              newScriptData.auditionScript = item.content || '';
-              break;
-            case 'avatarPrompts':
-              newScriptData.avatarPrompts = JSON.parse(item.content || '{}');
-              break;
-            case 'videoTriggers':
-              newScriptData.videoTriggers = JSON.parse(item.content || '{}');
-              break;
-          }
-        });
-
-        setScriptData(newScriptData);
+    const loadScriptData = async () => {
+      try {
+        const data = await fetchScriptManagementData();
+        if (isMounted) {
+          setScriptData(data);
+        }
+      } catch (error) {
+        console.error('加载文案配置失败:', error);
       }
-    } catch (error) {
-      console.error('加载文案配置失败:', error);
-    }
-  };
+    };
+
+    void loadScriptData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // 处理录制文案更新
   const handleRecordScriptChange = (index: number, value: string) => {
@@ -116,45 +63,42 @@ export default function ScriptManagement() {
     }));
   };
 
+  const handleAvatarPromptChange = (
+    key: keyof ScriptManagementData['avatarPrompts'],
+    value: string,
+  ) => {
+    setScriptData(prev => ({
+      ...prev,
+      avatarPrompts: {
+        ...prev.avatarPrompts,
+        [key]: value
+      }
+    }));
+  };
+
+  const handleVideoTriggerChange = (
+    key: keyof ScriptManagementData['videoTriggers'],
+    value: string,
+  ) => {
+    setScriptData(prev => ({
+      ...prev,
+      videoTriggers: {
+        ...prev.videoTriggers,
+        [key]: value
+      }
+    }));
+  };
+
   // 保存
   const handleSave = async () => {
     setLoading(true);
     try {
-      // 保存录制文案
-      await SaveCopywriting({
-        name: 'recordScripts',
-        module: 1,
-        content: JSON.stringify(scriptData.recordScripts),
-        sort: 1
-      });
-
-      // 保存试听文案
-      await SaveCopywriting({
-        name: 'auditionScript',
-        module: 1,
-        content: scriptData.auditionScript,
-        sort: 2
-      });
-
-      // 保存形象生成提示词
-      await SaveCopywriting({
-        name: 'avatarPrompts',
-        module: 2,
-        content: JSON.stringify(scriptData.avatarPrompts),
-        sort: 3
-      });
-
-      // 保存动作视频触发词
-      await SaveCopywriting({
-        name: 'videoTriggers',
-        module: 2,
-        content: JSON.stringify(scriptData.videoTriggers),
-        sort: 4
-      });
+      await saveScriptManagementData(scriptData);
 
       show('文案配置保存成功！', { type: 'success' });
-    } catch (error: any) {
-      show(error.message || '保存失败，请稍后重试', { type: 'error' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '保存失败，请稍后重试';
+      show(message, { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -280,10 +224,7 @@ export default function ScriptManagement() {
                   <textarea
                     className="script-textarea"
                     value={scriptData.avatarPrompts.idle}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, idle: e.target.value }
-                    }))}
+                    onChange={(e) => handleAvatarPromptChange('idle', e.target.value)}
                     placeholder="请输入待机动作的生成提示词..."
                     rows={4}
                   />
@@ -296,10 +237,7 @@ export default function ScriptManagement() {
                   <textarea
                     className="script-textarea"
                     value={scriptData.avatarPrompts.greeting}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, greeting: e.target.value }
-                    }))}
+                    onChange={(e) => handleAvatarPromptChange('greeting', e.target.value)}
                     placeholder="请输入打招呼动作的生成提示词..."
                     rows={4}
                   />
@@ -312,10 +250,7 @@ export default function ScriptManagement() {
                   <textarea
                     className="script-textarea"
                     value={scriptData.avatarPrompts.explaining}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, explaining: e.target.value }
-                    }))}
+                    onChange={(e) => handleAvatarPromptChange('explaining', e.target.value)}
                     placeholder="请输入讲解动作的生成提示词..."
                     rows={4}
                   />
@@ -328,10 +263,7 @@ export default function ScriptManagement() {
                                    <textarea
                     className="script-textarea"
                     value={scriptData.avatarPrompts.custom}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      avatarPrompts: { ...prev.avatarPrompts, custom: e.target.value }
-                    }))}
+                    onChange={(e) => handleAvatarPromptChange('custom', e.target.value)}
                     placeholder="请输入特定动作的生成提示词..."
                     rows={4}
                   />
@@ -358,10 +290,7 @@ export default function ScriptManagement() {
                     type="text"
                     className="script-input"
                     value={scriptData.videoTriggers.idle}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      videoTriggers: { ...prev.videoTriggers, idle: e.target.value }
-                    }))}
+                    onChange={(e) => handleVideoTriggerChange('idle', e.target.value)}
                     placeholder="待机动作通常不需要触发词，可以留空"
                   />
                   <span className="input-hint">待机动作通常不需要触发词</span>
@@ -375,10 +304,7 @@ export default function ScriptManagement() {
                     type="text"
                     className="script-input"
                     value={scriptData.videoTriggers.greeting}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      videoTriggers: { ...prev.videoTriggers, greeting: e.target.value }
-                    }))}
+                    onChange={(e) => handleVideoTriggerChange('greeting', e.target.value)}
                     placeholder="多个触发词用逗号分隔，如：你好,打招呼,哈喽"
                   />
                 </div>
@@ -391,10 +317,7 @@ export default function ScriptManagement() {
                     type="text"
                     className="script-input"
                     value={scriptData.videoTriggers.explaining}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      videoTriggers: { ...prev.videoTriggers, explaining: e.target.value }
-                    }))}
+                    onChange={(e) => handleVideoTriggerChange('explaining', e.target.value)}
                     placeholder="多个触发词用逗号分隔，如：讲解,介绍,说明"
                   />
                 </div>
@@ -407,10 +330,7 @@ export default function ScriptManagement() {
                     type="text"
                     className="script-input"
                     value={scriptData.videoTriggers.custom}
-                    onChange={(e) => setScriptData(prev => ({
-                      ...prev,
-                      videoTriggers: { ...prev.videoTriggers, custom: e.target.value }
-                    }))}
+                    onChange={(e) => handleVideoTriggerChange('custom', e.target.value)}
                     placeholder="多个触发词用逗号分隔，如：跳个舞,来一段"
                   />
                 </div>
