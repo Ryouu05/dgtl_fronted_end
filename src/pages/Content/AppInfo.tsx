@@ -1,8 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
-import { GetApplication, GetApplicationList, SaveApplication, UpdateApplication, UploadAppIcon, UploadDemoVideo, UploadWechatQr } from '@/api/application';
+import {
+  createDefaultApplicationManagementData,
+  fetchApplicationManagementData,
+  saveApplicationManagementData,
+} from '@/services/application.service';
 import { useToast } from '@/hooks/useToast';
+import type { ApplicationInfoState } from '@/types/application.types';
 import './AppInfo.scss';
 
 export default function AppInfo() {
@@ -10,24 +15,21 @@ export default function AppInfo() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [appInfo, setAppInfo] = useState({
-    id: '',
-    appName: '琥珀AI数字人',
-    appVersion: '1.0.0',
-    clientLink: 'https://example.com/client',
-    appIconUrl: '',
-    demoVideoUrl: '',
-    wechatQrUrl: '',
-    updateTime: 0
-  });
+  const [appInfo, setAppInfo] = useState<ApplicationInfoState>(() =>
+    createDefaultApplicationManagementData().appInfo,
+  );
 
   const [appIcon, setAppIcon] = useState<File | null>(null);
   const [demoVideo, setDemoVideo] = useState<File | null>(null);
   const [wechatQr, setWechatQr] = useState<File | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [isVideoDragging, setIsVideoDragging] = useState(false);
-  const [appIconFiles, setAppIconFiles] = useState<FileInfo[]>([]);
-  const [wechatQrFiles, setWechatQrFiles] = useState<FileInfo[]>([]);
+  const [appIconFiles, setAppIconFiles] = useState<FileInfo[]>(() =>
+    createDefaultApplicationManagementData().appIconFiles,
+  );
+  const [wechatQrFiles, setWechatQrFiles] = useState<FileInfo[]>(() =>
+    createDefaultApplicationManagementData().wechatQrFiles,
+  );
 
   // 视频预览URL
   const demoVideoUrl = useMemo(() => {
@@ -39,64 +41,26 @@ export default function AppInfo() {
 
   // 加载应用信息
   useEffect(() => {
-    loadAppInfo();
+    void loadAppInfo();
   }, []);
+
+  useEffect(() => {
+    if (!demoVideo || !demoVideoUrl) {
+      return;
+    }
+
+    return () => {
+      URL.revokeObjectURL(demoVideoUrl);
+    };
+  }, [demoVideo, demoVideoUrl]);
 
   const loadAppInfo = async () => {
     setLoading(true);
     try {
-      console.log('===== 开始加载应用信息 =====');
-      const listRes = await GetApplicationList({ pageNum: 1, pageSize: 1 }) as any;
-      console.log('应用信息列表响应:', listRes);
-
-      if (listRes?.code === 200 && listRes?.result?.records?.length > 0) {
-        const record = listRes.result.records[0];
-        console.log('应用信息记录:', record);
-        console.log('所有字段名:', Object.keys(record));
-        console.log('解析字段:');
-        console.log('- id:', record.id);
-        console.log('- appName:', record.appName);
-        console.log('- appVersion:', record.appVersion);
-        console.log('- callbackUrl:', record.callbackUrl);
-        console.log('- clientLink:', record.clientLink);
-        console.log('- appLogo:', record.appLogo);
-        console.log('- appIconUrl:', record.appIconUrl);
-        console.log('- demoVideoUrl:', record.demoVideoUrl);
-        console.log('- wechatQrUrl:', record.wechatQrUrl);
-        console.log('- demoVideoUrl (大写):', record.DemoVideoUrl);
-        console.log('- wechatQrUrl (大写):', record.WechatQrUrl);
-
-        const appIconUrl = record.appLogo || record.appIconUrl || '';
-        const demoVideoUrl = record.demoVideoUrl || record.DemoVideoUrl || '';
-        const wechatQrUrl = record.wechatQrUrl || record.WechatQrUrl || '';
-
-        const appInfoData = {
-          id: record.id || '',
-          appName: record.appName || '琥珀AI数字人',
-          appVersion: record.appVersion || '1.0.0',
-          clientLink: record.callbackUrl || record.clientLink || 'https://example.com/client',
-          appIconUrl,
-          demoVideoUrl,
-          wechatQrUrl,
-          updateTime: record.updateTime || record.UpdateTime || record.createTime || record.CreateTime || 0
-        };
-
-        console.log('设置应用信息:', appInfoData);
-        setAppInfo(appInfoData);
-
-        // 设置图片预览（从URL创建FileInfo对象）
-        if (appIconUrl) {
-          setAppIconFiles([{ url: appIconUrl, name: '应用图标', size: 0 }]);
-          console.log('设置应用图标预览:', appIconUrl);
-        }
-
-        if (wechatQrUrl) {
-          setWechatQrFiles([{ url: wechatQrUrl, name: '微信二维码', size: 0 }]);
-          console.log('设置微信二维码预览:', wechatQrUrl);
-        }
-      } else {
-        console.log('没有找到应用信息记录，使用默认值');
-      }
+      const data = await fetchApplicationManagementData();
+      setAppInfo(data.appInfo);
+      setAppIconFiles(data.appIconFiles);
+      setWechatQrFiles(data.wechatQrFiles);
     } catch (error) {
       console.error('加载应用信息失败:', error);
     } finally {
@@ -117,170 +81,33 @@ export default function AppInfo() {
 
     setSaving(true);
     try {
-      console.log('===== 开始保存应用信息 =====');
-      console.log('当前状态:', {
-        hasAppIcon: !!appIcon,
-        hasDemoVideo: !!demoVideo,
-        hasWechatQr: !!wechatQr,
-        currentUrls: {
-          appIconUrl: appInfo.appIconUrl,
-          demoVideoUrl: appInfo.demoVideoUrl,
-          wechatQrUrl: appInfo.wechatQrUrl
-        }
+      const data = await saveApplicationManagementData(appInfo, {
+        appIcon,
+        demoVideo,
+        wechatQr,
       });
 
-      // 上传文件（如果有）
-      let appIconUrl = appInfo.appIconUrl;
-      let demoVideoUrl = appInfo.demoVideoUrl;
-      let wechatQrUrl = appInfo.wechatQrUrl;
-
-      // 上传应用图标
-      if (appIcon) {
-        console.log('正在上传应用图标...');
-        const formData = new FormData();
-        formData.append('file', appIcon);
-        const uploadRes = await UploadAppIcon(formData) as any;
-        console.log('应用图标上传响应:', uploadRes);
-
-        if (uploadRes?.code === 200) {
-          // 尝试从多种可能的字段名中提取URL
-          const result = uploadRes.result;
-          if (typeof result === 'string') {
-            appIconUrl = result;
-          } else if (result) {
-            appIconUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
-          }
-          console.log('应用图标上传成功:', appIconUrl);
-
-          if (!appIconUrl) {
-            console.error('无法从响应中提取URL:', result);
-            show('应用图标上传失败：未返回文件地址', { type: 'error' });
-            setSaving(false);
-            return;
-          }
-        } else {
-          console.error('应用图标上传失败:', uploadRes?.message);
-          show('应用图标上传失败', { type: 'error' });
-          setSaving(false);
-          return;
-        }
-      }
-
-      // 上传演示视频
-      if (demoVideo) {
-        console.log('正在上传演示视频...');
-        const formData = new FormData();
-        formData.append('file', demoVideo);
-        const uploadRes = await UploadDemoVideo(formData) as any;
-        console.log('演示视频上传响应:', uploadRes);
-
-        if (uploadRes?.code === 200) {
-          // 尝试从多种可能的字段名中提取URL
-          const result = uploadRes.result;
-          if (typeof result === 'string') {
-            demoVideoUrl = result;
-          } else if (result) {
-            demoVideoUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
-          }
-          console.log('演示视频上传成功:', demoVideoUrl);
-
-          if (!demoVideoUrl) {
-            console.error('无法从响应中提取URL:', result);
-            show('演示视频上传失败：未返回文件地址', { type: 'error' });
-            setSaving(false);
-            return;
-          }
-        } else {
-          console.error('演示视频上传失败:', uploadRes?.message);
-          show('演示视频上传失败', { type: 'error' });
-          setSaving(false);
-          return;
-        }
-      }
-
-      // 上传微信二维码
-      if (wechatQr) {
-        console.log('正在上传微信二维码...');
-        const formData = new FormData();
-        formData.append('file', wechatQr);
-        const uploadRes = await UploadWechatQr(formData) as any;
-        console.log('微信二维码上传响应:', uploadRes);
-
-        if (uploadRes?.code === 200) {
-          // 尝试从多种可能的字段名中提取URL
-          const result = uploadRes.result;
-          if (typeof result === 'string') {
-            wechatQrUrl = result;
-          } else if (result) {
-            wechatQrUrl = result.url || result.Url || result.data || result.fileUrl || result.file_url || '';
-          }
-          console.log('微信二维码上传成功:', wechatQrUrl);
-
-          if (!wechatQrUrl) {
-            console.error('无法从响应中提取URL:', result);
-            show('微信二维码上传失败：未返回文件地址', { type: 'error' });
-            setSaving(false);
-            return;
-          }
-        } else {
-          console.error('微信二维码上传失败:', uploadRes?.message);
-          show('微信二维码上传失败', { type: 'error' });
-          setSaving(false);
-          return;
-        }
-      }
-
-      // 保存应用信息（匹配后端 DTO 字段名）
-      const payload: Record<string, unknown> = {
-        appName: appInfo.appName,
-        appVersion: appInfo.appVersion,
-        callbackUrl: appInfo.clientLink,
-        appLogo: appIconUrl,
-        demoVideoUrl,
-        wechatQrUrl
-      };
-
-      console.log('准备保存的应用信息:', payload);
-      console.log('appLogo字段值:', payload.appLogo);
-      console.log('appLogo类型:', typeof payload.appLogo);
-
-      let response;
-      if (appInfo.id) {
-        console.log('更新应用信息，ID:', appInfo.id);
-        response = await UpdateApplication({ id: appInfo.id, ...payload }) as any;
-      } else {
-        console.log('保存新应用信息');
-        response = await SaveApplication(payload) as any;
-      }
-
-      console.log('保存响应:', response);
-
-      if (response.code === 200) {
-        console.log('✓ 保存成功！');
-        show('应用信息保存成功！', { type: 'success' });
-
-        // 清空待上传的文件对象
-        setAppIcon(null);
-        setDemoVideo(null);
-        setWechatQr(null);
-
-        // 重新加载应用信息，确保显示的是最新保存的数据
-        console.log('重新加载应用信息以确认保存...');
-        await loadAppInfo();
-      } else {
-        console.error('保存失败:', response.message);
-        show(response.message || '保存失败', { type: 'error' });
-      }
-    } catch (error: any) {
+      setAppInfo(data.appInfo);
+      setAppIconFiles(data.appIconFiles);
+      setWechatQrFiles(data.wechatQrFiles);
+      setAppIcon(null);
+      setDemoVideo(null);
+      setWechatQr(null);
+      show('应用信息保存成功！', { type: 'success' });
+    } catch (error) {
       console.error('保存异常:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      const message = error instanceof Error ? error.message : '保存失败';
+      show(message, { type: 'error' });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
-    setAppInfo(prev => ({ ...prev, [field]: value }));
+  const handleInputChange = (
+    field: 'appName' | 'appVersion' | 'clientLink',
+    value: string,
+  ) => {
+    setAppInfo((prev) => ({ ...prev, [field]: value }));
   };
 
   const copyClientLink = async () => {

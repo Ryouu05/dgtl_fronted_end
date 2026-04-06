@@ -87,6 +87,11 @@ import 规范：
 - 旧接口兼容入口仍保留在 `src/api/agreement.ts`
 - 当前页面通过 `src/services/agreement.service.ts` 消费协议视图数据，并由 `src/services/api/agreement.ts` / `src/services/mappers/agreement.mapper.ts` 统一处理字段兼容、默认协议兜底与保存逻辑
 
+当前内容管理应用信息（/content/app-info）已按新数据层模式完成改造，当前路由入口为：
+- `/content/app-info` 使用 `src/pages/Content/AppInfo.tsx`
+- 旧接口兼容入口仍保留在 `src/api/application.ts`
+- 当前页面通过 `src/services/application.service.ts` 消费应用信息视图数据，并由 `src/services/api/application.ts` / `src/services/mappers/application.mapper.ts` 统一处理字段兼容、默认值、上传结果解析与保存逻辑
+
 # 新的修改需求
 - 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` / `resourceLibrary` / `copywriting` / `aiAssistant` / `agreement` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
@@ -146,6 +151,11 @@ import 规范：
         - `src/services/mappers/agreement.mapper.ts`
         - `src/services/api/agreement.ts`
         - `src/services/agreement.service.ts`
+    - `application`
+        - `src/types/application.types.ts`
+        - `src/services/mappers/application.mapper.ts`
+        - `src/services/api/application.ts`
+        - `src/services/application.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
