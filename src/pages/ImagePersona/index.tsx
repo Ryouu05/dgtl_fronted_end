@@ -1,54 +1,31 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
-import { GetFigureList, RemoveFigure, ToggleFigureStatus } from '@/api/figure';
-import { isAdmin, getUserRole } from '@/utils/auth';
+import {
+  deleteFigure,
+  fetchFigureListViewData,
+  toggleFigureEnabled,
+} from '@/services/figure.service';
+import type { FigureListItem, FigureTab } from '@/types/figure.types';
+import { isAdmin } from '@/utils/auth';
 import { canManageResource } from '@/utils/resourcePermission';
 import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index';
 import './Figure.scss';
 
-interface Figure {
-  id: string;
-  name: string;
-  gender?: string;
-  description?: string;
-  status: number; // 1=启用, 2=禁用
-  userId?: string;
-  createType?: number; // 1=AI生成, 2=上传文件
-  createTime?: number;
-  previewUrl?: string;
-  sourceImageUrl?: string;
-  taskStatus?: number;
-}
-
-interface PageResult {
-  records: Figure[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 export default function FigureList() {
-  const location = useLocation();
-  const [currentTab, setCurrentTab] = useState<'system' | 'user'>('system');
+  const [currentTab, setCurrentTab] = useState<FigureTab>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(10);
   const [total, setTotal] = useState(0);
-  const [figureData, setFigureData] = useState<Figure[]>([]);
+  const [figureData, setFigureData] = useState<FigureListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [deleteFigureId, setDeleteFigureId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  // 防止重复请求的标记
-  const isFetchingRef = useRef(false);
-
-  // 获取用户角色
-  const userRole = getUserRole();
 
   // 根据角色确定标签名称
   const tabLabels = isAdmin()
@@ -62,78 +39,23 @@ export default function FigureList() {
     : '管理我的数字人形象';
 
   const fetchFigures = useCallback(async () => {
-    // 防止并发请求
-    if (isFetchingRef.current) {
-      console.log('⚠️ 请求正在进行中，已跳过');
-      return;
-    }
-
-    isFetchingRef.current = true;
     setLoading(true);
 
     try {
-      const params: Record<string, unknown> = {
+      const data = await fetchFigureListViewData({
         page: currentPage,
         pageSize,
-        tab: currentTab  // 传递 tab 参数，让后端根据角色过滤
-      };
-      if (searchKeyword) params.name = searchKeyword;
-      if (statusFilter) params.status = Number(statusFilter);
-
-      console.log('===== 请求参数 ======', {
         tab: currentTab,
-        userRole,
-        currentPage,
-        pageSize,
-        searchKeyword,
-        statusFilter
+        keyword: searchKeyword,
+        status: statusFilter,
       });
 
-      const res = await GetFigureList(params) as { result: PageResult };
-
-      if (res?.result) {
-        const rawList = res.result.records ?? [];
-
-        console.log('===== 后端返回的记录 ======');
-        console.log('记录数量:', rawList.length);
-        rawList.forEach((item: any, index: number) => {
-          console.log(`记录 ${index}:`, {
-            id: item.id,
-            name: item.name,
-            userId: item.userId,
-            previewUrl: item.previewUrl,
-            sourceImageUrl: item.sourceImageUrl,
-            createType: item.createType
-          });
-        });
-
-        const processedList = rawList.map((item: any) => ({
-          id: item.id ?? '',
-          name: item.name ?? '',
-          gender: item.gender ?? '',
-          description: item.description ?? '',
-          status: item.status ?? 1,
-          userId: item.userId,
-          createType: item.createType ?? '',
-          createTime: item.createTime ?? Date.now(),
-          previewUrl: item.previewUrl ?? '',
-          sourceImageUrl: item.sourceImageUrl ?? '',
-          taskStatus: item.taskStatus ?? 0,
-        }));
-
-        console.log('===== 处理后的记录 ======');
-        console.log('记录数量:', processedList.length);
-        console.log('当前tab:', currentTab);
-
-        // 后端已经根据 tab 参数筛选过了，直接使用
-        setFigureData(processedList);
-        setTotal(res.result.total ?? processedList.length);
-      }
+      setFigureData(data.items);
+      setTotal(data.total);
     } catch (error) {
       console.error('获取形象列表失败:', error);
     } finally {
       setLoading(false);
-      isFetchingRef.current = false;
     }
   }, [currentPage, pageSize, searchKeyword, statusFilter, currentTab]);
 
@@ -157,14 +79,6 @@ export default function FigureList() {
 
     return () => window.clearInterval(timer);
   }, [figureData, fetchFigures]);
-
-  // 当路由变化时刷新列表（例如从新增/编辑页面返回）
-  useEffect(() => {
-    // 路由变化时强制刷新，跳过初始化检查
-    fetchFigures();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
-
   const handleDelete = (id: string) => {
     setDeleteFigureId(id);
     setShowDeleteModal(true);
@@ -173,8 +87,8 @@ export default function FigureList() {
   const confirmDelete = async () => {
     if (!deleteFigureId) return;
     try {
-      await RemoveFigure({ id: deleteFigureId });
-      fetchFigures();
+      await deleteFigure(deleteFigureId);
+      await fetchFigures();
     } catch (error) {
       console.error('删除失败:', error);
     }
@@ -184,12 +98,8 @@ export default function FigureList() {
 
   const toggleStatus = async (id: string, currentStatus: number) => {
     try {
-      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
-      const newStatus = currentStatus === 1 ? 2 : 1;
-      await ToggleFigureStatus({ id, status: newStatus });
-
-      // 刷新列表
-      fetchFigures();
+      await toggleFigureEnabled(id, currentStatus);
+      await fetchFigures();
     } catch (error) {
       console.error('切换状态失败:', error);
     }

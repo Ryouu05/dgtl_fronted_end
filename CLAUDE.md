@@ -27,11 +27,11 @@
 优先使用DaisyUI，DaisyUI不能满足时，再使用tailwind
 
 每次编写、修改界面时，优先查看src/index.scss和src/styles/unified.scss文件，是否有通用的样式可以复用。
-还需要检查 @src/components/ 下是否有通用组件可以复用。当前默认主题是暗色系，还需要考虑到light主题
+还需要检查 `src/components/` 下是否有通用组件可以复用。当前默认主题是暗色系，还需要考虑到light主题
 
 通用的权限判断在src/utils/auth.ts中
 
-常量写在src/config/index.js中
+常量写在 `src/config/index.ts` 中
 
 import 规范：
 - 只有当前文件同级资源才允许使用 `./` 引入，例如同级样式文件、同级工具文件
@@ -45,9 +45,10 @@ import 规范：
 ## 注意：
 
 当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并
+若后续改造形象管理（/avatar），保持新增页与编辑页分离，只调整数据层与页面数据消费方式，不合并页面结构
 
 # 新的修改需求
-- 以下 `user` / `voice` 只是改造示例，不代表只改这两个模块；后续其他模块也按同一模式逐步改造
+- 以下 `user` / `voice` / `background` 只是改造示例，不代表只改这三个模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
 - 不能影响旧功能，必须同时考虑新旧代码兼容
 - 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
@@ -70,6 +71,11 @@ import 规范：
         - `src/services/mappers/voice.mapper.ts`
         - `src/services/api/voice.ts`
         - `src/services/voice.service.ts`
+    - `background`
+        - `src/types/background.types.ts`
+        - `src/services/mappers/background.mapper.ts`
+        - `src/services/api/background.ts`
+        - `src/services/background.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值

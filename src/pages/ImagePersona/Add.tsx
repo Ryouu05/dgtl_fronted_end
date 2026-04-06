@@ -4,10 +4,12 @@ import FormSelect from '@/components/FormSelect';
 import FileUpload from '@/components/FileUpload';
 import { CREATE_TYPE, ACTION_TYPE, ACTION_TYPE_LABELS, type CreateType, type ActionType } from '@/utils/constants';
 import type { FileInfo } from '@/components/FileUpload';
+import { createFigure } from '@/services/figure.service';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import type { FigureGender, FigureUploadVideosMap } from '@/types/figure.types';
+import type { UserSelectOption } from '@/types/user.types';
 import { isAdmin } from '@/utils/auth';
-import { updateVideoFiles, updateVideoTriggers, validateTriggers, type UploadVideosMap } from './helpers';
-import { SaveFigure, SaveFigureByAI, UploadFigureImage, UploadFigureVideo } from '@/api/figure';
-import { GetUserList } from '@/api/user';
+import { updateVideoFiles, updateVideoTriggers, validateTriggers } from './helpers';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
@@ -15,16 +17,15 @@ import './Add.scss';
 /**
  * 表单数据接口
  */
-interface FormData {
+interface FigureAddFormData {
   name: string;
-  gender: string;
+  gender: FigureGender;
   description: string;
   aiPrompt: string;
   imageFile: File | null;
-  autoGenerateVideo: boolean;
   removeBackground: boolean;
   createType: CreateType;
-  uploadVideos: UploadVideosMap;
+  uploadVideos: FigureUploadVideosMap;
   targetUserType: 'system' | 'user';
   selectedUserId: string;
   enabled: boolean;
@@ -32,8 +33,6 @@ interface FormData {
 
 export default function FigureAdd() {
   const navigate = useNavigate();
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
-  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
 
   // 获取用户角色
   const isAdminUser = isAdmin();
@@ -50,15 +49,14 @@ export default function FigureAdd() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 用户列表（通过 UserSelect 组件加载）
-  const [userList, setUserList] = useState<any[]>([]);
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
 
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<FigureAddFormData>({
     name: '',
     gender: 'female',
     description: '',
     aiPrompt: '',
     imageFile: null,
-    autoGenerateVideo: true,
     removeBackground: false,
     createType: CREATE_TYPE.AI,
     uploadVideos: {},
@@ -66,13 +64,6 @@ export default function FigureAdd() {
     selectedUserId: '',
     enabled: true
   });
-
-  const actionTypeCodeMap: Record<ActionType, number> = {
-    [ACTION_TYPE.IDLE]: 1,
-    [ACTION_TYPE.GREETING]: 2,
-    [ACTION_TYPE.EXPLAINING]: 3,
-    [ACTION_TYPE.CUSTOM]: 4
-  };
 
   // 额度检查 hook
   const { canCreateFigure, hasStorageSpace } = useQuotaCheck();
@@ -82,11 +73,8 @@ export default function FigureAdd() {
     if (showUserSelector) {
       const loadUserList = async () => {
         try {
-          const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-          if (res?.code === 200) {
-            const records = res?.result?.records || res?.result?.list || [];
-            setUserList(records);
-          }
+          const users = await fetchUserSelectOptions('', 1000);
+          setUserList(users);
         } catch (error) {
           console.error('加载用户列表失败:', error);
         }
@@ -95,7 +83,10 @@ export default function FigureAdd() {
     }
   }, [showUserSelector]);
 
-  const updateField = (field: keyof FormData, value: any) => {
+  const updateField = <K extends keyof FigureAddFormData>(
+    field: K,
+    value: FigureAddFormData[K],
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -198,107 +189,32 @@ export default function FigureAdd() {
     setIsSubmitting(true);
 
     try {
-      // 3. 上传图片获取URL
-      let imageUrl = '';
-      if (formData.imageFile) {
-        console.log('开始上传图片...');
-        console.log('图片文件:', formData.imageFile);
-        console.log('去除背景:', formData.removeBackground);
-        const imageFormData = new FormData();
-        imageFormData.append('file', formData.imageFile);
-        if (formData.removeBackground) {
-          imageFormData.append('removeBackground', '1');
-        }
+      const resourceOwnerId = showUserSelector
+        ? (formData.targetUserType === 'system' ? '' : formData.selectedUserId)
+        : undefined;
 
-        try {
-          const uploadResponse = await UploadFigureImage(imageFormData) as any;
-
-          if (uploadResponse?.code === 200 && uploadResponse?.result) {
-            const rawUrl = typeof uploadResponse.result === 'string'
-              ? uploadResponse.result
-              : uploadResponse.result.url;
-            // 统一使用当前环境配置的后端域名，避免 40/203 混用
-            imageUrl = rawUrl.replace(/https?:\/\/[^/]+/, apiOrigin);
-          } else {
-            console.warn('图片上传失败或未返回URL，将不保存图片信息');
-          }
-        } catch (uploadError) {
-          console.error('图片上传异常:', uploadError);
-          console.warn('图片上传异常，将不保存图片信息');
-        }
-      }
-
-      // 3. 构建保存数据
-      const payload: Record<string, unknown> = {
+      await createFigure({
         name: formData.name,
-        gender: formData.gender === 'male' ? 1 : 2,
+        gender: formData.gender,
         description: formData.description,
-        createType: formData.createType === CREATE_TYPE.AI ? 1 : 2,
-      };
+        aiPrompt: formData.aiPrompt,
+        imageFile: formData.imageFile,
+        removeBackground: formData.removeBackground,
+        createType: formData.createType,
+        uploadVideos: formData.uploadVideos,
+        resourceOwnerId,
+        enabled: formData.enabled,
+      });
 
-      // 添加图片URL
-      if (imageUrl) {
-        payload.previewUrl = imageUrl;
-        payload.sourceImageUrl = imageUrl;
-      }
-
-      // 添加资源所有者信息
-      if (formData.targetUserType === 'system') {
-        payload.userId = '';
-      } else if (formData.targetUserType === 'user') {
-        payload.userId = formData.selectedUserId;
-      }
-
-      console.log('发送保存请求，数据:', payload);
-
-      // 4. 调用真实 API
-      const response = await (formData.createType === CREATE_TYPE.AI
-        ? SaveFigureByAI(payload)
-        : SaveFigure(payload)) as any;
-
-      if (response && response.code === 200) {
-        const avatarId = response?.result?.id || response?.result?.Id || response?.result;
-
-        if (formData.createType === CREATE_TYPE.UPLOAD && avatarId) {
-          let uploadedCount = 0;
-          for (const actionType of Object.keys(formData.uploadVideos) as ActionType[]) {
-            const groups = formData.uploadVideos[actionType] || [];
-            for (const group of groups) {
-              for (let i = 0; i < group.files.length; i++) {
-                const videoFile = group.files[i]?.file;
-                if (!videoFile) continue;
-
-                const videoFormData = new FormData();
-                videoFormData.append('avatarId', String(avatarId));
-                videoFormData.append('actionType', String(actionTypeCodeMap[actionType]));
-                videoFormData.append('sort', String(i + 1));
-                videoFormData.append('file', videoFile);
-                videoFormData.append('triggerWords', group.triggers || '');
-                videoFormData.append('processVideo', 'true');
-
-                const uploadVideoRes = await UploadFigureVideo(videoFormData) as any;
-                if (!uploadVideoRes || uploadVideoRes.code !== 200) {
-                  throw new Error(uploadVideoRes?.message || `视频上传失败: ${videoFile.name}`);
-                }
-                uploadedCount += 1;
-              }
-            }
-          }
-          console.log('动作视频上传完成，数量:', uploadedCount);
-        }
-        // 5. 根据创建方式显示不同的成功提示
-        if (formData.createType === CREATE_TYPE.AI) {
-          toast.show('创建成功！视频正在后台生成中，请稍后查看消息中心...', 'success');
-        } else {
-          toast.show('形象创建成功！', 'success');
-        }
-
-        setTimeout(() => {
-          navigate('/avatar?t=' + Date.now());
-        }, 1500);
+      if (formData.createType === CREATE_TYPE.AI) {
+        toast.show('创建成功！视频正在后台生成中，请稍后查看消息中心...', 'success');
       } else {
-        toast.show(response?.message || '创建失败', 'error');
+        toast.show('形象创建成功！', 'success');
       }
+
+      setTimeout(() => {
+        navigate('/avatar?t=' + Date.now());
+      }, 1500);
     } catch (error: any) {
       console.error('保存形象异常:', error);
       toast.show(error.message || error.response?.data?.message || '保存失败，请稍后重试', 'error');
@@ -371,7 +287,7 @@ export default function FigureAdd() {
                   <option value="">请选择用户</option>
                   {userList.map(user => (
                     <option key={user.id} value={user.id}>
-                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
                     </option>
                   ))}
                 </FormSelect>

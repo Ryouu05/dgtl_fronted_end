@@ -1,14 +1,10 @@
 import type { FileInfo } from '@/components/FileUpload';
+import type { FigureUploadVideoGroup, FigureUploadVideosMap } from '@/types/figure.types';
 import { type ActionType } from '@/utils/constants';
 
-export interface VideoGroup {
-  files: FileInfo[];
-  triggers: string;
-}
+export type VideoGroup = FigureUploadVideoGroup;
 
-export type UploadVideosMap = {
-  [key in ActionType]?: VideoGroup[];
-};
+export type UploadVideosMap = FigureUploadVideosMap;
 
 /**
  * 更新动作视频组的文件列表
