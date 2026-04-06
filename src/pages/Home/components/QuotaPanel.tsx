@@ -7,8 +7,8 @@
  */
 
 import React from 'react';
-import type { QuotaData } from '../types';
-import { calculatePercentage } from '../mockData';
+import { calculateHomePercentage } from '@/services/home.service';
+import type { QuotaData } from '@/types/home.types';
 import './QuotaPanel.scss';
 
 /**
@@ -38,9 +38,9 @@ const QuotaPanel: React.FC<QuotaPanelProps> = ({ data }) => {
   const { storage, figureGeneration, voiceCloning } = data;
 
   // 计算空间容量百分比
-  const storagePercentage = calculatePercentage(storage.used, storage.total);
-  const figurePercentage = calculatePercentage(figureGeneration.used, figureGeneration.total);
-  const voicePercentage = calculatePercentage(voiceCloning.used, voiceCloning.total);
+  const storagePercentage = calculateHomePercentage(storage.used, storage.total);
+  const figurePercentage = calculateHomePercentage(figureGeneration.used, figureGeneration.total);
+  const voicePercentage = calculateHomePercentage(voiceCloning.used, voiceCloning.total);
 
   // 计算剩余容量
   const storageRemaining = storage.total - storage.used;

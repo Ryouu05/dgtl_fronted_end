@@ -7,8 +7,8 @@
  */
 
 import React from 'react';
-import type { StatCardProps, StatCardType } from '../types';
-import { STAT_CARD_COLORS } from '../types';
+import { STAT_CARD_COLORS } from '@/types/home.types';
+import type { StatCardProps, StatCardType } from '@/types/home.types';
 import './StatCard.scss';
 
 /**

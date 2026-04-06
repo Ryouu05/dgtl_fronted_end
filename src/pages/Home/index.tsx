@@ -6,166 +6,164 @@
  * @date 2026-03-25
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import StatCard from './components/StatCard';
-import TrendChart from './components/TrendChart';
-import QuickActionButton from './components/QuickActionButton';
-import QuotaPanel from './components/QuotaPanel';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import FormSelect from '@/components/FormSelect';
 import {
-  fetchStatsData,
-  fetchAvatarList,
-  fetchTrendData,
-  fetchQuotaData,
-  formatTime,
-  formatNumber
-} from './mockData';
+  createEmptyHomeStatsViewData,
+  createEmptyHomeTrendViewData,
+  fetchHomeBaseViewData,
+  fetchHomeTrendViewData,
+  formatHomeNumber,
+  formatHomeTime,
+} from '@/services/home.service';
+import QuickActionButton from '@/pages/Home/components/QuickActionButton';
+import QuotaPanel from '@/pages/Home/components/QuotaPanel';
+import StatCard from '@/pages/Home/components/StatCard';
+import TrendChart from '@/pages/Home/components/TrendChart';
 import type {
-  TimeFilterType,
   AvatarListItem,
-  StatsData,
-  TrendData,
   QuotaData
-} from './types';
+} from '@/types/home.types';
+import type { StatsData, TimeFilterType, TrendData } from '@/types/home.types';
 import './index.scss';
+
+const INITIAL_TREND_TIME_FILTER: TimeFilterType = 'month';
+const INITIAL_AVATAR_ID = 'all';
 
 /**
  * HomePage 组件
  */
 const HomePage: React.FC = () => {
-  // ==================== 状态管理 ====================
-
-  // 统计数据
-  const [statsData, setStatsData] = useState<StatsData | null>(null);
-
-  // 图表筛选
-  const [trendTimeFilter, setTrendTimeFilter] = useState<TimeFilterType>('month');
-  const [selectedAvatar, setSelectedAvatar] = useState<string>('all');
-
-  // 数字人列表
+  const [statsData, setStatsData] = useState<StatsData>(
+    createEmptyHomeStatsViewData(),
+  );
+  const [trendTimeFilter, setTrendTimeFilter] = useState<TimeFilterType>(INITIAL_TREND_TIME_FILTER);
+  const [selectedAvatar, setSelectedAvatar] = useState<string>(INITIAL_AVATAR_ID);
   const [avatarList, setAvatarList] = useState<AvatarListItem[]>([]);
-
-  // 趋势数据
   const [trendData, setTrendData] = useState<TrendData | null>(null);
-
-  // 额度数据
   const [quotaData, setQuotaData] = useState<QuotaData | null>(null);
-
-  // 刷新状态
   const [lastUpdateTime, setLastUpdateTime] = useState<string>('');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const hasInitializedRef = useRef(false);
 
-  // ==================== 数据加载 ====================
-
-  /**
-   * 加载统计数据
-   */
-  const loadStatsData = useCallback(async () => {
-    try {
-      const data = await fetchStatsData();
-      setStatsData(data);
-    } catch (error) {
-      console.error('加载统计数据失败:', error);
-    }
-  }, []);
-
-  /**
-   * 加载数字人列表
-   */
-  const loadAvatarList = useCallback(async () => {
-    try {
-      const list = await fetchAvatarList();
-      setAvatarList(list);
-    } catch (error) {
-      console.error('加载数字人列表失败:', error);
-    }
-  }, []);
-
-  /**
-   * 加载趋势数据
-   */
-  const loadTrendData = useCallback(async () => {
-    try {
-      const data = await fetchTrendData(trendTimeFilter, selectedAvatar);
-      setTrendData(data);
-    } catch (error) {
-      console.error('加载趋势数据失败:', error);
-    }
-  }, [trendTimeFilter, selectedAvatar]);
-
-  /**
-   * 加载额度数据
-   */
-  const loadQuotaData = useCallback(async () => {
-    try {
-      const data = await fetchQuotaData();
-      setQuotaData(data);
-    } catch (error) {
-      console.error('加载额度数据失败:', error);
-    }
-  }, []);
-
-  /**
-   * 更新最后更新时间
-   */
   const updateLastRefreshTime = useCallback(() => {
-    const now = new Date();
-    setLastUpdateTime(formatTime(now));
+    setLastUpdateTime(formatHomeTime(new Date()));
   }, []);
 
-  /**
-   * 刷新所有数据
-   */
+  const applyBaseData = useCallback((data: Awaited<ReturnType<typeof fetchHomeBaseViewData>>) => {
+    setStatsData(data.statsData);
+    setAvatarList(data.avatarList);
+    setQuotaData(data.quotaData);
+  }, []);
+
   const refreshData = useCallback(async () => {
     setIsRefreshing(true);
 
-    // 并行加载所有数据
-    await Promise.all([
-      loadStatsData(),
-      loadAvatarList(),
-      loadTrendData(),
-      loadQuotaData()
-    ]);
+    try {
+      const [baseData, nextTrendData] = await Promise.all([
+        fetchHomeBaseViewData(),
+        fetchHomeTrendViewData({
+          timeType: trendTimeFilter,
+          avatarId: selectedAvatar,
+        }),
+      ]);
 
-    updateLastRefreshTime();
-    setIsRefreshing(false);
-  }, [loadStatsData, loadAvatarList, loadTrendData, loadQuotaData, updateLastRefreshTime]);
+      applyBaseData(baseData);
+      setTrendData(nextTrendData);
+      updateLastRefreshTime();
+    } catch (error) {
+      console.error('刷新个人工作台数据失败:', error);
+      setTrendData(createEmptyHomeTrendViewData());
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [applyBaseData, selectedAvatar, trendTimeFilter, updateLastRefreshTime]);
 
-  /**
-   * 手动刷新按钮点击
-   */
   const handleRefresh = useCallback(() => {
-    refreshData();
+    void refreshData();
   }, [refreshData]);
 
-  /**
-   * 时间筛选变化
-   */
   const handleTrendTimeFilterChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
     setTrendTimeFilter(e.target.value as TimeFilterType);
   }, []);
 
-  /**
-   * 数字人筛选变化
-   */
   const handleAvatarChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedAvatar(e.target.value);
   }, []);
 
-  // ==================== 初始化 ====================
+  useEffect(() => {
+    let mounted = true;
+
+    const initialize = async () => {
+      setIsRefreshing(true);
+
+      try {
+        const [baseData, nextTrendData] = await Promise.all([
+          fetchHomeBaseViewData(),
+          fetchHomeTrendViewData({
+            timeType: INITIAL_TREND_TIME_FILTER,
+            avatarId: INITIAL_AVATAR_ID,
+          }),
+        ]);
+
+        if (!mounted) {
+          return;
+        }
+
+        applyBaseData(baseData);
+        setTrendData(nextTrendData);
+        updateLastRefreshTime();
+      } catch (error) {
+        console.error('加载个人工作台数据失败:', error);
+        if (mounted) {
+          setTrendData(createEmptyHomeTrendViewData());
+        }
+      } finally {
+        if (mounted) {
+          hasInitializedRef.current = true;
+          setIsRefreshing(false);
+        }
+      }
+    };
+
+    void initialize();
+
+    return () => {
+      mounted = false;
+    };
+  }, [applyBaseData, updateLastRefreshTime]);
 
   useEffect(() => {
-    // 进入页面时自动加载数据
-    refreshData();
-  }, [refreshData]);
+    if (!hasInitializedRef.current) {
+      return;
+    }
 
-  // 监听筛选变化，重新加载趋势数据
-  useEffect(() => {
-    loadTrendData();
-  }, [loadTrendData]);
+    let mounted = true;
 
-  // ==================== 渲染 ====================
+    const loadTrendData = async () => {
+      try {
+        const nextTrendData = await fetchHomeTrendViewData({
+          timeType: trendTimeFilter,
+          avatarId: selectedAvatar,
+        });
+
+        if (mounted) {
+          setTrendData(nextTrendData);
+        }
+      } catch (error) {
+        console.error('加载趋势数据失败:', error);
+        if (mounted) {
+          setTrendData(createEmptyHomeTrendViewData());
+        }
+      }
+    };
+
+    void loadTrendData();
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedAvatar, trendTimeFilter]);
 
   return (
     <div className="home-page">
@@ -196,23 +194,20 @@ const HomePage: React.FC = () => {
       <div className="stats-grid-row-1">
         <StatCard
           type="avatar"
-          value={statsData?.avatarCount || 0}
-          todayChange={statsData?.todayInteractions || 0}
+          value={statsData.avatarCount}
+          todayChange={statsData.todayInteractions}
         />
         <StatCard
           type="figure"
-          value={statsData?.figureCount || 0}
-          todayChange={1}
+          value={statsData.figureCount}
         />
         <StatCard
           type="background"
-          value={statsData?.backgroundCount || 0}
-          todayChange={3}
+          value={statsData.backgroundCount}
         />
         <StatCard
           type="voice"
-          value={statsData?.voiceCount || 0}
-          todayChange={0}
+          value={statsData.voiceCount}
         />
       </div>
 
@@ -220,18 +215,18 @@ const HomePage: React.FC = () => {
       <div className="stats-grid-row-2">
         <StatCard
           type="knowledge"
-          value={statsData?.knowledgeCount || 0}
-          detail="文档15 · 问答10"
+          value={statsData.knowledgeCount}
+          detail={statsData.knowledgeDetail}
         />
         <StatCard
           type="resource"
-          value={statsData?.resourceCount || 0}
-          detail="视频20 · 文档15 · 3D8"
+          value={statsData.resourceCount}
+          detail={statsData.resourceDetail}
         />
         <StatCard
           type="interaction"
-          value={formatNumber(statsData?.totalInteractions || 0)}
-          todayChange={statsData?.todayInteractions || 0}
+          value={formatHomeNumber(statsData.totalInteractions)}
+          todayChange={statsData.todayInteractions}
         />
       </div>
 

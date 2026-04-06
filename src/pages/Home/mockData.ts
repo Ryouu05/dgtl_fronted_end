@@ -13,6 +13,7 @@ import type {
   AvatarListItem
 } from './types';
 import { GetUserQuotaUsage } from '@/api/quota';
+import type { UserQuotaUsage } from '@/api/quota';
 
 // ==================== 统计数据 ====================
 
@@ -25,7 +26,14 @@ export const mockStatsData: StatsData = {
   backgroundCount: 15,
   voiceCount: 6,
   knowledgeCount: 25,
+  knowledgeDocCount: 15,
+  knowledgeQaCount: 10,
+  knowledgeDetail: '文档15 · 问答10',
   resourceCount: 43,
+  resourceVideoCount: 20,
+  resourceDocCount: 15,
+  resourceModelCount: 8,
+  resourceDetail: '视频20 · 文档15 · 3D8',
   totalInteractions: 1200,
   todayInteractions: 23
 };
@@ -150,7 +158,10 @@ export const fetchTrendData = async (
  */
 export const fetchQuotaData = async (): Promise<QuotaData> => {
   try {
-    const res = await GetUserQuotaUsage() as any;
+    const res = await GetUserQuotaUsage() as {
+      code?: number;
+      result?: UserQuotaUsage;
+    };
     if (res?.code === 200 && res?.result) {
       const usage = res.result;
       // 转换为 QuotaData 格式

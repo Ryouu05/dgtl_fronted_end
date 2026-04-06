@@ -94,6 +94,10 @@ import 规范：
 - 旧接口兼容入口仍保留在 `src/api/application.ts`
 - 当前页面通过 `src/services/application.service.ts` 消费应用信息视图数据，并由 `src/services/api/application.ts` / `src/services/mappers/application.mapper.ts` 统一处理字段兼容、默认值、上传结果解析与保存逻辑
 
+当前个人工作台（/home）已按新数据层模式完成改造，当前路由入口为：
+- `/home` 使用 `src/pages/Home/index.tsx`
+- 当前页面通过 `src/services/home.service.ts` 消费个人工作台视图数据，并由 `src/services/api/home.ts` / `src/services/mappers/home.mapper.ts` 统一处理用户概览、数字人筛选列表、趋势、额度、知识库/资源数量汇总与默认值逻辑
+
 当前数据概览（/dashboard）已按新数据层模式完成改造，当前路由入口为：
 - `/dashboard` 使用 `src/pages/Dashboard/index.tsx`
 - 旧接口兼容入口仍保留在 `src/api/statistics.ts`

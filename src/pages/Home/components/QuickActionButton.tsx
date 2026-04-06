@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { QuickActionButtonProps } from '../types';
+import type { QuickActionButtonProps } from '@/types/home.types';
 import './QuickActionButton.scss';
 
 /**

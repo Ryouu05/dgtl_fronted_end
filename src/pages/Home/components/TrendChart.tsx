@@ -9,18 +9,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Chart } from 'chart.js/auto';
 import type { ChartConfiguration, ChartType } from 'chart.js/auto';
-import type { TrendData } from '../types';
+import type { TrendChartProps } from '@/types/home.types';
 import './TrendChart.scss';
-
-/**
- * TrendChart 组件 Props
- */
-export interface TrendChartProps {
-  /** 图表数据 */
-  data: TrendData | null;
-  /** 是否为暗色主题 */
-  isDarkTheme?: boolean;
-}
 
 /**
  * TrendChart 组件
@@ -92,7 +82,6 @@ const TrendChart: React.FC<TrendChartProps> = ({ data, isDarkTheme = true }) => 
             beginAtZero: true,
             grid: {
               color: gridColor,
-              drawBorder: false
             },
             ticks: {
               color: textColor,
