@@ -1,168 +1,67 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { GetCurrentAgreement, SaveAgreement, UpdateAgreement } from '@/api/agreement';
+import {
+  createDefaultAgreementManagementData,
+  fetchAgreementManagementData,
+  saveAgreementManagementData,
+} from '@/services/agreement.service';
 import { useToast } from '@/hooks/useToast';
+import type { AgreementContentState, AgreementIdState } from '@/types/agreement.types';
 import './Agreement.scss';
 
 export default function AgreementManagement() {
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
 
-  const [agreements, setAgreements] = useState({
-    userAgreement: `欢迎使用琥珀AI数字人系统！
-
-本协议是您与琥珀AI数字人系统之间就使用本服务所订立的协议。
-
-一、服务内容
-1. 本系统提供数字人创建、管理等相关服务
-2. 用户应遵守相关法律法规，不得利用本系统从事违法活动
-
-二、用户权利与义务
-1. 用户有权使用本系统提供的各项功能
-2. 用户应妥善保管账号信息，不得转借他人使用
-
-三、隐私保护
-1. 我们重视用户隐私保护
-2. 未经用户同意，不会向第三方泄露用户信息`,
-    privacyPolicy: `隐私政策
-
-一、信息收集
-1. 我们收集您主动提供的信息（如注册信息）
-2. 我们收集使用服务过程中产生的信息
-
-二、信息使用
-1. 用于提供服务、改进产品质量
-2. 用于安全防范、欺诈检测
-
-三、信息保护
-1. 我们采取合理的安全措施保护您的信息
-2. 但互联网环境并非绝对安全`
-  });
-
-  const [agreementIds, setAgreementIds] = useState({
-    userAgreementId: '',
-    privacyPolicyId: ''
-  });
+  const [agreements, setAgreements] = useState<AgreementContentState>(() =>
+    createDefaultAgreementManagementData().agreements,
+  );
+  const [agreementIds, setAgreementIds] = useState<AgreementIdState>(() =>
+    createDefaultAgreementManagementData().agreementIds,
+  );
 
   const [activeTab, setActiveTab] = useState<'user' | 'privacy'>('user');
 
   // 加载协议数据
   useEffect(() => {
-    loadAgreements();
+    let isMounted = true;
+
+    const loadAgreements = async () => {
+      try {
+        const data = await fetchAgreementManagementData();
+        if (!isMounted) {
+          return;
+        }
+
+        setAgreements(data.agreements);
+        setAgreementIds(data.agreementIds);
+      } catch (error) {
+        console.error('加载协议失败:', error);
+      }
+    };
+
+    void loadAgreements();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
-
-  const loadAgreements = async () => {
-    try {
-      // 加载用户协议
-      try {
-        const userRes = await GetCurrentAgreement({ type: 'user_privacy' }) as any;
-        if (userRes?.code === 200 && userRes?.result) {
-          setAgreements(prev => ({ ...prev, userAgreement: userRes.result.content || prev.userAgreement }));
-          setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id || '' }));
-        }
-      } catch (userError) {
-        // 用户协议不存在时使用默认内容，不显示错误
-        console.log('用户协议未配置，使用默认内容');
-      }
-
-      // 加载隐私政策
-      try {
-        const privacyRes = await GetCurrentAgreement({ type: 'privacy_policy' }) as any;
-        if (privacyRes?.code === 200 && privacyRes?.result) {
-          setAgreements(prev => ({ ...prev, privacyPolicy: privacyRes.result.content || prev.privacyPolicy }));
-          setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id || '' }));
-        }
-      } catch (privacyError) {
-        // 隐私政策不存在时使用默认内容，不显示错误
-        console.log('隐私政策未配置，使用默认内容');
-      }
-    } catch (error) {
-      console.error('加载协议失败:', error);
-    }
-  };
 
   const handleSave = async () => {
     setLoading(true);
 
     try {
-      console.log('开始保存协议...');
-
-      // 保存用户协议
-      const userData = {
-        title: '用户协议',
-        type: 'user_privacy',
-        content: agreements.userAgreement,
-        version: '1.0.0',
-        isCurrent: true,
-        effectiveDate: Date.now()
-      };
-
-      console.log('保存用户协议数据:', userData);
-
-      let userRes;
-      if (agreementIds.userAgreementId) {
-        // 更新现有协议
-        console.log('更新用户协议，ID:', agreementIds.userAgreementId);
-        userRes = await UpdateAgreement({
-          id: agreementIds.userAgreementId,
-          ...userData
-        }) as any;
-      } else {
-        // 创建新协议
-        console.log('创建新用户协议');
-        userRes = await SaveAgreement(userData) as any;
-      }
-
-      console.log('用户协议保存响应:', userRes);
-
-      if (userRes?.code === 200) {
-        if (!agreementIds.userAgreementId && userRes.result?.id) {
-          setAgreementIds(prev => ({ ...prev, userAgreementId: userRes.result.id }));
-        }
-      } else {
-        throw new Error(userRes?.message || '保存用户协议失败');
-      }
-
-      // 保存隐私政策
-      const privacyData = {
-        title: '隐私政策',
-        type: 'privacy_policy',
-        content: agreements.privacyPolicy,
-        version: '1.0.0',
-        isCurrent: true,
-        effectiveDate: Date.now()
-      };
-
-      console.log('保存隐私政策数据:', privacyData);
-
-      let privacyRes;
-      if (agreementIds.privacyPolicyId) {
-        // 更新现有协议
-        console.log('更新隐私政策，ID:', agreementIds.privacyPolicyId);
-        privacyRes = await UpdateAgreement({
-          id: agreementIds.privacyPolicyId,
-          ...privacyData
-        }) as any;
-      } else {
-        // 创建新协议
-        console.log('创建新隐私政策');
-        privacyRes = await SaveAgreement(privacyData) as any;
-      }
-
-      console.log('隐私政策保存响应:', privacyRes);
-
-      if (privacyRes?.code === 200) {
-        if (!agreementIds.privacyPolicyId && privacyRes.result?.id) {
-          setAgreementIds(prev => ({ ...prev, privacyPolicyId: privacyRes.result.id }));
-        }
-      } else {
-        throw new Error(privacyRes?.message || '保存隐私政策失败');
-      }
+      const nextAgreementIds = await saveAgreementManagementData({
+        agreements,
+        agreementIds,
+      });
+      setAgreementIds(nextAgreementIds);
 
       show('协议保存成功！', { type: 'success' });
-    } catch (error: any) {
+    } catch (error) {
       console.error('保存协议失败:', error);
-      show(error.message || '保存失败，请稍后重试', { type: 'error' });
+      const message = error instanceof Error ? error.message : '保存失败，请稍后重试';
+      show(message, { type: 'error' });
     } finally {
       setLoading(false);
     }
