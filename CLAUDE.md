@@ -45,10 +45,13 @@ import 规范：
 ## 注意：
 
 当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并
+当前数字人管理的路由入口为：
+- `/figure/add` 与 `/figure/edit/:id` 统一使用 `src/pages/DigitalHuman/Add/index.tsx`
+- `src/pages/DigitalHuman/Edit/index.tsx` 当前不是路由生效入口，后续维护前需先确认是否仍在使用
 若后续改造形象管理（/avatar），保持新增页与编辑页分离，只调整数据层与页面数据消费方式，不合并页面结构
 
 # 新的修改需求
-- 以下 `user` / `voice` / `background` 只是改造示例，不代表只改这三个模块；后续其他模块也按同一模式逐步改造
+- 以下 `user` / `voice` / `background` / `digitalHuman` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
 - 不能影响旧功能，必须同时考虑新旧代码兼容
 - 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
@@ -76,6 +79,11 @@ import 规范：
         - `src/services/mappers/background.mapper.ts`
         - `src/services/api/background.ts`
         - `src/services/background.service.ts`
+    - `digitalHuman`
+        - `src/types/digitalHuman.types.ts`
+        - `src/services/mappers/digitalHuman.mapper.ts`
+        - `src/services/api/digitalHuman.ts`
+        - `src/services/digitalHuman.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值

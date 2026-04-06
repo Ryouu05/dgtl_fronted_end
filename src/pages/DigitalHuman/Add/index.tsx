@@ -1,251 +1,268 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import EmptyState from '@/components/EmptyState';
-import { GetDigitalHuman, SaveDigitalHuman, UpdateDigitalHuman } from '@/api/digitalHuman';
-import { GetUserList } from '@/api/user';
-import { GetFigureList } from '@/api/figure';
-import { GetBackgroundList } from '@/api/background';
-import { GetVoiceList } from '@/api/voice';
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
-import { GetLibraryList } from '@/api/resourceLibrary';
-import { LibrarySource, LibraryType } from '@/types/resourceLibrary';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
+import {
+  createDigitalHuman,
+  fetchDigitalHumanFormData,
+  fetchDigitalHumanResourceViewData,
+  getDefaultDigitalHumanFormState,
+  updateDigitalHuman,
+} from '@/services/digitalHuman.service';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import type {
+  DigitalHumanBackgroundOption,
+  DigitalHumanFigureOption,
+  DigitalHumanFormState,
+  DigitalHumanKnowledgeOption,
+  DigitalHumanOwnerType,
+  DigitalHumanResourceOption,
+  DigitalHumanVoiceOption,
+} from '@/types/digitalHuman.types';
+import type { UserSelectOption } from '@/types/user.types';
 import { copyToClipboard } from '@/utils/clipboard';
 import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
-type TabType = 'system' | 'user';
-type TerminalVersion = 'mobile' | 'pc';
-
-interface FormData {
-  name: string;
-  description: string;
-  setting: string;
-  intro: string;
-  figure: string;
-  background: string;
-  voice: string;
-  voiceSpeed: number;
-  voicePitch: number;
-  knowledgeBases: string[];
-  resourceLibraries: string[];
-  terminalVersion: TerminalVersion;
-  wakeWords: string[];
-  wakeSensitivity: number;
-  interruptWords: string[];
-  interruptSensitivity: number;
-  openingWords: string[];
-  waitingWords: string[];
-  enabled: boolean;
-}
-
-interface KnowledgeOption {
-  id: string;
-  name: string;
-  type: 'doc' | 'qa';
-  count: number;
-  status: number;
-  updatedAt?: number;
-}
-
-interface ResourceOption {
-  id: string;
-  name: string;
-  type: 'video' | 'doc';
-  fileCount: number;
-  status: number;
-  updatedAt?: number;
-}
-
-interface KnowledgeConfigPayload {
-  knowledgeBaseIds: string[];
-  resourceLibraryIds: string[];
-  terminalVersion: TerminalVersion;
-  wakeWords: string[];
-  wakeSensitivity: number;
-  interruptWords: string[];
-  interruptSensitivity: number;
-}
-
-const defaultFormData: FormData = {
-  name: '',
-  description: '',
-  setting: '',
-  intro: '',
-  figure: '',
-  background: '',
-  voice: '',
-  voiceSpeed: 1.0,
-  voicePitch: 1.0,
-  knowledgeBases: [],
-  resourceLibraries: [],
-  terminalVersion: 'mobile',
-  wakeWords: [''],
-  wakeSensitivity: 0.5,
-  interruptWords: [''],
-  interruptSensitivity: 0.5,
-  openingWords: [''],
-  waitingWords: [''],
-  enabled: true
-};
-
-function parseStringArray(raw?: string, fallback: string[] = ['']) {
-  if (!raw) return fallback;
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function parseKnowledgeConfig(raw?: string) {
-  const defaults = {
-    knowledgeBases: [] as string[],
-    resourceLibraries: [] as string[],
-    terminalVersion: 'mobile' as TerminalVersion,
-    wakeWords: [''],
-    wakeSensitivity: 0.5,
-    interruptWords: [''],
-    interruptSensitivity: 0.5
-  };
-
-  if (!raw) return defaults;
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return { ...defaults, knowledgeBases: parsed };
-    }
-
-    const cfg = parsed as Partial<KnowledgeConfigPayload> & { knowledgeIds?: string[] };
-    return {
-      ...defaults,
-      knowledgeBases: Array.isArray(cfg.knowledgeBaseIds)
-        ? cfg.knowledgeBaseIds
-        : (Array.isArray(cfg.knowledgeIds) ? cfg.knowledgeIds : []),
-      resourceLibraries: Array.isArray(cfg.resourceLibraryIds) ? cfg.resourceLibraryIds : [],
-      terminalVersion: cfg.terminalVersion === 'pc' ? 'pc' : 'mobile',
-      wakeWords: Array.isArray(cfg.wakeWords) && cfg.wakeWords.length > 0 ? cfg.wakeWords : [''],
-      wakeSensitivity: typeof cfg.wakeSensitivity === 'number' ? cfg.wakeSensitivity : 0.5,
-      interruptWords: Array.isArray(cfg.interruptWords) && cfg.interruptWords.length > 0 ? cfg.interruptWords : [''],
-      interruptSensitivity: typeof cfg.interruptSensitivity === 'number' ? cfg.interruptSensitivity : 0.5
-    };
-  } catch {
-    return defaults;
-  }
-}
-
-export default function AvatarAdd() {
+export default function DigitalHumanAdd() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { show } = useToast();
   const isEdit = !!id;
   const isAdminUser = isAdmin();
 
-  const [ownerType, setOwnerType] = useState<TabType>('system');
+  const [ownerType, setOwnerType] = useState<DigitalHumanOwnerType>('system');
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [userList, setUserList] = useState<any[]>([]);
-  const [resourceTab, setResourceTab] = useState<TabType>(isAdminUser ? 'system' : 'user');
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
+  const [resourceTab, setResourceTab] = useState<DigitalHumanOwnerType>(isAdminUser ? 'system' : 'user');
   const [accessUrl, setAccessUrl] = useState('');
 
-  const [formData, setFormData] = useState<FormData>(defaultFormData);
+  const [formData, setFormData] = useState<DigitalHumanFormState>(getDefaultDigitalHumanFormState());
   const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(isEdit);
 
-  const [figures, setFigures] = useState<any[]>([]);
-  const [backgrounds, setBackgrounds] = useState<any[]>([]);
-  const [voices, setVoices] = useState<any[]>([]);
-  const [knowledgeOptions, setKnowledgeOptions] = useState<KnowledgeOption[]>([]);
-  const [resourceOptions, setResourceOptions] = useState<ResourceOption[]>([]);
+  const [figures, setFigures] = useState<DigitalHumanFigureOption[]>([]);
+  const [backgrounds, setBackgrounds] = useState<DigitalHumanBackgroundOption[]>([]);
+  const [voices, setVoices] = useState<DigitalHumanVoiceOption[]>([]);
+  const [knowledgeOptions, setKnowledgeOptions] = useState<DigitalHumanKnowledgeOption[]>([]);
+  const [resourceOptions, setResourceOptions] = useState<DigitalHumanResourceOption[]>([]);
 
   const formatTime = (timestamp?: number) => {
-    if (!timestamp) return '-';
+    if (!timestamp) {
+      return '-';
+    }
+
     return new Date(timestamp).toLocaleString('zh-CN');
   };
 
-  const renderKnowledgeSelectorLegacy = () => {
-    if (knowledgeOptions.length === 0) {
-      return <EmptyState icon="book" text="鏆傛棤鍙叧鑱旂煡璇嗗簱" size="small" className="word-empty-state" />;
-    }
-
-    return (
-      <div className="link-table-wrap">
-        <table className="link-table">
-          <thead>
-            <tr>
-              <th>鍚嶇О</th>
-              <th>绫诲瀷</th>
-              <th>鍐呭鏁伴噺</th>
-              <th>鐘舵€?</th>
-              <th>鏇存柊鏃堕棿</th>
-            </tr>
-          </thead>
-          <tbody>
-            {knowledgeOptions.map((kb) => (
-              <tr
-                key={`${kb.type}-${kb.id}`}
-                className={formData.knowledgeBases.includes(kb.id) ? 'selected' : ''}
-                onClick={() => toggleItem('knowledgeBases', kb.id)}
-              >
-                <td>{kb.name}</td>
-                <td><span className={`type-tag ${kb.type}`}>{kb.type === 'doc' ? '鏂囨。' : '闂瓟'}</span></td>
-                <td>{kb.count}</td>
-                <td>
-                  <span className={`status-tag ${kb.status === 1 ? 'enabled' : 'disabled'}`}>
-                    {kb.status === 1 ? '鍚敤' : '绂佺敤'}
-                  </span>
-                </td>
-                <td>{formatTime(kb.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
+  const updateField = <K extends keyof DigitalHumanFormState>(
+    field: K,
+    value: DigitalHumanFormState[K],
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const renderResourceSelectorLegacy = () => {
-    if (resourceOptions.length === 0) {
-      return <EmptyState icon="folder-open" text="鏆傛棤鍙叧鑱旇祫婧愬簱" size="small" className="word-empty-state" />;
+  useEffect(() => {
+    if (!isAdminUser) {
+      return;
     }
 
-    return (
-      <div className="link-table-wrap">
-        <table className="link-table">
-          <thead>
-            <tr>
-              <th>鍚嶇О</th>
-              <th>绫诲瀷</th>
-              <th>鏂囦欢鏁伴噺</th>
-              <th>鐘舵€?</th>
-              <th>鏇存柊鏃堕棿</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resourceOptions.map((item) => (
-              <tr
-                key={`${item.type}-${item.id}`}
-                className={formData.resourceLibraries.includes(item.id) ? 'selected' : ''}
-                onClick={() => toggleItem('resourceLibraries', item.id)}
-              >
-                <td>{item.name}</td>
-                <td><span className={`type-tag ${item.type}`}>{item.type === 'video' ? '瑙嗛' : '鏂囨。'}</span></td>
-                <td>{item.fileCount}</td>
-                <td>
-                  <span className={`status-tag ${item.status === 1 ? 'enabled' : 'disabled'}`}>
-                    {item.status === 1 ? '鍚敤' : '绂佺敤'}
-                  </span>
-                </td>
-                <td>{formatTime(item.updatedAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
+    const loadUsers = async () => {
+      try {
+        const users = await fetchUserSelectOptions('', 1000);
+        setUserList(users);
+      } catch (error) {
+        console.error('load users failed', error);
+      }
+    };
+
+    void loadUsers();
+  }, [isAdminUser]);
+
+  useEffect(() => {
+    if (!isAdminUser || isEdit) {
+      return;
+    }
+
+    // 管理员新建时，资源归属切换会直接驱动可选资源 tab
+    setResourceTab(ownerType);
+  }, [isAdminUser, isEdit, ownerType]);
+
+  useEffect(() => {
+    // 合并页所需的全部候选资源一次性由 service 返回，页面只负责展示
+    const loadResources = async () => {
+      try {
+        const data = await fetchDigitalHumanResourceViewData(resourceTab, isAdminUser);
+        setFigures(data.figures);
+        setBackgrounds(data.backgrounds);
+        setVoices(data.voices);
+        setKnowledgeOptions(data.knowledgeOptions);
+        setResourceOptions(data.resourceOptions);
+      } catch (error) {
+        console.error('load digital human resources failed', error);
+        setFigures([]);
+        setBackgrounds([]);
+        setVoices([]);
+        setKnowledgeOptions([]);
+        setResourceOptions([]);
+      }
+    };
+
+    void loadResources();
+  }, [isAdminUser, resourceTab]);
+
+  useEffect(() => {
+    if (!isEdit || !id) {
+      return;
+    }
+
+    // 编辑态初始化由 service 完成旧字段兼容和 accessUrl 归一化
+    const loadDetail = async () => {
+      setPageLoading(true);
+
+      try {
+        const data = await fetchDigitalHumanFormData(id);
+        setAccessUrl(data.accessUrl);
+        setOwnerType(data.ownerType);
+        setSelectedUserId(data.selectedUserId);
+        setResourceTab(data.ownerType);
+        setFormData(data.formData);
+      } catch (error) {
+        console.error('load digital human failed', error);
+        show('加载数据失败', { type: 'error' });
+      } finally {
+        setPageLoading(false);
+      }
+    };
+
+    void loadDetail();
+  }, [id, isEdit, show]);
+
+  const toggleItem = (
+    field: 'knowledgeBases' | 'resourceLibraries',
+    value: string,
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: prev[field].includes(value)
+        ? prev[field].filter((itemId) => itemId !== value)
+        : [...prev[field], value],
+    }));
+  };
+
+  const addWordItem = (
+    field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords',
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: [...prev[field], ''] }));
+  };
+
+  const updateWordItem = (
+    field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords',
+    index: number,
+    value: string,
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: prev[field].map((item, itemIndex) => (
+        itemIndex === index ? value : item
+      )),
+    }));
+  };
+
+  const removeWordItem = (
+    field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords',
+    index: number,
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: prev[field].filter((_, itemIndex) => itemIndex !== index),
+    }));
+  };
+
+  const trimWordList = (list: string[]) => list.map((item) => item.trim()).filter(Boolean);
+
+  const validateAll = () => {
+    if (!formData.name.trim()) {
+      show('请输入数字人名称', { type: 'error' });
+      return false;
+    }
+
+    if (!formData.figure || !formData.background || !formData.voice) {
+      show('请完整选择形象、背景和声音', { type: 'error' });
+      return false;
+    }
+
+    if (
+      trimWordList(formData.openingWords).length === 0 ||
+      trimWordList(formData.waitingWords).length === 0
+    ) {
+      show('请至少填写一条开场白和等待词', { type: 'error' });
+      return false;
+    }
+
+    if (formData.terminalVersion === 'pc') {
+      if (
+        trimWordList(formData.wakeWords).length === 0 ||
+        trimWordList(formData.interruptWords).length === 0
+      ) {
+        show('PC端请至少填写一条唤醒词和打断词', { type: 'error' });
+        return false;
+      }
+    }
+
+    if (!isEdit && isAdminUser && ownerType === 'user' && !selectedUserId) {
+      show('请选择用户', { type: 'error' });
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateAll()) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // 新增与编辑复用同一页面结构，只在提交入口处分流
+      if (isEdit && id) {
+        await updateDigitalHuman({
+          id,
+          formData,
+        });
+        show('保存成功', { type: 'success' });
+      } else {
+        await createDigitalHuman({
+          formData,
+          ownerType,
+          selectedUserId,
+          isAdminUser,
+        });
+        show('创建成功', { type: 'success' });
+      }
+
+      setTimeout(() => navigate(`/figure?t=${Date.now()}`), 800);
+    } catch (error: any) {
+      show(error?.message || '提交失败', { type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getBackgroundOptionText = (background: DigitalHumanBackgroundOption) => {
+    const orientation = background.orientation
+      ? BACKGROUND_ORIENTATION_TEXT[background.orientation] || ''
+      : '';
+    const owner = background.userId
+      ? (isAdminUser ? '用户' : '我的')
+      : (isAdminUser ? '系统' : '公共');
+    const tags = [orientation, owner].filter(Boolean).join(' · ');
+
+    return tags ? `${background.name}（${tags}）` : background.name;
   };
 
   const renderKnowledgeSelector = () => {
@@ -266,21 +283,21 @@ export default function AvatarAdd() {
             </tr>
           </thead>
           <tbody>
-            {knowledgeOptions.map((kb) => (
+            {knowledgeOptions.map((item) => (
               <tr
-                key={`${kb.type}-${kb.id}`}
-                className={formData.knowledgeBases.includes(kb.id) ? 'selected' : ''}
-                onClick={() => toggleItem('knowledgeBases', kb.id)}
+                key={`${item.type}-${item.id}`}
+                className={formData.knowledgeBases.includes(item.id) ? 'selected' : ''}
+                onClick={() => toggleItem('knowledgeBases', item.id)}
               >
-                <td>{kb.name}</td>
-                <td><span className={`type-tag ${kb.type}`}>{kb.type === 'doc' ? '文档' : '问答'}</span></td>
-                <td>{kb.count}</td>
+                <td>{item.name}</td>
+                <td><span className={`type-tag ${item.type}`}>{item.type === 'doc' ? '文档' : '问答'}</span></td>
+                <td>{item.count}</td>
                 <td>
-                  <span className={`status-tag ${kb.status === 1 ? 'enabled' : 'disabled'}`}>
-                    {kb.status === 1 ? '启用' : '禁用'}
+                  <span className={`status-tag ${item.status === 1 ? 'enabled' : 'disabled'}`}>
+                    {item.status === 1 ? '启用' : '禁用'}
                   </span>
                 </td>
-                <td>{formatTime(kb.updatedAt)}</td>
+                <td>{formatTime(item.updatedAt)}</td>
               </tr>
             ))}
           </tbody>
@@ -330,304 +347,11 @@ export default function AvatarAdd() {
     );
   };
 
-  void renderKnowledgeSelectorLegacy;
-  void renderResourceSelectorLegacy;
-
-  const clientLink = useMemo(() => {
-    if (!isEdit) return '';
-    if (!accessUrl) return '';
-
-    // 处理旧格式链接，转换为完整的URL
-    if (accessUrl.startsWith('/client/')) {
-      const idFromUrl = accessUrl.replace('/client/', '');
-      return `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/?digitalHumanId=${idFromUrl}`;
-    }
-
-    // 处理新格式但没有基础URL的情况
-    if (accessUrl.startsWith('?digitalHumanId=')) {
-      return `https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/${accessUrl}`;
-    }
-
-    return accessUrl;
-  }, [accessUrl, isEdit]);
-
-  const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  useEffect(() => {
-    if (!isAdminUser) return;
-    GetUserList({ page: 1, pageSize: 1000 })
-      .then((res: any) => {
-        if (res?.code === 200) {
-          setUserList(res?.result?.records || res?.result?.list || []);
-        }
-      })
-      .catch((error) => console.error('load users failed', error));
-  }, [isAdminUser]);
-
-  useEffect(() => {
-    if (!isAdminUser || isEdit) return;
-    setResourceTab(ownerType);
-  }, [isAdminUser, isEdit, ownerType]);
-
-  useEffect(() => {
-    const run = async () => {
-      try {
-        const [figureRes, bgRes, voiceRes] = await Promise.all([
-          GetFigureList({ tab: resourceTab }) as any,
-          GetBackgroundList({ tab: resourceTab }) as any,
-          GetVoiceList({ tab: resourceTab }) as any
-        ]);
-
-        setFigures(figureRes?.result?.records || figureRes?.result?.list || []);
-        setBackgrounds(bgRes?.result?.records || bgRes?.result?.list || []);
-        setVoices(voiceRes?.result?.records || voiceRes?.result?.list || []);
-      } catch (error) {
-        console.error('load base resources failed', error);
-      }
-    };
-    run();
-  }, [resourceTab]);
-
-  useEffect(() => {
-    const run = async () => {
-      try {
-        const [docRes, qaRes] = await Promise.all([
-          GetDocKnowledgeList({ tab: resourceTab }) as any,
-          GetQAKnowledgeList({ tab: resourceTab }) as any
-        ]);
-        const docRecords = docRes?.result?.records || docRes?.result?.list || [];
-        const qaRecords = qaRes?.result?.records || qaRes?.result?.list || [];
-        const docs: KnowledgeOption[] = (Array.isArray(docRecords) ? docRecords : []).map((item: any) => ({
-          id: item.id || item.Id || item.baseEntity?.id || '',
-          name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'doc',
-          count: Number(item.fileCount || item.FileCount || 0),
-          status: Number(item.status || item.Status || 1),
-          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
-        })).filter((item: KnowledgeOption) => item.id && item.name);
-        const qas: KnowledgeOption[] = (Array.isArray(qaRecords) ? qaRecords : []).map((item: any) => ({
-          id: item.id || item.Id || item.baseEntity?.id || '',
-          name: item.name || item.Name || item.baseEntity?.name || '',
-          type: 'qa',
-          count: Number(item.qaCount || item.QaCount || 0),
-          status: Number(item.status || item.Status || 1),
-          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
-        })).filter((item: KnowledgeOption) => item.id && item.name);
-        setKnowledgeOptions([...docs, ...qas]);
-      } catch (error) {
-        console.error('load knowledge options failed', error);
-        setKnowledgeOptions([]);
-      }
-    };
-    run();
-  }, [resourceTab]);
-
-  useEffect(() => {
-    const run = async () => {
-      try {
-        const source = resourceTab === 'system' ? LibrarySource.SYSTEM : LibrarySource.USER;
-        const [videoRes, docRes] = await Promise.all([
-          GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.VIDEO, isAdminUser) as any,
-          GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.DOC, isAdminUser) as any
-        ]);
-        const videos: ResourceOption[] = (videoRes?.result?.records || []).map((item: any) => ({
-          id: item.id || '',
-          name: item.name || '',
-          type: 'video',
-          fileCount: Number(item.fileCount || 0),
-          status: Number(item.status || 1),
-          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
-        })).filter((item: ResourceOption) => item.id && item.name);
-        const docs: ResourceOption[] = (docRes?.result?.records || []).map((item: any) => ({
-          id: item.id || '',
-          name: item.name || '',
-          type: 'doc',
-          fileCount: Number(item.fileCount || 0),
-          status: Number(item.status || 1),
-          updatedAt: Number(item.updateTime || item.updatedAt || item.createTime || 0) || undefined
-        })).filter((item: ResourceOption) => item.id && item.name);
-        setResourceOptions([...videos, ...docs]);
-      } catch (error) {
-        console.error('load resource library options failed', error);
-        setResourceOptions([]);
-      }
-    };
-    run();
-  }, [resourceTab, isAdminUser]);
-
-  useEffect(() => {
-    if (!isEdit || !id) return;
-    setPageLoading(true);
-    GetDigitalHuman({ id })
-      .then((res: any) => {
-        if (res?.code !== 200 || !res?.result) return;
-        const data = res.result;
-        const ownerUserId = data.userId || data.UserId || data.user_id || '';
-        setAccessUrl(data.accessUrl || '');
-        const cfg = parseKnowledgeConfig(data.knowledgeIds);
-        setOwnerType(ownerUserId ? 'user' : 'system');
-        setSelectedUserId(ownerUserId || '');
-        setResourceTab(ownerUserId ? 'user' : 'system');
-        setFormData({
-          name: data.name || '',
-          description: data.description || '',
-          setting: data.setting || '',
-          intro: data.introduction || '',
-          figure: data.avatarId || '',
-          background: data.backgroundId || '',
-          voice: data.voiceId || '',
-          voiceSpeed: data.voiceSpeed || 1.0,
-          voicePitch: data.voicePitch || 1.0,
-          knowledgeBases: cfg.knowledgeBases,
-          resourceLibraries: cfg.resourceLibraries,
-          terminalVersion: cfg.terminalVersion,
-          wakeWords: cfg.wakeWords,
-          wakeSensitivity: cfg.wakeSensitivity,
-          interruptWords: cfg.interruptWords,
-          interruptSensitivity: cfg.interruptSensitivity,
-          openingWords: parseStringArray(data.greetings),
-          waitingWords: parseStringArray(data.waitWords),
-          enabled: data.status === 1
-        });
-      })
-      .catch((error) => {
-        console.error('load digital human failed', error);
-        show('加载数据失败', { type: 'error' });
-      })
-      .finally(() => setPageLoading(false));
-  }, [id, isEdit, show]);
-
-  const toggleItem = (field: 'knowledgeBases' | 'resourceLibraries', value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: prev[field].includes(value)
-        ? prev[field].filter((id) => id !== value)
-        : [...prev[field], value]
-    }));
-  };
-
-  const addWordItem = (field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords') => {
-    setFormData((prev) => ({ ...prev, [field]: [...prev[field], ''] }));
-  };
-
-  const updateWordItem = (field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords', index: number, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: prev[field].map((item, idx) => (idx === index ? value : item))
-    }));
-  };
-
-  const removeWordItem = (field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords', index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: prev[field].filter((_, idx) => idx !== index)
-    }));
-  };
-
-  const trimWordList = (list: string[]) => list.map((item) => item.trim()).filter(Boolean);
-
-  const validateAll = () => {
-    if (!formData.name.trim()) {
-      show('请输入数字人名称', { type: 'error' });
-      return false;
-    }
-    if (!formData.figure || !formData.background || !formData.voice) {
-      show('请完整选择形象、背景和声音', { type: 'error' });
-      return false;
-    }
-    if (trimWordList(formData.openingWords).length === 0 || trimWordList(formData.waitingWords).length === 0) {
-      show('请至少填写一条开场白和等待词', { type: 'error' });
-      return false;
-    }
-    if (formData.terminalVersion === 'pc') {
-      if (trimWordList(formData.wakeWords).length === 0 || trimWordList(formData.interruptWords).length === 0) {
-        show('PC端请至少填写一条唤醒词和打断词', { type: 'error' });
-        return false;
-      }
-    }
-    if (!isEdit && isAdminUser && ownerType === 'user' && !selectedUserId) {
-      show('请选择用户', { type: 'error' });
-      return false;
-    }
-    return true;
-  };
-
-  const handleSubmit = async () => {
-    if (!validateAll()) return;
-    setLoading(true);
-    try {
-      const knowledgeConfig: KnowledgeConfigPayload = {
-        knowledgeBaseIds: formData.knowledgeBases,
-        resourceLibraryIds: formData.resourceLibraries,
-        terminalVersion: formData.terminalVersion,
-        wakeWords: formData.terminalVersion === 'pc' ? trimWordList(formData.wakeWords) : [],
-        wakeSensitivity: formData.wakeSensitivity,
-        interruptWords: formData.terminalVersion === 'pc' ? trimWordList(formData.interruptWords) : [],
-        interruptSensitivity: formData.interruptSensitivity
-      };
-
-      const payload: Record<string, unknown> = {
-        name: formData.name,
-        description: formData.description || undefined,
-        setting: formData.setting || undefined,
-        introduction: formData.intro || undefined,
-        avatarId: formData.figure || undefined,
-        backgroundId: formData.background || undefined,
-        voiceId: formData.voice || undefined,
-        voiceSpeed: formData.voiceSpeed,
-        voicePitch: formData.voicePitch,
-        greetings: JSON.stringify(trimWordList(formData.openingWords)),
-        waitWords: JSON.stringify(trimWordList(formData.waitingWords)),
-        knowledgeIds: JSON.stringify(knowledgeConfig)
-      };
-
-      if (isEdit) {
-        payload.id = id;
-        payload.status = formData.enabled ? 1 : 2;
-        const res = await UpdateDigitalHuman(payload) as any;
-        if (res?.code !== 200) throw new Error(res?.message || '保存失败');
-        show('保存成功', { type: 'success' });
-      } else {
-        if (isAdminUser) {
-          payload.userId = ownerType === 'system' ? '' : selectedUserId;
-        }
-        const res = await SaveDigitalHuman(payload) as any;
-        if (res?.code !== 200) throw new Error(res?.message || '创建失败');
-        show('创建成功', { type: 'success' });
-      }
-      setTimeout(() => navigate('/figure?t=' + Date.now()), 800);
-    } catch (error: any) {
-      show(error?.message || '提交失败', { type: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (pageLoading) {
-    return (
-      <div className="avatar-add-page">
-        <div className="loading-container">
-          <div className="loading-spinner"></div>
-          <p>加载中...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const getBackgroundOptionText = (bg: any) => {
-    const orientation = bg.orientation ? BACKGROUND_ORIENTATION_TEXT[bg.orientation] || '' : '';
-    const owner = bg.userId == null ? (isAdminUser ? '系统' : '公共') : (isAdminUser ? '用户' : '我的');
-    const tags = [orientation, owner].filter(Boolean).join(' · ');
-    return tags ? `${bg.name}（${tags}）` : bg.name;
-  };
-
   const renderWordList = (
     field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords',
     label: string,
     placeholder: string,
-    maxLength: number
+    maxLength: number,
   ) => (
     <div className="form-group">
       <div className="form-label-row">
@@ -664,6 +388,17 @@ export default function AvatarAdd() {
     </div>
   );
 
+  if (pageLoading) {
+    return (
+      <div className="avatar-add-page">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="avatar-add-page">
       <div className="page-header">
@@ -696,7 +431,7 @@ export default function AvatarAdd() {
                   <option value="">请选择用户</option>
                   {userList.map((user) => (
                     <option key={user.id} value={user.id}>
-                      {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
                     </option>
                   ))}
                 </FormSelect>
@@ -742,7 +477,7 @@ export default function AvatarAdd() {
             <label className="form-label">选择背景 <span className="required">*</span></label>
             <FormSelect value={formData.background} onChange={(e) => updateField('background', e.target.value)}>
               <option value="">请选择背景</option>
-              {backgrounds.map((bg) => <option key={bg.id} value={bg.id}>{getBackgroundOptionText(bg)}</option>)}
+              {backgrounds.map((background) => <option key={background.id} value={background.id}>{getBackgroundOptionText(background)}</option>)}
             </FormSelect>
           </div>
           <div className="form-group">
@@ -792,12 +527,6 @@ export default function AvatarAdd() {
             <label className="form-label">关联知识库</label>
             <div className="checkbox-group">
               {renderKnowledgeSelector()}
-              {false && (knowledgeOptions.length > 0 ? knowledgeOptions.map((kb) => (
-                <label className="checkbox-item" key={`${kb.type}-${kb.id}`}>
-                  <input type="checkbox" checked={formData.knowledgeBases.includes(kb.id)} onChange={() => toggleItem('knowledgeBases', kb.id)} />
-                  <span>{kb.name} ({kb.type === 'doc' ? '文档' : '问答'})</span>
-                </label>
-              )) : <EmptyState icon="book" text="暂无可关联知识库" size="small" className="word-empty-state" />)}
             </div>
           </div>
 
@@ -805,12 +534,6 @@ export default function AvatarAdd() {
             <label className="form-label">关联资源库</label>
             <div className="checkbox-group">
               {renderResourceSelector()}
-              {false && (resourceOptions.length > 0 ? resourceOptions.map((item) => (
-                <label className="checkbox-item" key={`${item.type}-${item.id}`}>
-                  <input type="checkbox" checked={formData.resourceLibraries.includes(item.id)} onChange={() => toggleItem('resourceLibraries', item.id)} />
-                  <span>{item.name} ({item.type === 'video' ? '视频' : '文档'})</span>
-                </label>
-              )) : <EmptyState icon="folder-open" text="暂无可关联资源库" size="small" className="word-empty-state" />)}
             </div>
           </div>
         </div>
@@ -830,12 +553,12 @@ export default function AvatarAdd() {
             <div className="section-title">客户端链接</div>
             <div className="client-link-card">
               <div className="client-link-row">
-                <input type="text" value={clientLink} className="client-link-input" readOnly />
+                <input type="text" value={accessUrl} className="client-link-input" readOnly />
                 <button
                   type="button"
                   className="client-link-btn primary"
                   onClick={() => {
-                    copyToClipboard(clientLink).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
+                    copyToClipboard(accessUrl).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
                   }}
                 >
                   <i className="fas fa-copy"></i>复制

@@ -18,3 +18,6 @@ export const BACKGROUND_ORIENTATION_TEXT: Record<string, string> = {
   [BACKGROUND_ORIENTATION.HORIZONTAL]: '横版',
   [BACKGROUND_ORIENTATION.VERTICAL]: '竖版',
 };
+
+// 数字人客户端链接的统一前缀，旧接口返回相对路径时由 mapper/service 补全
+export const DIGITAL_HUMAN_CLIENT_BASE_URL = 'https://192.168.0.198/upload/websrc/a8970bd5d4d34ba183f911d617b6b839/';
