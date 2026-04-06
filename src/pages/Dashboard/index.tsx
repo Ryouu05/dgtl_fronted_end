@@ -1,90 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
 import {
-  GetModelStatus,
-  GetResourceDistribution,
-  GetStatisticsOverview,
-  GetStatisticsTrend,
-  GetStorageStatus,
-} from '@/api/statistics';
+  createEmptyDashboardModelStatusViewData,
+  createEmptyDashboardOverviewViewData,
+  createEmptyDashboardResourceDistributionViewData,
+  fetchDashboardModelStatusViewData,
+  fetchDashboardOverviewViewData,
+  fetchDashboardResourceDistributionViewData,
+  fetchDashboardStorageStatusViewData,
+  fetchDashboardTrendViewData,
+} from '@/services/statistics.service';
+import type {
+  DashboardModelStatusViewData,
+  DashboardOverviewViewData,
+  DashboardResourceDistributionViewData,
+  DashboardStorageStatusViewData,
+  DashboardTrendPointViewData,
+  StatisticsModelRuntimeStatus,
+  StatisticsTrendTimeType,
+} from '@/types/statistics.types';
 import './Dashboard.scss';
 
 Chart.register(...registerables);
-
-interface OverviewData {
-  userCount: number;
-  digitalHumanCount: number;
-  knowledgeCount: number;
-  interactCount: number;
-}
-
-interface TrendPoint {
-  date: string;
-  count: number;
-}
-
-interface ResourceDistributionData {
-  videoResourceCount: number;
-  docResourceCount: number;
-  model3DCount: number;
-}
-
-interface ModelDetail {
-  modelName: string;
-  status: 'normal' | 'warning' | 'error';
-  statusText: string;
-  totalTokens?: number;
-  totalCalls?: number;
-  usageAvailable?: boolean;
-}
-
-interface ModelStatusData {
-  monitoredModels: number;
-  successRate: number;
-  totalTokens: number;
-  totalCalls: number;
-  usageAvailable?: boolean;
-  modelDetails: ModelDetail[];
-}
-
-interface StorageDetail {
-  storageType: string;
-  count: number;
-  totalSize: number;
-}
-
-interface StorageStatusData {
-  totalSpace: number;
-  usedSpace: number;
-  availableSpace: number;
-  usagePercent: number;
-  storageDetails: StorageDetail[];
-}
-
-const emptyOverview: OverviewData = {
-  userCount: 0,
-  digitalHumanCount: 0,
-  knowledgeCount: 0,
-  interactCount: 0,
-};
-
-const emptyDistribution: ResourceDistributionData = {
-  videoResourceCount: 0,
-  docResourceCount: 0,
-  model3DCount: 0,
-};
-
-const emptyModelStatus: ModelStatusData = {
-  monitoredModels: 0,
-  successRate: 0,
-  totalTokens: 0,
-  totalCalls: 0,
-  usageAvailable: false,
-  modelDetails: [],
-};
 
 function formatNumber(value: number) {
   if (value >= 1000) {
@@ -106,7 +46,32 @@ function formatBytes(bytes: number) {
   return `${size.toFixed(decimals)} ${units[unitIndex]}`;
 }
 
-function getStatusBadge(status: ModelDetail['status']) {
+function formatDateValue(date: Date | null): string {
+  if (!date) {
+    return '';
+  }
+
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateValue(value: string): Date | null {
+  if (!value) {
+    return null;
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  return new Date(year, month - 1, day);
+}
+
+function getStatusBadge(status: StatisticsModelRuntimeStatus) {
   switch (status) {
     case 'normal':
       return { className: 'success', dot: 'normal' };
@@ -119,12 +84,19 @@ function getStatusBadge(status: ModelDetail['status']) {
 
 export default function Dashboard() {
   const [lastRefreshTime, setLastRefreshTime] = useState('');
-  const [overview, setOverview] = useState<OverviewData>(emptyOverview);
-  const [trendData, setTrendData] = useState<TrendPoint[]>([]);
-  const [resourceDistribution, setResourceDistribution] = useState<ResourceDistributionData>(emptyDistribution);
-  const [modelStatus, setModelStatus] = useState<ModelStatusData>(emptyModelStatus);
-  const [storageStatus, setStorageStatus] = useState<StorageStatusData | null>(null);
-  const [trendTimeFilter, setTrendTimeFilter] = useState('按月');
+  const [overview, setOverview] = useState<DashboardOverviewViewData>(
+    createEmptyDashboardOverviewViewData(),
+  );
+  const [trendData, setTrendData] = useState<DashboardTrendPointViewData[]>([]);
+  const [resourceDistribution, setResourceDistribution] =
+    useState<DashboardResourceDistributionViewData>(
+      createEmptyDashboardResourceDistributionViewData(),
+    );
+  const [modelStatus, setModelStatus] = useState<DashboardModelStatusViewData>(
+    createEmptyDashboardModelStatusViewData(),
+  );
+  const [storageStatus, setStorageStatus] = useState<DashboardStorageStatusViewData | null>(null);
+  const [trendTimeFilter, setTrendTimeFilter] = useState<StatisticsTrendTimeType>('month');
   const [showTrendDateRange, setShowTrendDateRange] = useState(false);
   const [trendDateRange, setTrendDateRange] = useState({ start: '', end: '' });
 
@@ -132,6 +104,83 @@ export default function Dashboard() {
   const pieChartRef = useRef<Chart | null>(null);
   const trendChartCanvasRef = useRef<HTMLCanvasElement>(null);
   const pieChartCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  const updateLastRefreshTime = useCallback(() => {
+    setLastRefreshTime(new Date().toLocaleString('zh-CN'));
+  }, []);
+
+  const updateTrendChart = useCallback((data: DashboardTrendPointViewData[]) => {
+    if (!trendChartRef.current) return;
+
+    trendChartRef.current.data.labels = data.map((item) => item.label);
+    trendChartRef.current.data.datasets[0].data = data.map((item) => item.value);
+    trendChartRef.current.update();
+  }, []);
+
+  const updatePieChart = useCallback((data: DashboardResourceDistributionViewData) => {
+    if (!pieChartRef.current) return;
+
+    pieChartRef.current.data.datasets[0].data = [
+      data.videoCount,
+      data.documentCount,
+      data.modelCount,
+    ];
+    pieChartRef.current.update();
+  }, []);
+
+  const fetchOverview = useCallback(async () => {
+    try {
+      const data = await fetchDashboardOverviewViewData();
+      setOverview(data);
+    } catch {
+      // keep current data
+    }
+  }, []);
+
+  const fetchTrend = useCallback(
+    async (timeType: StatisticsTrendTimeType, start?: string, end?: string) => {
+      try {
+        const data = await fetchDashboardTrendViewData({
+          timeType,
+          startDate: start,
+          endDate: end,
+        });
+        setTrendData(data);
+        updateTrendChart(data);
+      } catch {
+        // keep current data
+      }
+    },
+    [updateTrendChart],
+  );
+
+  const fetchResourceDistribution = useCallback(async () => {
+    try {
+      const data = await fetchDashboardResourceDistributionViewData();
+      setResourceDistribution(data);
+      updatePieChart(data);
+    } catch {
+      // keep current data
+    }
+  }, [updatePieChart]);
+
+  const fetchModelStatus = useCallback(async () => {
+    try {
+      const data = await fetchDashboardModelStatusViewData();
+      setModelStatus(data);
+    } catch {
+      // keep current data
+    }
+  }, []);
+
+  const fetchStorageStatus = useCallback(async () => {
+    try {
+      const data = await fetchDashboardStorageStatusViewData();
+      setStorageStatus(data);
+    } catch {
+      // keep current data
+    }
+  }, []);
 
   useEffect(() => {
     updateLastRefreshTime();
@@ -149,7 +198,14 @@ export default function Dashboard() {
     }, 30000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [
+    fetchModelStatus,
+    fetchOverview,
+    fetchResourceDistribution,
+    fetchStorageStatus,
+    fetchTrend,
+    updateLastRefreshTime,
+  ]);
 
   useEffect(() => {
     if (!trendChartCanvasRef.current || !pieChartCanvasRef.current) return;
@@ -237,86 +293,7 @@ export default function Dashboard() {
     };
   }, []);
 
-  const updateLastRefreshTime = () => {
-    setLastRefreshTime(new Date().toLocaleString('zh-CN'));
-  };
-
-  const updateTrendChart = (data: TrendPoint[]) => {
-    if (!trendChartRef.current) return;
-    const sorted = [...data].sort((a, b) => a.date.localeCompare(b.date));
-    trendChartRef.current.data.labels = sorted.map((item) => item.date);
-    trendChartRef.current.data.datasets[0].data = sorted.map((item) => item.count);
-    trendChartRef.current.update();
-  };
-
-  const updatePieChart = (data: ResourceDistributionData) => {
-    if (!pieChartRef.current) return;
-    pieChartRef.current.data.datasets[0].data = [
-      data.videoResourceCount,
-      data.docResourceCount,
-      data.model3DCount,
-    ];
-    pieChartRef.current.update();
-  };
-
-  const fetchOverview = async () => {
-    try {
-      const res = (await GetStatisticsOverview()) as { result: OverviewData };
-      if (res?.result) setOverview(res.result);
-    } catch {
-      // keep current data
-    }
-  };
-
-  const fetchTrend = async (timeType: string, start?: string, end?: string) => {
-    try {
-      const params: Record<string, string> = { timeType };
-      if (start) params.start = start;
-      if (end) params.end = end;
-      const res = (await GetStatisticsTrend(params)) as { result: TrendPoint[] };
-      if (res?.result) {
-        setTrendData(res.result);
-        updateTrendChart(res.result);
-      }
-    } catch {
-      // keep current data
-    }
-  };
-
-  const fetchResourceDistribution = async () => {
-    try {
-      const res = (await GetResourceDistribution()) as { result: ResourceDistributionData };
-      if (res?.result) {
-        setResourceDistribution(res.result);
-        updatePieChart(res.result);
-      }
-    } catch {
-      // keep current data
-    }
-  };
-
-  const fetchModelStatus = async () => {
-    try {
-      const res = (await GetModelStatus()) as { result: ModelStatusData };
-      if (res?.result) setModelStatus(res.result);
-    } catch {
-      // keep current data
-    }
-  };
-
-  const fetchStorageStatus = async () => {
-    try {
-      const res = (await GetStorageStatus()) as { result: StorageStatusData };
-      if (res?.result) setStorageStatus(res.result);
-    } catch {
-      // keep current data
-    }
-  };
-
-  const totalResources =
-    resourceDistribution.videoResourceCount +
-    resourceDistribution.docResourceCount +
-    resourceDistribution.model3DCount;
+  const totalResources = resourceDistribution.totalCount;
 
   const calculatePercentage = (value: number) => {
     if (!totalResources) return '0';
@@ -386,7 +363,7 @@ export default function Dashboard() {
             <div className="stat-header">
               <div className="stat-info">
                 <div className="stat-label">交互总次数</div>
-                <div className="stat-value success">{formatNumber(overview.interactCount)}</div>
+                <div className="stat-value success">{formatNumber(overview.interactionCount)}</div>
                 <div className="stat-description">累计对话交互轮次</div>
               </div>
               <div className="stat-icon success">
@@ -413,23 +390,18 @@ export default function Dashboard() {
                   className="chart-select"
                   value={trendTimeFilter}
                   onChange={(event) => {
-                    const value = event.target.value;
+                    const value = event.target.value as StatisticsTrendTimeType;
                     setTrendTimeFilter(value);
-                    setShowTrendDateRange(value === '自定义');
-                    if (value !== '自定义') {
-                      const typeMap: Record<string, string> = {
-                        按日: 'day',
-                        按月: 'month',
-                        按年: 'year',
-                      };
-                      void fetchTrend(typeMap[value] || 'month');
+                    setShowTrendDateRange(value === 'custom');
+                    if (value !== 'custom') {
+                      void fetchTrend(value);
                     }
                   }}
                 >
-                  <option>按日</option>
-                  <option>按月</option>
-                  <option>按年</option>
-                  <option>自定义</option>
+                  <option value="day">按日</option>
+                  <option value="month">按月</option>
+                  <option value="year">按年</option>
+                  <option value="custom">自定义</option>
                 </select>
               </div>
             </div>
@@ -439,12 +411,12 @@ export default function Dashboard() {
                 <div className="date-range-item">
                   <label className="date-range-label">开始日期</label>
                   <ReactDatePicker
-                    selected={trendDateRange.start ? new Date(trendDateRange.start) : null}
+                    selected={parseDateValue(trendDateRange.start)}
                     onChange={(date) =>
-                      setTrendDateRange({
-                        ...trendDateRange,
-                        start: date ? date.toISOString().split('T')[0] : '',
-                      })
+                      setTrendDateRange((current) => ({
+                        ...current,
+                        start: formatDateValue(date),
+                      }))
                     }
                     className="date-range-input"
                     dateFormat="yyyy-MM-dd"
@@ -454,17 +426,17 @@ export default function Dashboard() {
                 <div className="date-range-item">
                   <label className="date-range-label">结束日期</label>
                   <ReactDatePicker
-                    selected={trendDateRange.end ? new Date(trendDateRange.end) : null}
+                    selected={parseDateValue(trendDateRange.end)}
                     onChange={(date) =>
-                      setTrendDateRange({
-                        ...trendDateRange,
-                        end: date ? date.toISOString().split('T')[0] : '',
-                      })
+                      setTrendDateRange((current) => ({
+                        ...current,
+                        end: formatDateValue(date),
+                      }))
                     }
                     className="date-range-input"
                     dateFormat="yyyy-MM-dd"
                     placeholderText="选择结束日期"
-                    minDate={trendDateRange.start ? new Date(trendDateRange.start) : undefined}
+                    minDate={parseDateValue(trendDateRange.start) ?? undefined}
                   />
                 </div>
                 <button
@@ -499,15 +471,15 @@ export default function Dashboard() {
             <div className="pie-chart-legend">
               <div className="legend-item">
                 <div className="legend-dot primary"></div>
-                <span>视频资源 {calculatePercentage(resourceDistribution.videoResourceCount)}%</span>
+                <span>视频资源 {calculatePercentage(resourceDistribution.videoCount)}%</span>
               </div>
               <div className="legend-item">
                 <div className="legend-dot info"></div>
-                <span>文档资源 {calculatePercentage(resourceDistribution.docResourceCount)}%</span>
+                <span>文档资源 {calculatePercentage(resourceDistribution.documentCount)}%</span>
               </div>
               <div className="legend-item">
                 <div className="legend-dot warning"></div>
-                <span>3D 模型 {calculatePercentage(resourceDistribution.model3DCount)}%</span>
+                <span>3D 模型 {calculatePercentage(resourceDistribution.modelCount)}%</span>
               </div>
             </div>
           </div>
@@ -551,15 +523,15 @@ export default function Dashboard() {
               {modelStatus.modelDetails.map((model, index) => {
                 const badge = getStatusBadge(model.status);
                 return (
-                  <div className="model-item" key={`${model.modelName}-${index}`}>
+                  <div className="model-item" key={`${model.name}-${index}`}>
                     <div className="model-item-left">
                       <div className={`model-status-dot ${badge.dot}`}></div>
                       <div>
-                        <div className="model-name">{model.modelName}</div>
+                        <div className="model-name">{model.name}</div>
                         <div className="model-stat-info">
-                          Tokens: {model.usageAvailable ? formatNumber(model.totalTokens || 0) : '--'}
+                          Tokens: {model.usageAvailable ? formatNumber(model.totalTokens) : '--'}
                           <span className="model-stat-divider"> | </span>
-                          Calls: {typeof model.totalCalls === 'number' ? formatNumber(model.totalCalls) : '--'}
+                          Calls: {formatNumber(model.totalCalls)}
                         </div>
                       </div>
                     </div>
@@ -625,27 +597,27 @@ export default function Dashboard() {
                 </div>
 
                 <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
-                  {storageStatus.storageDetails.map((detail, index) => (
+                  {storageStatus.details.map((detail, index) => (
                     <div
-                      key={`${detail.storageType}-${index}`}
+                      key={`${detail.label}-${index}`}
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         padding: '8px 0',
                         borderBottom:
-                          index < storageStatus.storageDetails.length - 1
+                          index < storageStatus.details.length - 1
                             ? '1px solid rgba(255,255,255,0.1)'
                             : 'none',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <i className="fas fa-folder" style={{ color: 'rgba(255,255,255,0.3)', fontSize: '14px' }}></i>
-                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{detail.storageType}</span>
+                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{detail.label}</span>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontWeight: '500' }}>
-                          {formatBytes(detail.totalSize)}
+                          {formatBytes(detail.size)}
                         </div>
                         <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px' }}>
                           {detail.count} 个文件

@@ -92,6 +92,11 @@ import 规范：
 - 旧接口兼容入口仍保留在 `src/api/application.ts`
 - 当前页面通过 `src/services/application.service.ts` 消费应用信息视图数据，并由 `src/services/api/application.ts` / `src/services/mappers/application.mapper.ts` 统一处理字段兼容、默认值、上传结果解析与保存逻辑
 
+当前数据概览（/dashboard）已按新数据层模式完成改造，当前路由入口为：
+- `/dashboard` 使用 `src/pages/Dashboard/index.tsx`
+- 旧接口兼容入口仍保留在 `src/api/statistics.ts`
+- 当前页面通过 `src/services/statistics.service.ts` 消费数据概览视图数据，并由 `src/services/api/statistics.ts` / `src/services/mappers/statistics.mapper.ts` 统一处理总览、趋势、资源分布、模型状态、存储状态的字段兼容与默认值逻辑
+
 # 新的修改需求
 - 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` / `resourceLibrary` / `copywriting` / `aiAssistant` / `agreement` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
 - 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
@@ -156,6 +161,11 @@ import 规范：
         - `src/services/mappers/application.mapper.ts`
         - `src/services/api/application.ts`
         - `src/services/application.service.ts`
+    - `statistics`
+        - `src/types/statistics.types.ts`
+        - `src/services/mappers/statistics.mapper.ts`
+        - `src/services/api/statistics.ts`
+        - `src/services/statistics.service.ts`
 - 实施原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
@@ -165,6 +175,7 @@ import 规范：
     - 对于 `copywriting` 模块，默认文案装配、文案内容 JSON 解析、按文案名称执行新增/更新的兼容逻辑统一收口到 `src/services/copywriting.service.ts`
     - 对于 `aiAssistant` 模块，AI 配置默认值装配、预设问答兼容解析、知识库/声音关联选项与文件列表组装、以及新增/更新保存逻辑统一收口到 `src/services/aiAssistant.service.ts`
     - 对于 `agreement` 模块，默认协议内容兜底、当前生效协议加载、以及按协议类型执行新增/更新保存的兼容逻辑统一收口到 `src/services/agreement.service.ts`
+    - 对于 `statistics` 模块，数据概览页的总览卡片、趋势点、资源分布、模型状态、存储状态等兼容逻辑统一优先收口到 `src/services/statistics.service.ts`
     - 新增或修改 `src/services/*`、`src/pages/*`、`src/components/*` 文件时，跨目录 import 必须使用 `@/`，不要再写 `../` 相对路径
 - 构建与验证说明：
     - Windows 下以 `npm.cmd run build` 作为生产构建参考结果
