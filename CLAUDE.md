@@ -46,13 +46,50 @@ import 规范：
 
 避免开发环境下会把挂载副作用跑两次，导致接口重复调用的问题。
 
+## 新的需求：
+master分支的ui是正确的，当前Layering分支的接口是正确的。现在需要把Layering分支上的ui改成master的ui。
+- 如果两者在表单字段上有不同的地方，以Layering分支为准，如果两者在字段显示上有不同的地方，以Layering为准。
+- 当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增与编辑页面已经合二为一，不需要进行修改，但是需要进行检查
+- 不需要考虑操作日志和新用户额度模块
+
 ## 注意：
 
-当前数字人管理（/figure）、声音管理（/voice）、背景管理（/background）的新增和编辑页面都已经合并，形象管理由于页面样式不一致，暂不合并
-当前数字人管理的路由入口为：
+当前这一轮数据层改造需求已经完成；后续新增需求或继续维护既有模块时，继续沿用同一分层与兼容策略，优先只改目标模块的数据层与页面数据消费方式，不调整既有 UI 结构、交互样式和页面布局
+
+当前用户管理（/user）已按新数据层模式完成改造，当前路由入口为：
+- `/user` 使用 `src/pages/User/index.tsx`
+- `/user/add` 使用 `src/pages/User/Add.tsx`
+- `/user/edit/:id` 使用 `src/pages/User/Edit.tsx`
+- 旧接口兼容入口仍保留在 `src/api/user.ts`
+- 当前页面通过 `src/services/user.service.ts` 消费用户列表与表单视图数据，并由 `src/services/api/user.ts` / `src/services/mappers/user.mapper.ts` 统一处理字段兼容、结果归一化与保存逻辑
+
+当前数字人管理（/figure）已按新数据层模式完成改造，新增页与编辑页共用同一入口，当前路由入口为：
+- `/figure` 使用 `src/pages/DigitalHuman/index.tsx`
 - `/figure/add` 与 `/figure/edit/:id` 统一使用 `src/pages/DigitalHuman/Add/index.tsx`
 - `src/pages/DigitalHuman/Edit/index.tsx` 当前不是路由生效入口，后续维护前需先确认是否仍在使用
-若后续改造形象管理（/avatar），保持新增页与编辑页分离，只调整数据层与页面数据消费方式，不合并页面结构
+- 旧接口兼容入口仍保留在 `src/api/digitalHuman.ts`
+- 当前页面通过 `src/services/digitalHuman.service.ts` 消费数字人列表与表单视图数据，并由 `src/services/api/digitalHuman.ts` / `src/services/mappers/digitalHuman.mapper.ts` 统一处理字段兼容、结果归一化与保存逻辑
+
+当前形象管理（/avatar）已按新数据层模式完成改造，仍保持新增页与编辑页分离，当前路由入口为：
+- `/avatar` 使用 `src/pages/ImagePersona/index.tsx`
+- `/avatar/add` 使用 `src/pages/ImagePersona/Add.tsx`
+- `/avatar/edit/:id` 使用 `src/pages/ImagePersona/Edit.tsx`
+- 旧接口兼容入口仍保留在 `src/api/figure.ts`
+- 当前页面通过 `src/services/figure.service.ts` 消费形象列表与表单视图数据，并由 `src/services/api/figure.ts` / `src/services/mappers/figure.mapper.ts` 统一处理字段兼容、上传结果归一化、视频分组与保存逻辑
+
+当前声音管理（/voice）已按新数据层模式完成改造，新增页与编辑页共用同一入口，当前路由入口为：
+- `/voice` 使用 `src/pages/Voice/index.tsx`
+- `/voice/add` 与 `/voice/add/:id` 统一使用 `src/pages/Voice/Add.tsx`
+- `src/pages/Voice/Edit.tsx` 当前不是路由生效入口，后续维护前需先确认是否仍在使用
+- 旧接口兼容入口仍保留在 `src/api/voice.ts`
+- 当前页面通过 `src/services/voice.service.ts` 消费声音列表与表单视图数据，并由 `src/services/api/voice.ts` / `src/services/mappers/voice.mapper.ts` 统一处理字段兼容、结果归一化与保存逻辑
+
+当前背景管理（/background）已按新数据层模式完成改造，新增页与编辑页共用同一入口，当前路由入口为：
+- `/background` 使用 `src/pages/Background/index.tsx`
+- `/background/add` 与 `/background/add/:id` 统一使用 `src/pages/Background/Add.tsx`
+- `src/pages/Background/Edit.tsx` 当前不是路由生效入口，后续维护前需先确认是否仍在使用
+- 旧接口兼容入口仍保留在 `src/api/background.ts`
+- 当前页面通过 `src/services/background.service.ts` 消费背景列表与表单视图数据，并由 `src/services/api/background.ts` / `src/services/mappers/background.mapper.ts` 统一处理字段兼容、结果归一化与保存逻辑
 
 当前知识库管理（/knowledge）已按新数据层模式完成列表页 / 新增页 / 详情页改造，当前路由入口为：
 - `/knowledge` 使用 `src/pages/Knowledge/index.tsx`
@@ -103,11 +140,11 @@ import 规范：
 - 旧接口兼容入口仍保留在 `src/api/statistics.ts`
 - 当前页面通过 `src/services/statistics.service.ts` 消费数据概览视图数据，并由 `src/services/api/statistics.ts` / `src/services/mappers/statistics.mapper.ts` 统一处理总览、趋势、资源分布、模型状态、存储状态的字段兼容与默认值逻辑
 
-# 新的修改需求
-- 以下 `user` / `voice` / `background` / `digitalHuman` / `knowledge` / `resourceLibrary` / `copywriting` / `aiAssistant` / `agreement` 只是改造示例，不代表只改这些模块；后续其他模块也按同一模式逐步改造
-- 改造范围仅限数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
-- 不能影响旧功能，必须同时考虑新旧代码兼容
-- 数据模型采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
+## 数据层改造约定（当前需求已完成）
+- 当前这一轮数据层改造需求已完成；后续新增模块或继续维护既有模块时，统一沿用同一模式，避免把兼容逻辑重新散落回页面层
+- 改造范围仍限定为数据层与页面数据消费方式，**UI 结构、交互样式、页面布局保持不变**
+- 兼容旧功能是硬约束，新增改动必须同时考虑新旧代码兼容
+- 数据模型统一采用“原始 API 响应 -> DTO -> UI 视图数据”分层：
     - 模块类型与 DTO 放在 `src/types/<module>.types.ts`
     - 字段兼容与映射逻辑放在 `src/services/mappers/<module>.mapper.ts`
     - 模块 API 适配层放在 `src/services/api/<module>.ts`
@@ -116,7 +153,7 @@ import 规范：
     - 保留旧的 `src/api/*.ts` 作为旧代码兼容入口，避免一次性改动全仓
     - 新增的 `src/services/*` 负责字段兼容、结果归一化和 UI 数据组装
     - 页面按模块逐步从 `@/api/*` 切换到 `@/services/*`
-- 当前已完成的示例模块：
+- 当前已落地模块：
     - `user`
         - `src/types/user.types.ts`
         - `src/services/mappers/user.mapper.ts`
@@ -137,6 +174,11 @@ import 规范：
         - `src/services/mappers/digitalHuman.mapper.ts`
         - `src/services/api/digitalHuman.ts`
         - `src/services/digitalHuman.service.ts`
+    - `figure`
+        - `src/types/figure.types.ts`
+        - `src/services/mappers/figure.mapper.ts`
+        - `src/services/api/figure.ts`
+        - `src/services/figure.service.ts`
     - `knowledge`
         - `src/types/knowledge.types.ts`
         - `src/services/mappers/knowledge.mapper.ts`
@@ -172,18 +214,25 @@ import 规范：
         - `src/services/mappers/statistics.mapper.ts`
         - `src/services/api/statistics.ts`
         - `src/services/statistics.service.ts`
-- 实施原则：
+    - `home`
+        - `src/types/home.types.ts`
+        - `src/services/mappers/home.mapper.ts`
+        - `src/services/api/home.ts`
+        - `src/services/home.service.ts`
+- 后续维护原则：
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
     - 页面里不再手写后端大小写字段兼容、列表路径兼容、播放地址兼容等逻辑
+    - 对于 `figure` 模块，列表筛选、图片/视频上传结果归一化、视频动作分组、AI/上传两种创建流程兼容等逻辑统一收口到 `src/services/figure.service.ts`
     - 对于 `knowledge` 模块，列表聚合、公共/私有归属判断、文档文件列表、问答条目列表、上传/导入/删除刷新等逻辑统一收口到 `src/services/knowledge.service.ts`
     - 对于 `resourceLibrary` 模块，总览聚合、资源库类型统计、公共/私有归属判断、创建/更新数据兼容等逻辑统一优先收口到 `src/services/resourceLibrary.service.ts`
     - 对于 `copywriting` 模块，默认文案装配、文案内容 JSON 解析、按文案名称执行新增/更新的兼容逻辑统一收口到 `src/services/copywriting.service.ts`
     - 对于 `aiAssistant` 模块，AI 配置默认值装配、预设问答兼容解析、知识库/声音关联选项与文件列表组装、以及新增/更新保存逻辑统一收口到 `src/services/aiAssistant.service.ts`
     - 对于 `agreement` 模块，默认协议内容兜底、当前生效协议加载、以及按协议类型执行新增/更新保存的兼容逻辑统一收口到 `src/services/agreement.service.ts`
     - 对于 `statistics` 模块，数据概览页的总览卡片、趋势点、资源分布、模型状态、存储状态等兼容逻辑统一优先收口到 `src/services/statistics.service.ts`
+    - 对于 `home` 模块，用户概览、数字人筛选列表、趋势、额度、知识库/资源数量汇总与默认值逻辑统一收口到 `src/services/home.service.ts`
     - 新增或修改 `src/services/*`、`src/pages/*`、`src/components/*` 文件时，跨目录 import 必须使用 `@/`，不要再写 `../` 相对路径
 - 构建与验证说明：
     - Windows 下以 `npm.cmd run build` 作为生产构建参考结果
     - 若 Bash / WSL 环境下 `pnpm build` 因 Rollup 可选原生包缺失失败，优先视为环境差异，不直接判定为业务代码问题
-    - 在改造阶段，优先对目标模块做定向类型检查与功能验证
+    - 后续维护时优先对目标模块做定向类型检查与功能验证
