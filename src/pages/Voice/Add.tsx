@@ -524,7 +524,11 @@ export default function VoiceAdd() {
   };
 
   const handleFileUpload = (field: string, file: File | null) => {
-    setFormData(prev => ({ ...prev, [field]: file }));
+    setFormData(prev => ({
+      ...prev,
+      [field]: file,
+      ...(field === 'audio' ? { sampleText: '' } : {})
+    }));
 
     // 如果移除文件，清空 file input
     if (field === 'audio' && !file && audioFileInputRef.current) {
@@ -667,11 +671,17 @@ export default function VoiceAdd() {
         }
       }
 
-      if (recognizedText) {
+      if (recognizedText.trim()) {
         setFormData(prev => ({ ...prev, sampleText: recognizedText }));
+        show('已自动识别音频文本', { type: 'success' });
+      } else {
+        setFormData(prev => ({ ...prev, sampleText: '' }));
+        show('未识别到有效文本，请手动填写', { type: 'warning' });
       }
-    } catch (error) {
+    } catch (error: any) {
+      setFormData(prev => ({ ...prev, sampleText: '' }));
       console.error('ASR识别失败:', error);
+      show(error?.message || '语音识别失败，请手动填写', { type: 'error' });
     } finally {
       setIsRecognizing(false);
     }
@@ -1085,38 +1095,15 @@ export default function VoiceAdd() {
                 value={formData.sampleText}
                 onChange={(e) => handleInputChange('sampleText', e.target.value)}
               />
-              <div className="preview-btn-wrapper">
-                <button
-                  type="button"
-                  className="preview-btn"
-                  onClick={handlePreview}
-                  disabled={isGeneratingPreview}
-                >
-                  {isGeneratingPreview ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      生成中...
-                    </>
-                  ) : isPlayingPreview ? (
-                    <>
-                      <i className="fas fa-volume-up"></i>
-                      播放中...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-play"></i>
-                      试听
-                    </>
-                  )}
-                </button>
-                {cloneTaskStatus !== 0 && (
+              {cloneTaskStatus !== 0 && (
+                <div className="preview-btn-wrapper">
                   <span className="preview-hint">
                     {cloneTaskStatus === 1 && '克隆任务进行中...'}
                     {cloneTaskStatus === 2 && '克隆完成'}
                     {cloneTaskStatus === 3 && '克隆失败'}
                   </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
 

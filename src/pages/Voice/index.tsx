@@ -156,10 +156,10 @@ export default function VoiceList() {
         show('试听文案已变化，正在重新生成...', { type: 'info' });
         await handleReclone(voice.id, voice.sampleText);
         // 等待克隆完成后再播放
-        await waitForCloneComplete(voice.id, () => playVoiceAudio(voice));
+        await waitForCloneComplete(voice.id, () => generateAndPlayPreview(voice));
       } else {
         // 直接播放试听音频
-        await playVoiceAudio(voice);
+        await generateAndPlayPreview(voice);
       }
     } catch (error) {
       console.error('试听异常:', error);

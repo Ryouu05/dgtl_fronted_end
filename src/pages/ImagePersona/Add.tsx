@@ -20,9 +20,9 @@ interface FormData {
   gender: string;
   description: string;
   aiPrompt: string;
+  removeBackground: boolean;
   imageFile: File | null;
   autoGenerateVideo: boolean;
-  removeBackground: boolean;
   createType: CreateType;
   uploadVideos: UploadVideosMap;
   targetUserType: 'system' | 'user';
@@ -57,9 +57,9 @@ export default function FigureAdd() {
     gender: 'female',
     description: '',
     aiPrompt: '',
+    removeBackground: false,
     imageFile: null,
     autoGenerateVideo: true,
-    removeBackground: false,
     createType: CREATE_TYPE.AI,
     uploadVideos: {},
     targetUserType: 'system',
@@ -134,6 +134,16 @@ export default function FigureAdd() {
     }
 
     // 4. 仅上传方式：待机动作视频必填
+    if (formData.createType === CREATE_TYPE.AI && !formData.aiPrompt.trim()) {
+      toast.show('请输入 AI 生成提示词', 'error');
+      const promptInput = document.getElementById('ai-prompt');
+      if (promptInput) {
+        promptInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        promptInput.focus();
+      }
+      return false;
+    }
+
     if (formData.createType === CREATE_TYPE.UPLOAD) {
       const idleVideoGroups = formData.uploadVideos[ACTION_TYPE.IDLE] || [];
       if (idleVideoGroups.length === 0 || !idleVideoGroups[0] || idleVideoGroups[0].files.length === 0) {
@@ -203,12 +213,9 @@ export default function FigureAdd() {
       if (formData.imageFile) {
         console.log('开始上传图片...');
         console.log('图片文件:', formData.imageFile);
-        console.log('去除背景:', formData.removeBackground);
         const imageFormData = new FormData();
         imageFormData.append('file', formData.imageFile);
-        if (formData.removeBackground) {
-          imageFormData.append('removeBackground', '1');
-        }
+        imageFormData.append('removeBackground', String(formData.removeBackground));
 
         try {
           const uploadResponse = await UploadFigureImage(imageFormData) as any;
@@ -235,6 +242,10 @@ export default function FigureAdd() {
         description: formData.description,
         createType: formData.createType === CREATE_TYPE.AI ? 1 : 2,
       };
+      if (formData.createType === CREATE_TYPE.AI) {
+        payload.aiPrompt = formData.aiPrompt.trim();
+        payload.removeBackground = formData.removeBackground;
+      }
 
       // 添加图片URL
       if (imageUrl) {
@@ -479,36 +490,18 @@ export default function FigureAdd() {
               }] : []}
               onFilesChange={handleImageUpload}
             />
+            {formData.createType === CREATE_TYPE.AI && (
+              <label className="checkbox-item remove-bg-option">
+                <input
+                  type="checkbox"
+                  checked={formData.removeBackground}
+                  onChange={(e) => updateField('removeBackground', e.target.checked)}
+                />
+                <span>生成后自动去背景</span>
+                <small className="form-hint">上传图片后先生成四段动作视频，再走 ComfyUI 视频去背景工作流</small>
+              </label>
+            )}
           </div>
-
-          {/* 去除背景选项（保留 combine 独有功能） */}
-          {formData.imageFile && (
-            <div className="form-group" style={{ marginTop: '16px' }}>
-              <label className="form-label">去除背景</label>
-              <div className="remove-background-options">
-                <label className={`radio-option ${!formData.removeBackground ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="removeBackground"
-                    checked={!formData.removeBackground}
-                    onChange={() => updateField('removeBackground', false)}
-                  />
-                  <span className="radio-label">否</span>
-                  <span className="radio-desc">数字人使用原图背景，更换背景功能受限</span>
-                </label>
-                <label className={`radio-option ${formData.removeBackground ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="removeBackground"
-                    checked={formData.removeBackground}
-                    onChange={() => updateField('removeBackground', true)}
-                  />
-                  <span className="radio-label">是</span>
-                  <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
-                </label>
-              </div>
-            </div>
-          )}
 
           {/* 上传文件方式：动作视频上传区域 */}
           {formData.createType === CREATE_TYPE.UPLOAD && (

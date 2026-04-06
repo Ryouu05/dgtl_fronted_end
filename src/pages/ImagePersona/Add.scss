@@ -136,6 +136,28 @@ $success-color: #22c55e;
     margin-top: 6px;
   }
 
+  .remove-bg-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    color: $text-white-op-8;
+
+    input {
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    span {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .form-hint {
+      margin: 2px 0 0;
+    }
+  }
+
   // ==================== 创建方式标签按钮 ====================
   .create-type-tabs {
     display: flex;

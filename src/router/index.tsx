@@ -167,6 +167,14 @@ const router = createHashRouter([
             )
           },
           {
+            path: 'voice/edit/:id',
+            element: (
+              <MainLayout>
+                <VoiceAdd />
+              </MainLayout>
+            )
+          },
+          {
             path: 'background',
             element: (
               <MainLayout>

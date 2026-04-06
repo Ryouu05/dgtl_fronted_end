@@ -117,6 +117,28 @@
     }
   }
 
+  .ai-image-tools {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .edit-remove-bg-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+
+    [data-theme="dark"] & {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.7);
+    }
+  }
+
   .preview-image {
     width: 100%;
     aspect-ratio: 9 / 16;
