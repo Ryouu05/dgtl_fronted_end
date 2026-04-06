@@ -4,39 +4,51 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
-import { GetBackgroundList, RemoveBackground, ToggleBackgroundStatus } from '@/api/background';
+import {
+  deleteBackground,
+  fetchBackgroundListViewData,
+  toggleBackgroundEnabled,
+} from '@/services/background.service';
+import type { BackgroundListItem, BackgroundTab } from '@/types/background.types';
+import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import { canManageResource } from '@/utils/resourcePermission';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config';
 import './Background.scss';
 
-interface Background {
-  id: string;
-  name: string;
-  type: number; // 1=图片, 2=视频
-  description: string;
-  previewUrl?: string;
-  url?: string;
-  imageUrl?: string;
-  image?: string;
-  fileUrl?: string;
-  status: number; // 1=启用, 2=禁用
-  createTime?: number;
-  userId?: string;
-  orientation?: string; // horizontal=横版, vertical=竖版
-}
+type BackgroundModalState = BackgroundListItem;
+
+const backgroundListRequestCache = new Map<BackgroundTab, Promise<BackgroundListItem[]>>();
+
+const runBackgroundListRequest = (
+  tab: BackgroundTab,
+  factory: () => Promise<BackgroundListItem[]>,
+): Promise<BackgroundListItem[]> => {
+  const currentRequest = backgroundListRequestCache.get(tab);
+  if (currentRequest) {
+    return currentRequest;
+  }
+
+  const request = factory().finally(() => {
+    backgroundListRequestCache.delete(tab);
+  });
+
+  backgroundListRequestCache.set(tab, request);
+  return request;
+};
 
 export default function BackgroundList() {
-  const [currentTab, setCurrentTab] = useState<'system' | 'mine'>('system');
+  const { show } = useToast();
+  const [currentTab, setCurrentTab] = useState<BackgroundTab>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [orientationFilter, setOrientationFilter] = useState<string>('');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [selectedBackground, setSelectedBackground] = useState<Background | null>(null);
+  const [selectedBackground, setSelectedBackground] = useState<BackgroundModalState | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteBgId, setDeleteBgId] = useState<string | null>(null);
-  const [bgData, setBgData] = useState<Background[]>([]);
+  const [bgData, setBgData] = useState<BackgroundListItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   // 根据角色确定标签名称
@@ -52,40 +64,26 @@ export default function BackgroundList() {
 
   // 加载背景列表
   useEffect(() => {
-    fetchBackgrounds();
+    void fetchBackgrounds(currentTab);
   }, [currentTab]);
 
-  const fetchBackgrounds = async () => {
+  const fetchBackgrounds = async (tab: BackgroundTab = currentTab) => {
     setLoading(true);
     try {
-      console.log('===== 获取背景列表 ======');
-      console.log('当前标签页:', currentTab);
-      const res = await GetBackgroundList({ tab: currentTab }) as any;
-      console.log('背景列表响应:', res);
-
-      if (res?.code === 200 && res?.result) {
-        const records = res.result.records || res.result.list || [];
-        console.log('背景记录数量:', records.length);
-        records.forEach((item: any, index: number) => {
-          console.log(`背景 ${index}:`, {
-            id: item.id,
-            name: item.name,
-            previewUrl: item.previewUrl,
-            url: item.url,
-            imageUrl: item.imageUrl,
-            userId: item.userId
-          });
-        });
-        setBgData(records);
-      }
+      const items = await runBackgroundListRequest(tab, async () => {
+        const data = await fetchBackgroundListViewData(tab);
+        return data.items;
+      });
+      setBgData(items);
     } catch (error) {
       console.error('获取背景列表失败:', error);
+      show('获取背景列表失败，请重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePreview = (bg: Background) => {
+  const handlePreview = (bg: BackgroundListItem) => {
     setSelectedBackground(bg);
     setShowPreviewModal(true);
   };
@@ -98,29 +96,27 @@ export default function BackgroundList() {
   const confirmDelete = async () => {
     if (!deleteBgId) return;
     try {
-      await RemoveBackground({ id: deleteBgId });
+      await deleteBackground(deleteBgId);
       setShowDeleteModal(false);
       setDeleteBgId(null);
-      fetchBackgrounds(); // 刷新列表
+      await fetchBackgrounds(); // 刷新列表
     } catch (error) {
       console.error('删除失败:', error);
+      show('删除失败，请重试', { type: 'error' });
     }
   };
 
   const handleToggleStatus = async (id: string, currentStatus: number) => {
     try {
-      // 切换状态：1=启用 → 2=禁用，2=禁用 → 1=启用
-      const newStatus = currentStatus === 1 ? 2 : 1;
-      await ToggleBackgroundStatus({ id, status: newStatus });
-      fetchBackgrounds(); // 刷新列表
+      await toggleBackgroundEnabled(id, currentStatus);
+      await fetchBackgrounds(); // 刷新列表
     } catch (error) {
       console.error('切换状态失败:', error);
+      show('切换状态失败，请重试', { type: 'error' });
     }
   };
 
-  const renderBgCard = (bg: Background) => {
-    // 尝试多种可能的字段名
-    const imageUrl = bg.previewUrl || bg.url || bg.imageUrl || bg.image || bg.fileUrl;
+  const renderBgCard = (bg: BackgroundListItem) => {
     const canManageBackground = canManageResource(bg.userId);
 
     return (
@@ -131,7 +127,7 @@ export default function BackgroundList() {
           style={{ cursor: 'pointer' }}
         >
           <ImageDisplay
-            src={imageUrl}
+            src={bg.imageUrl}
             alt={bg.name}
             placeholderIcon="fas fa-image"
             className="bg-image"
@@ -324,7 +320,7 @@ export default function BackgroundList() {
             <div className="modal-body">
               <div className="preview-large">
                 <ImageDisplay
-                  src={selectedBackground.previewUrl || selectedBackground.url || selectedBackground.imageUrl || selectedBackground.image || selectedBackground.fileUrl}
+                  src={selectedBackground.imageUrl}
                   alt={selectedBackground.name}
                   placeholderIcon="fas fa-image"
                   showLoading={true}

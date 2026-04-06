@@ -3,29 +3,24 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
+import {
+  fetchBackgroundFormData,
+  updateBackground,
+} from '@/services/background.service';
+import type { BackgroundFormState } from '@/types/background.types';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
-
-interface BackgroundData {
-  name: string;
-  description: string;
-  type: number;
-  status: number;
-  orientation?: string;
-}
 
 export default function BackgroundEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
-  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
   const { show } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState<BackgroundData>({
+  const [formData, setFormData] = useState<BackgroundFormState>({
     name: '',
     description: '',
+    image: null,
     type: 1,
     status: 1,
     orientation: 'horizontal'
@@ -42,37 +37,23 @@ export default function BackgroundEdit() {
   const loadBackgroundData = async (bgId: string) => {
     setLoading(true);
     try {
-      const res = await GetBackground({ id: bgId }) as any;
-      console.log('背景数据响应:', res);
+      const background = await fetchBackgroundFormData(bgId);
+      setFormData(background.formData);
 
-      if (res?.code === 200 && res?.result) {
-        const data = res.result;
-        setFormData({
-          name: data.name || '',
-          description: data.description || '',
-          type: data.type || 1,
-          status: data.status || 1,
-          orientation: data.orientation || 'horizontal'
-        });
-
-        // 通过 FileUpload 的 url 属性回显已上传图片
-        const imageUrl = data.previewUrl || data.url || data.imageUrl || '';
-        if (imageUrl) {
-          setUploadedFiles([{
-            name: data.name || '背景图片',
-            size: 0,
-            url: imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin)
-          }]);
-        }
-
-        // 记录资源所属用户ID，用于只读判断
-        const resourceUserId = data.userId || data.UserId || data.user_id || '';
-        if (resourceUserId) {
-          setResourceOwnerId(String(resourceUserId));
-        }
+      // 通过 FileUpload 的 url 属性回显已上传图片
+      if (background.previewImageUrl) {
+        setUploadedFiles([{
+          name: background.formData.name || '背景图片',
+          size: 0,
+          url: background.previewImageUrl,
+        }]);
       }
+
+      // 记录资源所属用户ID，用于只读判断
+      setResourceOwnerId(background.resourceOwnerId);
     } catch (error) {
       console.error('加载背景数据失败:', error);
+      show('加载背景数据失败，请重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -88,61 +69,39 @@ export default function BackgroundEdit() {
 
     setSaving(true);
     try {
-      // 如果上传了新图片，先上传图片；否则使用已有图片URL
-      const existingUrl = uploadedFiles[0]?.url || '';
-      let imageUrl = existingUrl;
-      if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
-        const formDataUpload = new FormData();
-        formDataUpload.append('file', uploadedFiles[0].file);
-
-        const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
-        console.log('图片上传响应:', uploadRes);
-
-        if (uploadRes?.code === 200 && uploadRes?.result) {
-          // result可能是字符串（URL）或对象（{url: "..."}）
-          imageUrl = typeof uploadRes.result === 'string'
-            ? uploadRes.result
-            : uploadRes.result?.url || uploadRes.result?.Url;
-        }
-      }
-
-      // 更新背景信息
-      const payload: Record<string, unknown> = {
-        id,
+      await updateBackground(id, {
         name: formData.name,
         description: formData.description,
         type: formData.type,
         status: formData.status,
-        orientation: formData.orientation
-      };
+        orientation: formData.orientation,
+        imageFile: uploadedFiles[0]?.file ?? null,
+        imageUrl: uploadedFiles[0]?.url || '',
+      });
 
-      if (imageUrl) {
-        payload.imageUrl = imageUrl;
-      }
-
-      console.log('更新背景数据:', payload);
-      const res = await UpdateBackground(payload) as any;
-
-      if (res?.code === 200) {
-        show('保存成功', { type: 'success' });
-        navigate('/background?t=' + Date.now());
-      } else {
-        show(res?.message || '保存失败', { type: 'error' });
-      }
-    } catch (error: any) {
+      show('保存成功', { type: 'success' });
+      navigate('/background?t=' + Date.now());
+    } catch (error) {
       console.error('保存失败:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      show(error instanceof Error ? error.message : '保存失败', { type: 'error' });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleInputChange = (field: string, value: string | number) => {
+  const handleInputChange = <K extends keyof BackgroundFormState>(
+    field: K,
+    value: BackgroundFormState[K],
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleFilesChange = (files: FileInfo[]) => {
     setUploadedFiles(files);
+    setFormData(prev => ({
+      ...prev,
+      image: files[0]?.file ?? null,
+    }));
   };
 
   if (loading) {
@@ -197,7 +156,7 @@ export default function BackgroundEdit() {
               <label className="form-label">方向</label>
               <FormSelect
                 value={formData.orientation?.toString() || 'horizontal'}
-                onChange={(e) => handleInputChange('orientation', e.target.value)}
+                onChange={(e) => handleInputChange('orientation', e.target.value as BackgroundFormState['orientation'])}
               >
                 <option value="horizontal">横版（推荐比例16:9，分辨率不低于1K）</option>
                 <option value="vertical">竖版（推荐比例3:4，分辨率不低于1K）</option>

@@ -1,0 +1,144 @@
+import {
+  GetBackground,
+  GetBackgroundList,
+  RemoveBackground,
+  SaveBackground,
+  ToggleBackgroundStatus,
+  UpdateBackground,
+  UploadBackgroundImage,
+} from '@/services/api/background';
+import {
+  isVisibleBackground,
+  mapBackgroundFormState,
+  mapBackgroundListItem,
+} from '@/services/mappers/background.mapper';
+import type {
+  BackgroundFormViewData,
+  BackgroundListViewData,
+  BackgroundTab,
+  CreateBackgroundPayload,
+  UpdateBackgroundPayload,
+} from '@/types/background.types';
+import { getFullImageUrl } from '@/utils/image';
+
+const filterBackgroundItemsByTab = <T extends { userId: string }>(
+  items: T[],
+  tab: BackgroundTab,
+): T[] => {
+  return items.filter((item) => {
+    const isPublic = item.userId.trim() === '';
+    return tab === 'system' ? isPublic : !isPublic;
+  });
+};
+
+const uploadBackgroundAsset = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await UploadBackgroundImage(formData);
+  const imageUrl = response?.result?.url?.trim() || '';
+
+  if (!imageUrl) {
+    throw new Error('图片上传失败，请重试');
+  }
+
+  return imageUrl;
+};
+
+export const fetchBackgroundListViewData = async (
+  tab: BackgroundTab,
+): Promise<BackgroundListViewData> => {
+  const response = await GetBackgroundList({ tab });
+  const items = filterBackgroundItemsByTab(
+    (response?.result?.records ?? [])
+      .filter(isVisibleBackground)
+      .map(mapBackgroundListItem),
+    tab,
+  );
+
+  return { items };
+};
+
+export const fetchBackgroundFormData = async (
+  id: string,
+): Promise<BackgroundFormViewData> => {
+  const response = await GetBackground({ id });
+
+  if (!response?.result) {
+    throw new Error('未找到背景数据');
+  }
+
+  const background = response.result;
+  const previewImageUrl = background.previewUrl || background.assetUrl;
+
+  return {
+    formData: mapBackgroundFormState(background),
+    previewImageUrl: previewImageUrl ? getFullImageUrl(previewImageUrl) : '',
+    resourceOwnerId: background.userId || null,
+    ownerType: background.userId ? 'user' : 'system',
+    selectedUserId: background.userId || '',
+  };
+};
+
+export const createBackground = async (
+  payload: CreateBackgroundPayload,
+): Promise<void> => {
+  let imageUrl = payload.imageUrl?.trim() || '';
+
+  if (!imageUrl && payload.imageFile instanceof File) {
+    imageUrl = await uploadBackgroundAsset(payload.imageFile);
+  }
+
+  if (!imageUrl) {
+    throw new Error('请上传背景图片');
+  }
+
+  await SaveBackground({
+    name: payload.name,
+    description: payload.description,
+    type: payload.type,
+    status: payload.status,
+    ...(payload.orientation ? { orientation: payload.orientation } : {}),
+    ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
+    imageUrl,
+  });
+};
+
+export const updateBackground = async (
+  id: string,
+  payload: UpdateBackgroundPayload,
+): Promise<void> => {
+  let imageUrl = payload.imageUrl?.trim() || '';
+
+  if (payload.imageFile instanceof File) {
+    imageUrl = await uploadBackgroundAsset(payload.imageFile);
+  }
+
+  await UpdateBackground({
+    id,
+    name: payload.name,
+    description: payload.description,
+    type: payload.type,
+    status: payload.status,
+    orientation: payload.orientation,
+    ...(imageUrl ? { imageUrl } : {}),
+  });
+};
+
+export const deleteBackground = async (id: string): Promise<void> => {
+  await RemoveBackground({ id });
+};
+
+export const toggleBackgroundEnabled = async (
+  id: string,
+  currentStatus: number,
+): Promise<number> => {
+  const nextStatus = currentStatus === 1 ? 2 : 1;
+
+  await ToggleBackgroundStatus({
+    id,
+    status: nextStatus,
+  });
+
+  return nextStatus;
+};

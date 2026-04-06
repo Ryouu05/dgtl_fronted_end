@@ -3,35 +3,63 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
-import { GetBackground, SaveBackground, UpdateBackground, UploadBackgroundImage } from '@/api/background';
-import { GetUserList } from '@/api/user';
+import {
+  createBackground,
+  fetchBackgroundFormData,
+  updateBackground,
+} from '@/services/background.service';
+import { fetchUserSelectOptions } from '@/services/user.service';
+import type {
+  BackgroundFormState,
+  BackgroundOwnerType,
+} from '@/types/background.types';
+import type { UserSelectOption } from '@/types/user.types';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import './Add.scss';
+
+const backgroundAddRequestCache = new Map<string, Promise<unknown>>();
+
+const runBackgroundAddRequest = <T,>(
+  key: string,
+  factory: () => Promise<T>,
+): Promise<T> => {
+  const currentRequest = backgroundAddRequestCache.get(key) as Promise<T> | undefined;
+  if (currentRequest) {
+    return currentRequest;
+  }
+
+  const request = factory().finally(() => {
+    backgroundAddRequestCache.delete(key);
+  });
+
+  backgroundAddRequestCache.set(key, request);
+  return request;
+};
+
+const createDefaultFormData = (): BackgroundFormState => ({
+  name: '',
+  description: '',
+  image: null,
+  orientation: 'horizontal',
+  type: 1,
+  status: 1,
+});
 
 export default function BackgroundAdd() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { show } = useToast();
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
-  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
 
   // 是否为编辑模式
   const isEdit = !!id;
   const isAdminUser = isAdmin();
   const currentUserId = localStorage.getItem('userId') || '';
 
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    image: null as File | null,
-    orientation: 'horizontal' as 'horizontal' | 'vertical',
-    type: 1 as number,
-    status: 1 as number
-  });
+  const [formData, setFormData] = useState<BackgroundFormState>(createDefaultFormData);
   const [uploadedFiles, setUploadedFiles] = useState<FileInfo[]>([]);
-  const [ownerType, setOwnerType] = useState<'system' | 'user'>('system');
-  const [userList, setUserList] = useState<any[]>([]);
+  const [ownerType, setOwnerType] = useState<BackgroundOwnerType>('system');
+  const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
@@ -40,64 +68,76 @@ export default function BackgroundAdd() {
 
   useEffect(() => {
     if (isAdminUser) {
-      loadUserList();
+      void loadUserList();
     }
-  }, []);
+  }, [isAdminUser]);
 
   useEffect(() => {
     if (id) {
-      loadBackgroundData(id);
+      void loadBackgroundData(id);
     }
   }, [id]);
 
   const loadUserList = async () => {
     try {
-      const res = await GetUserList({ page: 1, pageSize: 1000 }) as any;
-      if (res?.code === 200) {
-        const records = res?.result?.records || res?.result?.list || [];
-        setUserList(records);
-      }
+      const users = await runBackgroundAddRequest(
+        'background:add:user-options',
+        () => fetchUserSelectOptions('', 1000),
+      );
+      setUserList(users);
     } catch (error) {
       console.error('Background: 加载用户列表异常:', error);
+      show('加载用户列表失败，请重试', { type: 'error' });
     }
   };
 
   const loadBackgroundData = async (bgId: string) => {
     setPageLoading(true);
     try {
-      const res = await GetBackground({ id: bgId }) as any;
-      if (res?.code === 200 && res?.result) {
-        const data = res.result;
-        setFormData({
-          name: data.name || '',
-          description: data.description || '',
-          image: null,
-          orientation: data.orientation || 'horizontal',
-          type: data.type || 1,
-          status: data.status || 1
-        });
+      const background = await runBackgroundAddRequest(
+        `background:add:form:${bgId}`,
+        () => fetchBackgroundFormData(bgId),
+      );
 
-        // 回显已上传图片
-        const imageUrl = data.previewUrl || data.url || data.imageUrl || '';
-        if (imageUrl) {
-          setUploadedFiles([{
-            name: data.name || '背景图片',
+      setFormData(background.formData);
+      setUploadedFiles(
+        background.previewImageUrl
+          ? [{
+            name: background.formData.name || '背景图片',
             size: 0,
-            url: imageUrl.replace(/https?:\/\/[^/]+/, apiOrigin)
-          }]);
-        }
-
-        // 记录资源所属用户ID，用于只读判断
-        const resourceUserId = data.userId || data.UserId || data.user_id || '';
-        if (resourceUserId) {
-          setResourceOwnerId(String(resourceUserId));
-        }
-      }
+            url: background.previewImageUrl,
+          }]
+          : [],
+      );
+      setResourceOwnerId(background.resourceOwnerId);
+      setOwnerType(background.ownerType);
+      setSelectedUserId(background.selectedUserId);
     } catch (error) {
       console.error('加载背景数据失败:', error);
+      show('加载背景数据失败，请重试', { type: 'error' });
     } finally {
       setPageLoading(false);
     }
+  };
+
+  const resolveOwnerId = (): string => {
+    if (isAdminUser) {
+      if (ownerType === 'system') {
+        return '';
+      }
+
+      if (!selectedUserId) {
+        throw new Error('请选择用户');
+      }
+
+      return selectedUserId;
+    }
+
+    if (!currentUserId) {
+      throw new Error('用户信息获取失败，请重新登录');
+    }
+
+    return currentUserId;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -115,108 +155,51 @@ export default function BackgroundAdd() {
 
     setLoading(true);
     try {
-      // 处理图片上传：新增模式必须上传；编辑模式有新文件才上传
-      let imageUrl = '';
       if (isEdit) {
-        // 编辑模式：优先使用已有URL
-        imageUrl = uploadedFiles[0]?.url || '';
-        if (uploadedFiles.length > 0 && uploadedFiles[0].file) {
-          const formDataUpload = new FormData();
-          formDataUpload.append('file', uploadedFiles[0].file);
-          const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
-          if (uploadRes?.code === 200 && uploadRes?.result) {
-            imageUrl = typeof uploadRes.result === 'string'
-              ? uploadRes.result
-              : uploadRes.result?.url || uploadRes.result?.Url;
-          }
-        }
+        await updateBackground(id, {
+          name: formData.name,
+          description: formData.description,
+          type: formData.type,
+          status: formData.status,
+          orientation: formData.orientation,
+          imageFile: uploadedFiles[0]?.file ?? null,
+          imageUrl: uploadedFiles[0]?.url || '',
+        });
       } else {
-        // 新增模式：必须上传图片
-        const formDataUpload = new FormData();
-        formDataUpload.append('file', formData.image!);
-        const uploadRes = await UploadBackgroundImage(formDataUpload) as any;
-        if (uploadRes?.code !== 200 || !uploadRes?.result) {
-          show('图片上传失败，请重试', { type: 'error' });
-          setLoading(false);
-          return;
-        }
-        imageUrl = typeof uploadRes.result === 'string'
-          ? uploadRes.result
-          : uploadRes.result?.url;
+        await createBackground({
+          name: formData.name,
+          description: formData.description,
+          type: formData.type,
+          status: formData.status,
+          orientation: isAdminUser ? formData.orientation : undefined,
+          userId: resolveOwnerId(),
+          imageFile: formData.image,
+        });
       }
 
-      // 构建保存数据
-      const payload: Record<string, unknown> = {
-        name: formData.name,
-        description: formData.description,
-        type: formData.type,
-        status: formData.status
-      };
-
-      if (isEdit) {
-        payload.id = id;
-        payload.orientation = formData.orientation;
-        if (imageUrl) payload.imageUrl = imageUrl;
-      } else {
-        payload.url = imageUrl;
-        // 管理员可设置横版/竖版
-        if (isAdminUser) {
-          payload.orientation = formData.orientation;
-        }
-
-        // 资源所有者信息
-        if (isAdminUser) {
-          if (ownerType === 'system') {
-            payload.userId = '';
-          } else if (ownerType === 'user') {
-            if (!selectedUserId) {
-              show('请选择用户', { type: 'error' });
-              setLoading(false);
-              return;
-            }
-            payload.userId = selectedUserId;
-          }
-        } else {
-          const currentUserId = localStorage.getItem('userId') || '';
-          if (!currentUserId) {
-            show('用户信息获取失败，请重新登录', { type: 'error' });
-            setLoading(false);
-            return;
-          }
-          payload.userId = currentUserId;
-        }
-      }
-
-      const res = isEdit
-        ? await UpdateBackground(payload) as any
-        : await SaveBackground(payload) as any;
-
-      if (res?.code === 200) {
-        show('保存成功', { type: 'success' });
-        navigate('/background?t=' + Date.now());
-      } else {
-        show(res?.message || '保存失败', { type: 'error' });
-      }
-    } catch (error: any) {
+      show('保存成功', { type: 'success' });
+      navigate('/background?t=' + Date.now());
+    } catch (error) {
       console.error('保存失败:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      show(error instanceof Error ? error.message : '保存失败', { type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleInputChange = (field: string, value: string | number) => {
+  const handleInputChange = <K extends keyof BackgroundFormState>(
+    field: K,
+    value: BackgroundFormState[K],
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleFilesChange = (files: FileInfo[]) => {
     setUploadedFiles(files);
-    if (!isEdit) {
-      setFormData(prev => ({
-        ...prev,
-        image: files[0]?.file ?? null
-      }));
-    }
+    setFormData(prev => ({
+      ...prev,
+      image: files[0]?.file ?? null,
+    }));
   };
 
   // 加载已有数据时的 loading
@@ -276,7 +259,7 @@ export default function BackgroundAdd() {
                     <option value="">请选择用户</option>
                     {userList.map(user => (
                       <option key={user.id} value={user.id}>
-                        {user.name || user.code} ({user.phone || user.email || '无联系方式'})
+                        {user.name || user.realName || user.username} ({user.phone || user.email || '无联系方式'})
                       </option>
                     ))}
                   </FormSelect>

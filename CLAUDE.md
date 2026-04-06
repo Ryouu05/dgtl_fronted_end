@@ -33,7 +33,10 @@
 
 常量写在src/config/index.js中
 
-import时，除了本级目录可以使用"./"引入外，其余统一使用“@”引用文件，具体见vite.config.ts文件配置。
+import 规范：
+- 只有当前文件同级资源才允许使用 `./` 引入，例如同级样式文件、同级工具文件
+- 只要跨目录，不论是页面、组件、hooks、utils、types、api 还是 services，统一使用 `@/` 别名引入
+- 禁止使用 `../`、`../../` 这类跨目录相对路径导入，具体以 `vite.config.ts` 中的别名配置为准
 
 消息提示使用src/hooks/useToast，参考src/components/FileUpload/index.tsx组件的使用
 
@@ -71,6 +74,7 @@ import时，除了本级目录可以使用"./"引入外，其余统一使用“@
     - 只按当前目标模块推进，不顺带改无关模块
     - 先收口兼容逻辑到 service，再让页面消费 service 返回值
     - 页面里不再手写后端大小写字段兼容、列表路径兼容、播放地址兼容等逻辑
+    - 新增或修改 `src/services/*`、`src/pages/*`、`src/components/*` 文件时，跨目录 import 必须使用 `@/`，不要再写 `../` 相对路径
 - 构建与验证说明：
     - Windows 下以 `npm.cmd run build` 作为生产构建参考结果
     - 若 Bash / WSL 环境下 `pnpm build` 因 Rollup 可选原生包缺失失败，优先视为环境差异，不直接判定为业务代码问题
