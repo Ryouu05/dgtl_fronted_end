@@ -189,7 +189,21 @@ export const mapDocKnowledgeDto = (input: unknown): DocKnowledgeDto => {
 
   return {
     ...base,
-    fileCount: pickNumber(record, ['FileCount', 'fileCount'], 0),
+    name: pickString(record, ['title', 'Title', 'name', 'Name', 'file_name', 'fileName'], base.name),
+    description: pickString(record, ['description', 'Description', 'source', 'Source', 'source_url', 'sourceUrl'], base.description),
+    status: normalizeKnowledgeStatusCode(
+      pickValue(record, ['status', 'Status']) ?? 1,
+    ),
+    createTime: toTimestamp(
+      pickValue(record, ['created_at', 'createdAt', 'CreateAt', 'createAt']) ?? base.createTime,
+    ),
+    updateTime: toTimestamp(
+      pickValue(record, ['updated_at', 'updatedAt', 'UpdateAt', 'updateAt']) ?? base.updateTime,
+    ),
+    updateTimeLabel: formatDateTime(
+      pickValue(record, ['updated_at', 'updatedAt', 'UpdateAt', 'updateAt']) ?? base.updateTime,
+    ),
+    fileCount: pickNumber(record, ['total_chunks', 'totalChunks', 'FileCount', 'fileCount'], 0),
   };
 };
 
@@ -324,14 +338,18 @@ export const normalizeKnowledgeFileStatus = (
 export const mapDocKnowledgeFileDto = (input: unknown): DocKnowledgeFileDto => {
   const record = asRecord(input);
   const fileName = pickString(record, [
+    'chunk_name',
+    'chunkName',
     'fileName',
     'FileName',
     'name',
     'Name',
     'originalName',
     'OriginalName',
-  ]);
+  ]) || `分块 ${pickNumber(record, ['chunk_index', 'chunkIndex'], 0) + 1}`;
   const uploadTime = pickDateTime(record, [
+    'created_at',
+    'createdAt',
     'uploadTime',
     'UploadTime',
     'updateTime',
@@ -345,10 +363,10 @@ export const mapDocKnowledgeFileDto = (input: unknown): DocKnowledgeFileDto => {
   return {
     id: pickString(record, ['id', 'Id']),
     name: fileName,
-    fileSize: pickNumber(record, ['fileSize', 'FileSize', 'size', 'Size'], 0),
+    fileSize: pickNumber(record, ['token_count', 'tokenCount', 'fileSize', 'FileSize', 'size', 'Size'], 0),
     fileType: getKnowledgeFileType(
       fileName,
-      pickString(record, ['fileType', 'FileType', 'type', 'Type']),
+      pickString(record, ['content_type', 'contentType', 'fileType', 'FileType', 'type', 'Type']),
     ),
     uploadTime: uploadTime.timestamp,
     uploadTimeLabel: uploadTime.label,

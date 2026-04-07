@@ -267,11 +267,48 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
     }
   };
 
-  const handleDownload = (file: VideoFile | DocFile) => {
-    const a = document.createElement('a');
-    a.href = getFullImageUrl(file.fileUrl);
-    a.download = file.originalName;
-    a.click();
+  const handleDownload = async (file: VideoFile | DocFile) => {
+    try {
+      const fileUrl = getFullImageUrl(file.fileUrl);
+
+      // 对于视频文件，使用 fetch 来确保下载而不是预览
+      if (isVideo) {
+        try {
+          const response = await fetch(fileUrl);
+          if (!response.ok) {
+            throw new Error('下载失败');
+          }
+          const blob = await response.blob();
+          const blobUrl = window.URL.createObjectURL(blob);
+
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = file.originalName || file.name;
+          a.click();
+
+          // 清理 blob URL
+          window.URL.revokeObjectURL(blobUrl);
+        } catch (fetchError) {
+          // 如果 fetch 失败（比如 CORS 问题），回退到直接下载
+          console.warn('fetch 下载失败，尝试直接下载:', fetchError);
+          const a = document.createElement('a');
+          a.href = fileUrl;
+          a.download = file.originalName || file.name;
+          a.target = '_blank';
+          a.click();
+        }
+      } else {
+        // 对于文档文件，使用原来的方式
+        const a = document.createElement('a');
+        a.href = fileUrl;
+        a.download = file.originalName || file.name;
+        a.target = '_blank';
+        a.click();
+      }
+    } catch (error) {
+      console.error('下载失败:', error);
+      show('下载失败，请稍后重试', { type: 'error' });
+    }
   };
 
   const handleToggleStatus = async (file: VideoFile | DocFile) => {

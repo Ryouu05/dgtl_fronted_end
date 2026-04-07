@@ -1,5 +1,5 @@
 // @ts-expect-error 本地 JS 请求封装暂未提供独立类型声明
-import { get, post } from '@/api/axios-init.js';
+import { del, get, post } from '@/api/axios-init.js';
 import {
   mapDocKnowledgeDto,
   mapDocKnowledgeFileDto,
@@ -161,13 +161,13 @@ const normalizeIdResult = (
 
 export const GetDocKnowledgeList = async (params?: Params) =>
   normalizeListResult<DocKnowledgeDto>(
-    await get('/DocKnowledge/list', params) as KnowledgeEnvelope<unknown>,
+    await get('/kb/documents/list', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
 export const GetDocKnowledge = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get('/DocKnowledge/get', params) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/documents/${params.id}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
@@ -176,11 +176,7 @@ export const GetDocKnowledgeFileList = async (params: {
   id?: string;
 }) =>
   normalizeListResult<DocKnowledgeFileDto>(
-    await get('/DocKnowledge/fileList', {
-      ...params,
-      kbId: params.kbId || params.id,
-      id: params.id || params.kbId,
-    }) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/chunks/document/${params.kbId || params.id || ''}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeFileDto,
   );
 
@@ -189,8 +185,13 @@ export const SaveDocKnowledge = async (
 ) =>
   normalizeIdResult(
     await post(
-      '/DocKnowledge/save',
-      toCreateKnowledgePayload(data),
+      '/kb/documents',
+      {
+        title: toCreateKnowledgePayload(data).name,
+        content: toCreateKnowledgePayload(data).description || toCreateKnowledgePayload(data).name,
+        content_type: 'text/plain',
+        source: 'manual',
+      },
     ) as KnowledgeEnvelope<unknown>,
   );
 
@@ -199,7 +200,7 @@ export const UpdateDocKnowledge = (
 ) => post('/DocKnowledge/update', toUpdateKnowledgePayload(data));
 
 export const RemoveDocKnowledge = (data: { id: string }) =>
-  post('/DocKnowledge/remove', data);
+  del(`/kb/documents/${data.id}`);
 
 export const ToggleDocKnowledgeStatus = (data: {
   id: string;
@@ -209,7 +210,7 @@ export const ToggleDocKnowledgeStatus = (data: {
 export const UploadDocKnowledgeFile = (
   data: FormData,
   onUploadProgress?: (e: ProgressEvent) => void,
-) => post('/DocKnowledge/uploadFile', data, undefined, onUploadProgress);
+) => post('/kb/documents/upload', data, undefined, onUploadProgress);
 
 export const RemoveDocKnowledgeFile = (data: { id: string }) =>
   post('/DocKnowledge/removeFile', data);

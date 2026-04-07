@@ -7,6 +7,7 @@ import {
   toSaveFigurePayload,
   toUpdateFigurePayload,
 } from '@/services/mappers/figure.mapper';
+import { withUploadSubdir } from '@/utils/upload-url';
 import type {
   FigureDto,
   FigureListDto,
@@ -83,10 +84,12 @@ const extractId = (source: unknown): string => {
 
 const extractUrl = (source: unknown): string => {
   if (typeof source === 'string') {
-    return source;
+    return withUploadSubdir(source);
   }
 
-  return pickString(source, ['url', 'Url', 'previewUrl', 'PreviewUrl', 'result']);
+  return withUploadSubdir(
+    pickString(source, ['url', 'Url', 'previewUrl', 'PreviewUrl', 'result']),
+  );
 };
 
 const extractTaskStatus = (source: unknown): number => {

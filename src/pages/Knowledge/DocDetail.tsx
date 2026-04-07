@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import { useToast } from '@/hooks/useToast';
 import {
-  deleteDocKnowledgeFile,
   fetchDocKnowledgeDetailViewData,
   uploadDocKnowledgeFile,
 } from '@/services/knowledge.service';
@@ -21,8 +20,6 @@ export default function DocDetail() {
   const [docs, setDocs] = useState<DocKnowledgeFileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -41,7 +38,7 @@ export default function DocDetail() {
       setKb(data.knowledge);
       setDocs(data.files);
     } catch (error) {
-      console.error('获取文档知识库详情失败:', error);
+      console.error('获取文档知识库详情失败', error);
       setKb(null);
       setDocs([]);
     } finally {
@@ -87,7 +84,7 @@ export default function DocDetail() {
 
       try {
         await uploadDocKnowledgeFile(id, file, (progressEvent) => {
-          if (progressEvent.lengthComputable) {
+          if (progressEvent.lengthComputable && progressEvent.total) {
             const percentComplete = Math.round(
               (progressEvent.loaded * 100) / progressEvent.total,
             );
@@ -110,29 +107,6 @@ export default function DocDetail() {
     }
 
     e.target.value = '';
-  };
-
-  const handleDelete = (docId: string) => {
-    setDeleteDocId(docId);
-    setShowDeleteModal(true);
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteDocId) {
-      return;
-    }
-
-    try {
-      await deleteDocKnowledgeFile(deleteDocId);
-      show('文档删除成功', { type: 'success' });
-      await loadData();
-    } catch (error: any) {
-      console.error('删除文档失败:', error);
-      show(`删除失败: ${error.message || '网络错误'}`, { type: 'error' });
-    } finally {
-      setShowDeleteModal(false);
-      setDeleteDocId(null);
-    }
   };
 
   const getFileIcon = (type: string) => {
@@ -194,7 +168,7 @@ export default function DocDetail() {
               <span className="kb-type-badge">
                 {kb.userId ? '用户文档' : '公共文档'}
               </span>
-              <span className="doc-count">共 {docs.length} 份文档</span>
+              <span className="doc-count">共 {docs.length} 条分块</span>
             </p>
           </div>
         </div>
@@ -237,7 +211,7 @@ export default function DocDetail() {
           </button>
         </div>
         <span className="result-count">
-          {searchKeyword ? `找到 ${filteredDocs.length} 份` : `共 ${docs.length} 份`}
+          {searchKeyword ? `找到 ${filteredDocs.length} 条` : `共 ${docs.length} 条`}
         </span>
       </div>
 
@@ -245,7 +219,7 @@ export default function DocDetail() {
         {filteredDocs.length === 0 ? (
           <EmptyState
             icon="folder-open"
-            text={searchKeyword ? '未找到匹配的文档' : '暂无文档'}
+            text={searchKeyword ? '未找到匹配内容' : '暂无文档'}
           />
         ) : (
           filteredDocs.map((doc) => (
@@ -267,44 +241,13 @@ export default function DocDetail() {
                     <i className="fas fa-spinner fa-spin"></i> 解析中
                   </span>
                 ) : (
-                  <span className="status-badge status-completed">已解析</span>
+                  <span className="status-badge status-completed">已完成</span>
                 )}
               </div>
-              {canManageKnowledge && (
-                <div className="doc-actions">
-                  <button
-                    className="action-btn delete-btn"
-                    onClick={() => handleDelete(doc.id)}
-                    title="删除"
-                  >
-                    <i className="fas fa-trash"></i>
-                  </button>
-                </div>
-              )}
             </div>
           ))
         )}
       </div>
-
-      {showDeleteModal && (
-        <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title-row">
-              <i className="fas fa-exclamation-triangle warning-icon"></i>
-              <h3 className="modal-title">确认删除</h3>
-            </div>
-            <p className="modal-text">确定要删除该文档吗？此操作不可恢复。</p>
-            <div className="modal-buttons">
-              <button className="btn-cancel" onClick={() => setShowDeleteModal(false)}>
-                取消
-              </button>
-              <button className="btn-danger" onClick={confirmDelete}>
-                确认删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

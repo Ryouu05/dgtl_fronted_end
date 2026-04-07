@@ -38,6 +38,7 @@ export interface FigureVideoDto {
   name: string;
   videoUrl: string;
   movUrl: string;
+  zipUrl: string;
   sort: number;
   triggerWords: string;
 }
@@ -91,6 +92,7 @@ export interface FigureVideoItem {
   name: string;
   videoUrl: string;
   movUrl: string;
+  zipUrl: string;
   sort: number;
   triggerWords: string;
   pendingFile?: File | null;

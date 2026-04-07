@@ -95,6 +95,51 @@ function normalizeRequestUrl(url) {
   return String(url).replace(/^\/+/, '');
 }
 
+function withUploadSubdir(url, subdir = 'dhlive2d') {
+  if (typeof url !== 'string' || !url) {
+    return url;
+  }
+
+  const normalizedSubdir = subdir.replace(/^\/+|\/+$/g, '');
+  if (!normalizedSubdir) {
+    return url;
+  }
+
+  if (url.includes(`/upload/${normalizedSubdir}/`)) {
+    return url;
+  }
+
+  if (url.startsWith('/upload/')) {
+    return url.replace('/upload/', `/upload/${normalizedSubdir}/`);
+  }
+
+  if (/^https?:\/\/[^/]+\/upload\//i.test(url)) {
+    return url.replace(/(https?:\/\/[^/]+\/upload\/)/i, `$1${normalizedSubdir}/`);
+  }
+
+  return url;
+}
+
+function normalizeUploadUrls(value) {
+  if (typeof value === 'string') {
+    return withUploadSubdir(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeUploadUrls(item));
+  }
+
+  if (value && typeof value === 'object') {
+    const normalized = {};
+    Object.keys(value).forEach((key) => {
+      normalized[key] = normalizeUploadUrls(value[key]);
+    });
+    return normalized;
+  }
+
+  return value;
+}
+
 /**
  * 动态获取 API 基础 URL
  * 支持开发环境、绝对地址、相对地址与子路径部署
@@ -298,6 +343,10 @@ function logOperation(config, response, isError = false) {
 
 service.interceptors.response.use(
   (response) => {
+    if (response.config.responseType !== 'blob') {
+      response.data = normalizeUploadUrls(response.data);
+    }
+
     console.log('[API Response]', response.config.method?.toUpperCase(), response.config.url, {
       status: response.status,
       data: response.data,
@@ -513,6 +562,21 @@ export function rest(url, params) {
 
   return service
     .get(requestUrl)
+    .then((response) => response.data)
+    .catch((error) => Promise.reject(error));
+}
+
+/**
+ * delete 方法，对应 DELETE 请求
+ * @param {string} url 请求地址
+ * @param {object} [params] 请求参数
+ */
+export function del(url, params) {
+  const normalizedUrl = normalizeRequestUrl(url);
+  return service
+    .delete(normalizedUrl, {
+      params,
+    })
     .then((response) => response.data)
     .catch((error) => Promise.reject(error));
 }

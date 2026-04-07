@@ -1,4 +1,4 @@
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
+import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/services/api/knowledge';
 import { GetLibraryList } from '@/api/resourceLibrary';
 import { GetBackgroundList } from '@/services/api/background';
 import {

@@ -216,9 +216,9 @@ export default function VoiceAdd() {
       return formData.audio;
     }
 
-    if (getType === 'record' && recordedChunks.length > 0) {
-      const recordedBlob = new Blob(recordedChunks, { type: 'audio/webm' });
-      return new File([recordedBlob], 'recorded_audio.wav', { type: 'audio/wav' });
+    if (getType === 'record' && recordedChunks.length > 0 && recordedAudioUrl) {
+      // 从已有的 recordedAudioUrl 创建文件，保持原始格式
+      return formData.audio;
     }
 
     return null;
@@ -397,7 +397,23 @@ export default function VoiceAdd() {
         setAudioStream(stream);
         setMicPermission('granted');
 
-        const recorder = new MediaRecorder(stream);
+        // 尝试使用支持的音频格式，优先选择 mp3 或 webm
+        let mimeType = 'audio/webm';
+        let fileExtension = 'webm';
+
+        // 检查浏览器支持的音频格式
+        if (MediaRecorder.isTypeSupported('audio/mp3')) {
+          mimeType = 'audio/mp3';
+          fileExtension = 'mp3';
+        } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          mimeType = 'audio/webm;codecs=opus';
+          fileExtension = 'webm';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+          fileExtension = 'm4a';
+        }
+
+        const recorder = new MediaRecorder(stream, { mimeType });
         const chunks: Blob[] = [];
 
         recorder.ondataavailable = (e) => {
@@ -407,12 +423,13 @@ export default function VoiceAdd() {
         };
 
         recorder.onstop = async () => {
-          const blob = new Blob(chunks, { type: 'audio/webm' });
+          // 使用录音时确定的 mimeType 和扩展名
+          const blob = new Blob(chunks, { type: mimeType });
           const url = URL.createObjectURL(blob);
           setRecordedChunks(chunks);
           setRecordedAudioUrl(url);
-          // 将音频文件保存到 formData
-          const file = new File([blob], 'recorded_audio.webm', { type: 'audio/webm' });
+          // 将音频文件保存到 formData，使用正确的扩展名
+          const file = new File([blob], `recorded_audio.${fileExtension}`, { type: mimeType });
           setFormData(prev => ({ ...prev, audio: file }));
 
           // 调用 ASR 接口识别音频

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useToast } from '@/hooks/useToast';
 import './index.scss';
 
@@ -78,7 +78,7 @@ export default function FileUpload({
   onFileDelete,
   onFileUploaded,
   icon,
-  uploadText = '拖拽文件到此处或点击上传',
+  uploadText = '点击或拖拽文件到此处上传',
   uploadHint,
   extraTip,
   disabled = false,
@@ -86,8 +86,9 @@ export default function FileUpload({
   showImagePreview = false,
   imageOrientation,
 }: FileUploadProps) {
-  const [isDragging, setIsDragging] = useState(false);
   const { show } = useToast();
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const previewUrls = useMemo(
     () =>
@@ -187,15 +188,22 @@ export default function FileUpload({
     const validFiles: File[] = [];
     const errorMessages: string[] = [];
     const isReplaceMode = maxImageCount === 1;
+    const resetInput = () => {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    };
 
     // 检查文件数量限制
     if (!multiple && filesArray.length > 1) {
       show('只能上传一个文件', { type: 'error' });
+      resetInput();
       return;
     }
 
     if (!isReplaceMode && files.length + filesArray.length > maxFiles) {
       show(`最多只能上传 ${maxFiles} 个文件`, { type: 'error' });
+      resetInput();
       return;
     }
 
@@ -230,7 +238,10 @@ export default function FileUpload({
     }
 
     // 如果没有有效文件，直接返回
-    if (validFiles.length === 0) return;
+    if (validFiles.length === 0) {
+      resetInput();
+      return;
+    }
 
     // 转换为 FileInfo 格式
     const newFileInfos: FileInfo[] = validFiles.map(file => ({
@@ -254,6 +265,7 @@ export default function FileUpload({
     newFileInfos.forEach(fileInfo => {
       onFileUploaded?.(fileInfo.file);
     });
+    resetInput();
   };
 
   /**
@@ -263,6 +275,11 @@ export default function FileUpload({
     const updatedFiles = files.filter((_, i) => i !== index);
     onFilesChange?.(updatedFiles);
     onFileDelete?.(index);
+
+    // 重置input的值，确保可以重新选择相同文件
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   /**
@@ -327,6 +344,7 @@ export default function FileUpload({
           </>
         )}
         <input
+          ref={fileInputRef}
           type="file"
           accept={accept}
           className="file-input"

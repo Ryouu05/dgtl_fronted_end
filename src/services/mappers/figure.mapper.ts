@@ -8,6 +8,7 @@ import type {
   FigureVideoItem,
   FigureVideosMap,
 } from '@/types/figure.types';
+import { withUploadSubdir } from '@/utils/upload-url';
 import { ACTION_TYPE, CREATE_TYPE, type ActionType, type CreateType } from '@/utils/constants';
 
 type RecordLike = Record<string, unknown>;
@@ -195,8 +196,8 @@ export const mapFigureDto = (input: unknown): FigureDto => {
       ['createTime', 'CreateTime', 'createAt', 'CreateAt', 'baseEntity.createTime'],
       Date.now(),
     ),
-    previewUrl,
-    sourceImageUrl: sourceImageUrl || previewUrl,
+    previewUrl: withUploadSubdir(previewUrl),
+    sourceImageUrl: withUploadSubdir(sourceImageUrl || previewUrl),
     taskStatus: pickNumber(record, ['taskStatus', 'TaskStatus'], 0),
   };
 };
@@ -209,8 +210,9 @@ export const mapFigureVideoDto = (input: unknown): FigureVideoDto => {
     avatarId: pickString(record, ['avatarId', 'AvatarId', 'avatarID']),
     actionType: pickNumber(record, ['actionType', 'ActionType'], 0),
     name: pickString(record, ['name', 'Name']),
-    videoUrl: pickString(record, ['videoUrl', 'VideoUrl', 'url', 'Url']),
-    movUrl: pickString(record, ['movUrl', 'MovUrl']),
+    videoUrl: withUploadSubdir(pickString(record, ['videoUrl', 'VideoUrl', 'url', 'Url'])),
+    movUrl: withUploadSubdir(pickString(record, ['movUrl', 'MovUrl'])),
+    zipUrl: withUploadSubdir(pickString(record, ['zipUrl', 'ZipUrl'])),
     sort: pickNumber(record, ['sort', 'Sort'], 0),
     triggerWords: pickString(record, [
       'triggerWords',
@@ -261,6 +263,7 @@ export const mapFigureVideoItem = (video: FigureVideoDto): FigureVideoItem => ({
   name: video.name,
   videoUrl: video.videoUrl,
   movUrl: video.movUrl,
+  zipUrl: video.zipUrl,
   sort: video.sort,
   triggerWords: video.triggerWords,
 });

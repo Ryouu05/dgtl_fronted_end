@@ -4,7 +4,6 @@ import FormSelect from '@/components/FormSelect';
 import {
   deleteDocKnowledge,
   fetchDocKnowledgeListViewData,
-  toggleDocKnowledgeEnabled,
 } from '@/services/knowledge.service';
 import type {
   DocKnowledgeListItem,
@@ -38,10 +37,11 @@ export default function DocKnowledge() {
     : currentTab === 'system'
       ? '公共文档知识库'
       : '我的文档知识库';
+
   const pageSubtitle = isAdmin()
     ? '管理系统和用户创建的文档知识库'
     : currentTab === 'system'
-      ? '管理公共文档知识库'
+      ? '查看公共文档知识库'
       : '管理我的文档知识库';
 
   const fetchKnowledgeList = async () => {
@@ -49,7 +49,7 @@ export default function DocKnowledge() {
       const data = await fetchDocKnowledgeListViewData(currentTab);
       setKnowledgeList(data.items);
     } catch (error) {
-      console.error('获取文档知识库列表失败:', error);
+      console.error('获取文档知识库列表失败', error);
       setKnowledgeList([]);
     }
   };
@@ -72,14 +72,12 @@ export default function DocKnowledge() {
     };
   }, [currentTab]);
 
-  const getFilteredKnowledge = (): DocKnowledgeListItem[] => {
-    return knowledgeList.filter((kb) => {
-      const matchKeyword =
-        !searchKeyword || kb.name.toLowerCase().includes(searchKeyword.toLowerCase());
-      const matchStatus = !statusFilter || kb.status === statusFilter;
-      return matchKeyword && matchStatus;
-    });
-  };
+  const filteredKnowledge = knowledgeList.filter((kb) => {
+    const matchKeyword =
+      !searchKeyword || kb.name.toLowerCase().includes(searchKeyword.toLowerCase());
+    const matchStatus = !statusFilter || kb.status === statusFilter;
+    return matchKeyword && matchStatus;
+  });
 
   const handleDelete = (id: string) => {
     setDeleteKbId(id);
@@ -95,19 +93,10 @@ export default function DocKnowledge() {
       await deleteDocKnowledge(deleteKbId);
       await fetchKnowledgeList();
     } catch (error) {
-      console.error('删除文档知识库失败:', error);
+      console.error('删除文档知识库失败', error);
     } finally {
       setShowDeleteModal(false);
       setDeleteKbId(null);
-    }
-  };
-
-  const handleToggleStatus = async (kb: DocKnowledgeListItem) => {
-    try {
-      await toggleDocKnowledgeEnabled(kb.id, kb.statusCode);
-      await fetchKnowledgeList();
-    } catch (error) {
-      console.error('切换文档知识库状态失败:', error);
     }
   };
 
@@ -183,7 +172,7 @@ export default function DocKnowledge() {
       </div>
 
       <div className="kb-grid">
-        {getFilteredKnowledge().map((kb) => {
+        {filteredKnowledge.map((kb) => {
           const canManageKnowledge = canManageResource(kb.userId);
 
           return (
@@ -231,33 +220,17 @@ export default function DocKnowledge() {
                 <Link to={`/knowledge/doc/${kb.id}`} className="action-btn view-btn">
                   <i className="fas fa-folder-open"></i> 查看文档
                 </Link>
-                <div className="action-group">
-                  {isAdmin() && (
-                    <button
-                      onClick={() => handleToggleStatus(kb)}
-                      className={`action-btn icon-btn toggle-btn ${
-                        kb.status === 'enabled'
-                          ? 'toggle-enabled'
-                          : 'toggle-disabled'
-                      }`}
-                      title={kb.status === 'enabled' ? '点击禁用' : '点击启用'}
-                    >
-                      <i
-                        className={`fas fa-${
-                          kb.status === 'enabled' ? 'toggle-on' : 'toggle-off'
-                        }`}
-                      ></i>
-                    </button>
-                  )}
-                  {canManageKnowledge && (
+                {canManageKnowledge && (
+                  <div className="action-group">
                     <button
                       onClick={() => handleDelete(kb.id)}
                       className="action-btn icon-btn delete-btn"
+                      title="删除知识库"
                     >
                       <i className="fas fa-trash"></i>
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           );

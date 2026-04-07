@@ -30,7 +30,7 @@ export const RecloneVoice = (data: { id: string; sampleText: string }) => post('
 export const SynthesizeSpeech = (data: Params) => post('/Chat/synthesize', data);
 
 // ASR 语音识别
-export const VoiceToText = (data: FormData) => post('/Chat/voice2text', data);
+export const VoiceToText = (data: FormData) => post('/dashscope/asr/transcription/upload', data);
 
 // 初始化对话会话
 export const InitChat = (params?: { digitalHumanId?: string }) =>

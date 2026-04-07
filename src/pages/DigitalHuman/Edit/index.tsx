@@ -6,7 +6,7 @@ import { GenerateDigitalHumanUrl, GetDigitalHuman, UpdateDigitalHuman } from '@/
 import { GetFigureList } from '@/api/figure';
 import { GetBackgroundList } from '@/api/background';
 import { GetVoiceList } from '@/api/voice';
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/api/knowledge';
+import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/services/api/knowledge';
 import { GetLibraryList } from '@/api/resourceLibrary';
 import { LibrarySource, LibraryType } from '@/types/resourceLibrary';
 import { copyToClipboard } from '@/utils/clipboard';

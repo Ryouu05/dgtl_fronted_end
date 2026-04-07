@@ -156,6 +156,22 @@ export const transcribeVoiceAudio = async (audioFile: File): Promise<string> => 
   const formData = new FormData();
   formData.append('file', audioFile);
 
-  const response = await VoiceToText(formData);
-  return response?.result?.text || '';
+  console.log('[ASR] 开始语音识别:', {
+    fileName: audioFile.name,
+    fileSize: audioFile.size,
+    fileType: audioFile.type
+  });
+
+  try {
+    const response = await VoiceToText(formData);
+    console.log('[ASR] 识别响应:', response);
+
+    const text = response?.result?.text || '';
+    console.log('[ASR] 识别文本:', text);
+
+    return text;
+  } catch (error) {
+    console.error('[ASR] 识别失败:', error);
+    return '';
+  }
 };

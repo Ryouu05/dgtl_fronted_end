@@ -106,6 +106,127 @@ const extractText = (source: unknown): string => {
   );
 };
 
+const extractASRTaskId = (source: unknown): string => {
+  if (typeof source === 'string' || typeof source === 'number') {
+    return String(source);
+  }
+
+  const record = asRecord(source);
+  return (
+    pickString(record, ['task_id', 'taskId', 'id']) ||
+    pickString(record.output, ['task_id', 'taskId', 'id']) ||
+    pickString(record.result, ['task_id', 'taskId', 'id']) ||
+    pickString(asRecord(record.result).output, ['task_id', 'taskId', 'id'])
+  );
+};
+
+const isASRTextCandidate = (value: unknown): value is string => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const text = value.trim();
+  if (!text) {
+    return false;
+  }
+
+  if (/^https?:\/\//i.test(text)) {
+    return false;
+  }
+
+  if (text.includes('/upload/')) {
+    return false;
+  }
+
+  return true;
+};
+
+const pushASRTextCandidate = (target: string[], value: unknown) => {
+  if (!isASRTextCandidate(value)) {
+    return;
+  }
+
+  const text = value.trim();
+  if (!target.includes(text)) {
+    target.push(text);
+  }
+};
+
+const extractASRText = (source: unknown): string => {
+  if (isASRTextCandidate(source)) {
+    return source.trim();
+  }
+
+  const candidates: string[] = [];
+
+  const collectTranscriptNode = (node: unknown) => {
+    if (!node) {
+      return;
+    }
+
+    if (Array.isArray(node)) {
+      node.forEach(collectTranscriptNode);
+      return;
+    }
+
+    const record = asRecord(node);
+    pushASRTextCandidate(candidates, record.text);
+    pushASRTextCandidate(candidates, record.transcription);
+    pushASRTextCandidate(candidates, record.transcript);
+
+    const sentences = Array.isArray(record.sentences) ? record.sentences : [];
+    sentences.forEach((sentence) => {
+      const sentenceRecord = asRecord(sentence);
+      pushASRTextCandidate(candidates, sentenceRecord.text);
+      pushASRTextCandidate(candidates, sentenceRecord.transcription);
+      pushASRTextCandidate(candidates, sentenceRecord.transcript);
+    });
+  };
+
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+
+    const record = asRecord(node);
+
+    if (Array.isArray(record.transcripts)) {
+      collectTranscriptNode(record.transcripts);
+    }
+
+    if (Array.isArray(record.sentences)) {
+      collectTranscriptNode(record.sentences);
+    }
+
+    if (Array.isArray(record.results)) {
+      record.results.forEach((item) => {
+        const itemRecord = asRecord(item);
+        collectTranscriptNode(itemRecord.transcription_data);
+        pushASRTextCandidate(candidates, itemRecord.text);
+        pushASRTextCandidate(candidates, itemRecord.transcription);
+        pushASRTextCandidate(candidates, itemRecord.transcript);
+      });
+    }
+
+    if (record.output) {
+      walk(record.output);
+    }
+
+    if (record.result) {
+      walk(record.result);
+    }
+
+    if (record.data) {
+      walk(record.data);
+    }
+  };
+
+  walk(source);
+
+  return candidates
+    .sort((a, b) => b.length - a.length)[0] || '';
+};
+
 const extractTaskStatus = (source: unknown): number => {
   if (typeof source === 'number') {
     return source;
@@ -187,8 +308,18 @@ const normalizeUrlResult = (
 const normalizeTextResult = (
   response: VoiceEnvelope<unknown>,
 ): VoiceEnvelope<TextResult> => {
+  // 后端可能直接返回字符串，也可能是对象格式
+  let text = '';
+  const rawResult = response?.result ?? response?.data;
+
+  if (typeof rawResult === 'string') {
+    text = rawResult;
+  } else if (rawResult && typeof rawResult === 'object') {
+    text = extractASRText(rawResult) || extractText(rawResult);
+  }
+
   const result = {
-    text: extractText(response?.result ?? response?.data),
+    text: text || ''
   };
 
   return {
@@ -281,7 +412,25 @@ export const ToggleVoiceStatus = (data: { id: string; status: number }) =>
 export const RecloneVoice = (data: { id: string; sampleText: string }) =>
   post('/Voice/reclone', data);
 
-export const VoiceToText = async (data: FormData) =>
-  normalizeTextResult(
-    await post('/Chat/voice2text', data) as VoiceEnvelope<unknown>,
-  );
+export const VoiceToText = async (data: FormData) => {
+  const uploadResponse = await post(
+    '/dashscope/asr/transcription/upload',
+    data,
+  ) as VoiceEnvelope<unknown>;
+
+  const taskId = extractASRTaskId(uploadResponse?.result ?? uploadResponse?.data ?? uploadResponse);
+  if (!taskId) {
+    throw new Error('ASR上传成功但未返回 task_id');
+  }
+
+  const waitResponse = await get(
+    `/dashscope/asr/transcription/wait/${taskId}`,
+  ) as VoiceEnvelope<unknown>;
+
+  return normalizeTextResult({
+    ...waitResponse,
+    result: {
+      text: extractASRText(waitResponse?.result ?? waitResponse?.data ?? waitResponse),
+    },
+  });
+};

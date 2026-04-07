@@ -7,13 +7,11 @@ import {
   GetQAKnowledgeList,
   ImportQAItems,
   RemoveDocKnowledge,
-  RemoveDocKnowledgeFile,
   RemoveQAItem,
   RemoveQAKnowledge,
   SaveDocKnowledge,
   SaveQAItem,
   SaveQAKnowledge,
-  ToggleDocKnowledgeStatus,
   ToggleQAKnowledgeStatus,
   UpdateDocKnowledge,
   UpdateQAItem,
@@ -199,21 +197,31 @@ export const fetchQaKnowledgeDetailViewData = async (
 export const createDocKnowledge = async (
   payload: CreateDocKnowledgePayload,
 ): Promise<string> => {
-  const response = await SaveDocKnowledge({
-    name: payload.name,
-    description: payload.description,
-    ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
-  });
-  const kbId = resolveKnowledgeId(response?.result, '创建文档知识库失败');
+  const files = payload.files ?? [];
 
-  for (const file of payload.files ?? []) {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('kbId', kbId);
-    await UploadDocKnowledgeFile(formData);
+  if (files.length === 0) {
+    const response = await SaveDocKnowledge({
+      name: payload.name,
+      description: payload.description,
+      ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
+    });
+
+    return resolveKnowledgeId(response?.result, '?????????');
   }
 
-  return kbId;
+  let firstDocumentId = '';
+  for (const file of files) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', payload.name || file.name);
+    const uploadResponse = await UploadDocKnowledgeFile(formData);
+
+    if (!firstDocumentId) {
+      firstDocumentId = resolveKnowledgeId(uploadResponse?.result, '??????');
+    }
+  }
+
+  return resolveKnowledgeId(firstDocumentId, '?????????');
 };
 
 export const createQaKnowledge = async (
@@ -285,14 +293,9 @@ export const toggleDocKnowledgeEnabled = async (
   id: string,
   currentStatus: number,
 ): Promise<number> => {
-  const nextStatus = currentStatus === 1 ? 2 : 1;
-
-  await ToggleDocKnowledgeStatus({
-    id,
-    status: nextStatus,
-  });
-
-  return nextStatus;
+  void id;
+  void currentStatus;
+  throw new Error('标准文档知识库接口暂不支持启用/禁用切换');
 };
 
 export const toggleQaKnowledgeEnabled = async (
@@ -322,7 +325,8 @@ export const uploadDocKnowledgeFile = async (
 };
 
 export const deleteDocKnowledgeFile = async (id: string): Promise<void> => {
-  await RemoveDocKnowledgeFile({ id });
+  void id;
+  throw new Error('标准文档知识库接口暂不支持单独删除分块');
 };
 
 export const createQaKnowledgeItem = async (
