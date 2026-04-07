@@ -83,7 +83,8 @@ function Login() {
         saveLoginResult(res.result, formData.remember);
         show("登录成功", { type: "success" });
         const targetPath = isAdmin() ? "/dashboard" : "/home";
-        navigate(targetPath);
+        // 延迟跳转，确保token存储完成
+        setTimeout(() => navigate(targetPath), 100);
       } else {
         show(res.message || "账号或密码错误", { type: "error" });
       }

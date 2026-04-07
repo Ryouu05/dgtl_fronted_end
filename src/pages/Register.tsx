@@ -113,7 +113,8 @@ function Register() {
 
       if (res.code === 200) {
         show("注册成功，即将跳转到登录页", { type: "success" });
-        setTimeout(() => navigate("/login"), 1200);
+        // 确保注册成功后再跳转
+        setTimeout(() => navigate("/login"), 1500);
       } else {
         show(res.message || "注册失败，请稍后重试", { type: "error" });
       }

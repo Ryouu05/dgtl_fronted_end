@@ -180,7 +180,10 @@ service.interceptors.request.use(
     const token = readAuthValue(TOKEN_STORAGE_KEY);
 
     if (token) {
-      config.headers.Authorization = token;
+      // 确保token格式正确
+      config.headers.Authorization = token.trim();
+      // 同时也设置token字段，兼容后端的不同验证方式
+      config.headers.token = token.trim();
     }
 
     // 构建完整的URL用于调试
