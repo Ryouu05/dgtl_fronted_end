@@ -203,7 +203,13 @@ export const createEmptyStatisticsOverviewDto = (): StatisticsOverviewDto => ({
   userCount: 0,
   digitalHumanCount: 0,
   knowledgeCount: 0,
+  resourceCount: 0,
   interactCount: 0,
+  recentUserCount: 0,
+  recentDigitalHumanCount: 0,
+  recentKnowledgeCount: 0,
+  recentResourceCount: 0,
+  recentInteractCount: 0,
 });
 
 export const createEmptyStatisticsResourceDistributionDto =
@@ -243,9 +249,33 @@ export const mapStatisticsOverviewDto = (input: unknown): StatisticsOverviewDto 
       record,
       ['knowledgeCount', 'KnowledgeCount', 'knowledgeBaseCount', 'KnowledgeBaseCount', 'knowledgeTotal'],
     ),
+    resourceCount: pickNumber(
+      record,
+      ['resourceCount', 'ResourceCount', 'resourceTotal', 'totalResources'],
+    ),
     interactCount: pickNumber(
       record,
       ['interactCount', 'InteractCount', 'interactionCount', 'InteractionCount', 'totalInteractions', 'messageCount'],
+    ),
+    recentUserCount: pickNumber(
+      record,
+      ['recentUserCount', 'RecentUserCount', 'newUserCount', 'NewUserCount'],
+    ),
+    recentDigitalHumanCount: pickNumber(
+      record,
+      ['recentDigitalHumanCount', 'RecentDigitalHumanCount', 'newDigitalHumanCount', 'NewDigitalHumanCount'],
+    ),
+    recentKnowledgeCount: pickNumber(
+      record,
+      ['recentKnowledgeCount', 'RecentKnowledgeCount', 'newKnowledgeCount', 'NewKnowledgeCount'],
+    ),
+    recentResourceCount: pickNumber(
+      record,
+      ['recentResourceCount', 'RecentResourceCount', 'newResourceCount', 'NewResourceCount'],
+    ),
+    recentInteractCount: pickNumber(
+      record,
+      ['recentInteractCount', 'RecentInteractCount', 'newInteractCount', 'NewInteractCount'],
     ),
   };
 };
@@ -398,7 +428,13 @@ export const createEmptyDashboardOverviewViewData = (): DashboardOverviewViewDat
   userCount: 0,
   digitalHumanCount: 0,
   knowledgeCount: 0,
+  resourceCount: 0,
   interactionCount: 0,
+  recentUserCount: 0,
+  recentDigitalHumanCount: 0,
+  recentKnowledgeCount: 0,
+  recentResourceCount: 0,
+  recentInteractionCount: 0,
 });
 
 export const createEmptyDashboardResourceDistributionViewData =
@@ -434,7 +470,13 @@ export const mapDashboardOverviewViewData = (
   userCount: overview.userCount,
   digitalHumanCount: overview.digitalHumanCount,
   knowledgeCount: overview.knowledgeCount,
+  resourceCount: overview.resourceCount,
   interactionCount: overview.interactCount,
+  recentUserCount: overview.recentUserCount,
+  recentDigitalHumanCount: overview.recentDigitalHumanCount,
+  recentKnowledgeCount: overview.recentKnowledgeCount,
+  recentResourceCount: overview.recentResourceCount,
+  recentInteractionCount: overview.recentInteractCount,
 });
 
 export const mapDashboardTrendViewData = (

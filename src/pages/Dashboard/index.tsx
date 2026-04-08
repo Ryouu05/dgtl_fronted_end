@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -41,6 +41,11 @@ type DigitalHumanOption = {
   name: string;
 };
 
+type DateRange = {
+  start: string;
+  end: string;
+};
+
 function formatNumber(value: number) {
   if (value >= 10000) {
     return `${(value / 1000).toFixed(1)}K`;
@@ -63,27 +68,26 @@ function formatBytes(bytes: number) {
   return `${size.toFixed(decimals)} ${units[unitIndex]}`;
 }
 
+
+function formatDecimal(value: number, precision = 1) {
+  if (!Number.isFinite(value)) return '0';
+  return value.toFixed(precision);
+}
+
 function formatDateValue(date: Date | null): string {
-  if (!date) {
-    return '';
-  }
+  if (!date) return '';
 
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
-
   return `${year}-${month}-${day}`;
 }
 
 function parseDateValue(value: string): Date | null {
-  if (!value) {
-    return null;
-  }
+  if (!value) return null;
 
   const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) {
-    return null;
-  }
+  if (!year || !month || !day) return null;
 
   return new Date(year, month - 1, day);
 }
@@ -119,11 +123,13 @@ export default function Dashboard() {
   );
   const [storageStatus, setStorageStatus] = useState<DashboardStorageStatusViewData | null>(null);
   const [trendTimeFilter, setTrendTimeFilter] = useState<StatisticsTrendTimeType>('month');
+  const [modelTimeFilter, setModelTimeFilter] = useState<StatisticsTrendTimeType>('day');
   const [digitalHumanFilter, setDigitalHumanFilter] = useState('all');
   const [digitalHumanOptions, setDigitalHumanOptions] = useState<DigitalHumanOption[]>([]);
-  const [modelFilter, setModelFilter] = useState<'all' | StatisticsModelRuntimeStatus>('all');
   const [showTrendDateRange, setShowTrendDateRange] = useState(false);
-  const [trendDateRange, setTrendDateRange] = useState({ start: '', end: '' });
+  const [showModelDateRange, setShowModelDateRange] = useState(false);
+  const [trendDateRange, setTrendDateRange] = useState<DateRange>({ start: '', end: '' });
+  const [modelDateRange, setModelDateRange] = useState<DateRange>({ start: '', end: '' });
 
   const trendChartRef = useRef<Chart | null>(null);
   const pieChartRef = useRef<Chart | null>(null);
@@ -195,14 +201,21 @@ export default function Dashboard() {
     }
   }, [updatePieChart]);
 
-  const fetchModelStatus = useCallback(async () => {
-    try {
-      const data = await fetchDashboardModelStatusViewData();
-      setModelStatus(data);
-    } catch {
-      // keep current data
-    }
-  }, []);
+  const fetchModelStatus = useCallback(
+    async (timeType: StatisticsTrendTimeType, start?: string, end?: string) => {
+      try {
+        const data = await fetchDashboardModelStatusViewData({
+          timeType,
+          startDate: start,
+          endDate: end,
+        });
+        setModelStatus(data);
+      } catch {
+        // keep current data
+      }
+    },
+    [],
+  );
 
   const fetchStorageStatus = useCallback(async () => {
     try {
@@ -235,13 +248,21 @@ export default function Dashboard() {
       digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
     );
     void fetchResourceDistribution();
-    void fetchModelStatus();
+    void fetchModelStatus(
+      modelTimeFilter,
+      modelDateRange.start || undefined,
+      modelDateRange.end || undefined,
+    );
     void fetchStorageStatus();
     void fetchDigitalHumanOptions();
 
     const interval = setInterval(() => {
       void fetchOverview();
-      void fetchModelStatus();
+      void fetchModelStatus(
+        modelTimeFilter,
+        modelDateRange.start || undefined,
+        modelDateRange.end || undefined,
+      );
       void fetchStorageStatus();
       updateLastRefreshTime();
     }, 30000);
@@ -255,6 +276,9 @@ export default function Dashboard() {
     fetchResourceDistribution,
     fetchStorageStatus,
     fetchTrend,
+    modelDateRange.end,
+    modelDateRange.start,
+    modelTimeFilter,
     trendDateRange.end,
     trendDateRange.start,
     trendTimeFilter,
@@ -332,7 +356,7 @@ export default function Dashboard() {
       pieChartRef.current = new Chart(pieCtx, {
         type: 'doughnut',
         data: {
-          labels: ['视频资源', '文档资源', '3D模型'],
+          labels: ['视频资源', '文档资源', '形象资源'],
           datasets: [
             {
               data: [0, 0, 0],
@@ -377,40 +401,46 @@ export default function Dashboard() {
     {
       label: '用户总数',
       value: overview.userCount.toLocaleString(),
-      meta: `新增${overview.userCount}人 / 注册${overview.userCount}人`,
-      trend: '今日新增 +21',
+      meta: `有效用户 ${overview.userCount} / 累计交互 ${formatNumber(overview.interactionCount)}`,
+      trend: `近期新增 ${formatNumber(overview.recentUserCount)}`,
       tone: 'primary',
       icon: 'fa-users',
     },
     {
       label: '数字人总数',
       value: overview.digitalHumanCount.toLocaleString(),
-      meta: `系统${overview.digitalHumanCount} / 用户${overview.digitalHumanCount}`,
-      trend: '今日新增 +3',
+      meta: `启用数字人 ${overview.digitalHumanCount} / 人均交互 ${formatDecimal(
+        overview.digitalHumanCount > 0 ? overview.interactionCount / overview.digitalHumanCount : 0,
+      )}`,
+      trend: `近期新增 ${formatNumber(overview.recentDigitalHumanCount)}`,
       tone: 'secondary',
       icon: 'fa-robot',
     },
     {
       label: '知识库总数',
       value: overview.knowledgeCount.toLocaleString(),
-      meta: `文档${overview.knowledgeCount} / 问答${overview.knowledgeCount}`,
-      trend: '今日新增 +3',
+      meta: `人均知识库 ${formatDecimal(
+        overview.digitalHumanCount > 0 ? overview.knowledgeCount / overview.digitalHumanCount : 0,
+      )} 个`,
+      trend: `近期新增 ${formatNumber(overview.recentKnowledgeCount)}`,
       tone: 'warning',
       icon: 'fa-book',
     },
     {
       label: '资源总数',
       value: formatNumber(resourceDistribution.totalCount),
-      meta: `视频${resourceDistribution.videoCount} / 文档${resourceDistribution.documentCount} / 3D ${resourceDistribution.modelCount}`,
-      trend: '今日新增 +3',
+      meta: `视频 ${resourceDistribution.videoCount} / 文档 ${resourceDistribution.documentCount} / 形象 ${resourceDistribution.modelCount}`,
+      trend: `近期新增 ${formatNumber(overview.recentResourceCount)}`,
       tone: 'violet',
       icon: 'fa-folder',
     },
     {
       label: '交互总次数',
       value: formatNumber(overview.interactionCount),
-      meta: '累计对话交互轮次',
-      trend: '今日 +342',
+      meta: `单用户均值 ${formatDecimal(
+        overview.userCount > 0 ? overview.interactionCount / overview.userCount : 0,
+      )} 次`,
+      trend: `近期新增 ${formatNumber(overview.recentInteractionCount)}`,
       tone: 'success',
       icon: 'fa-comments',
     },
@@ -424,7 +454,7 @@ export default function Dashboard() {
       <header className="dashboard-hero">
         <div>
           <h1 className="dashboard-title">数据概览</h1>
-          <p className="dashboard-subtitle">管理系统数据统计与状态监测</p>
+          <p className="dashboard-subtitle">管理系统实时数据统计与运行状态监测</p>
           <div className="dashboard-meta">
             <i className="fas fa-clock-rotate-left"></i>
             <span>最后刷新：{lastRefreshTime}</span>
@@ -457,7 +487,7 @@ export default function Dashboard() {
               <div className="stat-divider"></div>
               <div className="stat-footer">
                 <span className="stat-trend">
-                  <i className="fas fa-arrow-trend-up"></i>
+                  <i className="fas fa-chart-line"></i>
                   {item.trend}
                 </span>
               </div>
@@ -599,7 +629,7 @@ export default function Dashboard() {
               </div>
               <div className="legend-item">
                 <div className="legend-dot warning"></div>
-                <span>3D模型 {calculatePercentage(resourceDistribution.modelCount)}%</span>
+                <span>形象资源 {calculatePercentage(resourceDistribution.modelCount)}%</span>
               </div>
             </div>
           </article>
@@ -618,26 +648,76 @@ export default function Dashboard() {
           <article className="panel-card status-panel">
             <div className="panel-header">
               <h3 className="panel-title">模型运行状态</h3>
-              <div className="panel-actions" style={{ display: 'none' }}>
+              <div className="panel-actions">
                 <select
                   className="chart-select"
-                  value={modelFilter}
-                  onChange={(event) =>
-                    setModelFilter(event.target.value as 'all' | StatisticsModelRuntimeStatus)
-                  }
+                  value={modelTimeFilter}
+                  onChange={(event) => {
+                    const value = event.target.value as StatisticsTrendTimeType;
+                    setModelTimeFilter(value);
+                    setShowModelDateRange(value === 'custom');
+                    if (value !== 'custom') {
+                      void fetchModelStatus(value, undefined, undefined);
+                    }
+                  }}
                 >
-                  <option value="all">全部模型</option>
-                  <option value="normal">正常</option>
-                  <option value="warning">警告</option>
-                  <option value="error">异常</option>
+                  <option value="day">最近一天</option>
+                  <option value="month">最近一月</option>
+                  <option value="year">最近一年</option>
+                  <option value="custom">自定义</option>
                 </select>
               </div>
             </div>
 
+            {showModelDateRange && (
+              <div className="date-range-picker">
+                <div className="date-range-item">
+                  <label className="date-range-label">开始日期</label>
+                  <ReactDatePicker
+                    selected={parseDateValue(modelDateRange.start)}
+                    onChange={(date) =>
+                      setModelDateRange((current) => ({
+                        ...current,
+                        start: formatDateValue(date),
+                      }))
+                    }
+                    className="date-range-input"
+                    dateFormat="yyyy-MM-dd"
+                    placeholderText="选择开始日期"
+                  />
+                </div>
+                <div className="date-range-item">
+                  <label className="date-range-label">结束日期</label>
+                  <ReactDatePicker
+                    selected={parseDateValue(modelDateRange.end)}
+                    onChange={(date) =>
+                      setModelDateRange((current) => ({
+                        ...current,
+                        end: formatDateValue(date),
+                      }))
+                    }
+                    className="date-range-input"
+                    dateFormat="yyyy-MM-dd"
+                    placeholderText="选择结束日期"
+                    minDate={parseDateValue(modelDateRange.start) ?? undefined}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="chart-select chart-button"
+                  onClick={() =>
+                    void fetchModelStatus('custom', modelDateRange.start, modelDateRange.end)
+                  }
+                >
+                  查询
+                </button>
+              </div>
+            )}
+
             <div className="model-stats">
               <div className="model-stat">
                 <div className="model-stat-value primary">{modelStatus.monitoredModels}</div>
-                <div className="model-stat-label">监控模型数</div>
+                <div className="model-stat-label">监测模型数</div>
               </div>
               <div className="model-stat">
                 <div className="model-stat-value success">{modelStatus.successRate.toFixed(1)}%</div>
@@ -647,7 +727,7 @@ export default function Dashboard() {
                 <div className="model-stat-value info">
                   {modelStatus.usageAvailable ? formatNumber(modelStatus.totalTokens) : '--'}
                 </div>
-                <div className="model-stat-label">Token总数</div>
+                <div className="model-stat-label">Token 总数</div>
               </div>
               <div className="model-stat">
                 <div className="model-stat-value neutral">{formatNumber(modelStatus.totalCalls)}</div>
@@ -665,7 +745,7 @@ export default function Dashboard() {
                       <div className="model-copy">
                         <div className="model-name">{model.name}</div>
                         <div className="model-stat-info">
-                          状态 {model.statusText}
+                          状态：{model.statusText}
                           <span className="model-stat-divider">·</span>
                           调用 {formatNumber(model.totalCalls)} 次
                         </div>
@@ -679,11 +759,6 @@ export default function Dashboard() {
               })}
             </div>
 
-            {!modelStatus.usageAvailable && (
-              <div className="panel-note">
-                当前版本还没有每个模型的真实 Token 统计源，所以这里只能显示 `--`。
-              </div>
-            )}
           </article>
 
           <article className="panel-card status-panel">
@@ -727,7 +802,10 @@ export default function Dashboard() {
                       <div className="storage-item" key={`${detail.label}-${index}`}>
                         <div className="storage-item-left">
                           <span className={`storage-item-dot ${tone}`}></span>
-                          <span className="storage-item-label">{detail.label}</span>
+                          <span className="storage-item-label">
+                            {detail.label}
+                            {detail.count > 0 ? ` (${detail.count})` : ''}
+                          </span>
                         </div>
                         <div className="storage-item-right">
                           <span className="storage-item-value">{formatBytes(detail.size)}</span>
@@ -755,3 +833,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
+

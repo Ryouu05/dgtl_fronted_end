@@ -64,21 +64,6 @@ export default function FigureList() {
     fetchFigures();
   }, [fetchFigures]);
 
-  useEffect(() => {
-    const hasPendingAI = figureData.some(item =>
-      item.createType === CREATE_TYPE_VALUE.AI &&
-      (item.taskStatus === 0 || item.taskStatus === 1)
-    );
-    if (!hasPendingAI) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      fetchFigures();
-    }, 5000);
-
-    return () => window.clearInterval(timer);
-  }, [figureData, fetchFigures]);
   const handleDelete = (id: string) => {
     setDeleteFigureId(id);
     setShowDeleteModal(true);

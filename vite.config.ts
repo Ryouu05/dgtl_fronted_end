@@ -28,7 +28,7 @@ export default defineConfig({
             '/digitalhuman2d-api': {
                 target: 'http://192.168.0.203:10002',
                 changeOrigin: true,
-                rewrite: path => path.replace(/^\/digitalhuman2d-api/, ''),
+                rewrite: path => path.replace(/^\/digitalhuman2d-api/, '/api/v1'),
                 configure: (proxy, options) => {
                     proxy.on('proxyReq', (proxyReq, req) => {
                         console.log(`[vite-proxy] ${req.method} ${req.url} -> ${options.target}${proxyReq.path}`)

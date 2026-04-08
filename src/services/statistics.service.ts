@@ -127,9 +127,9 @@ export const fetchDashboardResourceDistributionViewData =
   };
 
 export const fetchDashboardModelStatusViewData =
-  async (): Promise<DashboardModelStatusViewData> => {
-    return withInFlightRequest('dashboard-model-status', async () => {
-      const response = await GetModelStatus();
+  async (query: DashboardTrendQuery): Promise<DashboardModelStatusViewData> => {
+    return withInFlightRequest(buildTrendRequestKey({ ...query, digitalHumanId: 'model-status' }), async () => {
+      const response = await GetModelStatus(buildTrendParams(query));
 
       return mapDashboardModelStatusViewData(
         response?.result ?? createEmptyStatisticsModelStatusDto(),

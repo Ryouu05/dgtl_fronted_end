@@ -9,7 +9,12 @@ import type {
   SaveAIAssistantPayload,
   UpdateAIAssistantPayload,
 } from '@/types/aiAssistant.types';
-import type { DocKnowledgeDto, DocKnowledgeFileDto } from '@/types/knowledge.types';
+import type {
+  DocKnowledgeDto,
+  DocKnowledgeFileDto,
+  QaKnowledgeDto,
+  QaKnowledgeItemDto,
+} from '@/types/knowledge.types';
 import type { VoiceDto } from '@/types/voice.types';
 
 type RecordLike = Record<string, unknown>;
@@ -289,11 +294,11 @@ export const mapAIAssistantPresetQuestionItems = (
 };
 
 export const mapAIAssistantKnowledgeBaseOption = (
-  knowledge: DocKnowledgeDto,
+  knowledge: DocKnowledgeDto | QaKnowledgeDto,
 ): AIAssistantKnowledgeBaseOption => ({
   id: knowledge.id,
   name: knowledge.name || '未命名知识库',
-  type: 'doc',
+  type: 'qaCount' in knowledge ? 'qa' : 'doc',
   status: knowledge.status === 1 ? 'enabled' : 'disabled',
 });
 
@@ -306,6 +311,18 @@ export const mapAIAssistantKnowledgeBaseFile = (
   fileSize: file.fileSize,
   status: file.status,
   createTime: file.uploadTime,
+  kbId,
+});
+
+export const mapAIAssistantQAKnowledgeItemFile = (
+  item: QaKnowledgeItemDto,
+  kbId: string,
+): AIAssistantKnowledgeBaseFile => ({
+  id: item.id,
+  fileName: item.question || '鏈煡闂瓟',
+  fileSize: 0,
+  status: 'completed',
+  createTime: 0,
   kbId,
 });
 

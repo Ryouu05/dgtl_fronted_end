@@ -6,7 +6,13 @@ export interface StatisticsOverviewDto {
   userCount: number;
   digitalHumanCount: number;
   knowledgeCount: number;
+  resourceCount: number;
   interactCount: number;
+  recentUserCount: number;
+  recentDigitalHumanCount: number;
+  recentKnowledgeCount: number;
+  recentResourceCount: number;
+  recentInteractCount: number;
 }
 
 export interface StatisticsTrendPointDto {
@@ -63,7 +69,13 @@ export interface DashboardOverviewViewData {
   userCount: number;
   digitalHumanCount: number;
   knowledgeCount: number;
+  resourceCount: number;
   interactionCount: number;
+  recentUserCount: number;
+  recentDigitalHumanCount: number;
+  recentKnowledgeCount: number;
+  recentResourceCount: number;
+  recentInteractionCount: number;
 }
 
 export interface DashboardTrendPointViewData {

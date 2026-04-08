@@ -3,7 +3,12 @@ import {
   SaveAIAssistant,
   UpdateAIAssistant,
 } from '@/services/api/aiAssistant';
-import { GetDocKnowledgeFileList, GetDocKnowledgeList } from '@/services/api/knowledge';
+import {
+  GetDocKnowledgeFileList,
+  GetDocKnowledgeList,
+  GetQAKnowledgeItemList,
+  GetQAKnowledgeList,
+} from '@/services/api/knowledge';
 import { GetVoiceList } from '@/services/api/voice';
 import {
   createDefaultAIAssistantConfigState,
@@ -12,6 +17,7 @@ import {
   mapAIAssistantConfigState,
   mapAIAssistantKnowledgeBaseFile,
   mapAIAssistantKnowledgeBaseOption,
+  mapAIAssistantQAKnowledgeItemFile,
   mapAIAssistantPresetQuestionItems,
   mapAIAssistantVoiceOption,
   toSaveAIAssistantPayload,
@@ -78,11 +84,19 @@ export const fetchAIAssistantConfigViewData = async (): Promise<AIAssistantConfi
 export const fetchAIAssistantKnowledgeBaseOptions = async (): Promise<
   AIAssistantKnowledgeBaseOption[]
 > => {
-  const response = await GetDocKnowledgeList({ tab: 'system' });
+  const [docResponse, qaResponse] = await Promise.all([
+    GetDocKnowledgeList({ tab: 'system' }),
+    GetQAKnowledgeList({ tab: 'system' }),
+  ]);
 
-  return (response?.result?.records ?? [])
+  const docOptions = (docResponse?.result?.records ?? [])
     .filter((item) => isVisibleKnowledge(item) && item.userId.trim() === '')
     .map(mapAIAssistantKnowledgeBaseOption);
+  const qaOptions = (qaResponse?.result?.records ?? [])
+    .filter((item) => isVisibleKnowledge(item) && item.userId.trim() === '')
+    .map(mapAIAssistantKnowledgeBaseOption);
+
+  return [...docOptions, ...qaOptions];
 };
 
 export const fetchAIAssistantVoiceOptions = async (): Promise<AIAssistantVoiceOption[]> => {
@@ -95,12 +109,22 @@ export const fetchAIAssistantVoiceOptions = async (): Promise<AIAssistantVoiceOp
 
 export const fetchAIAssistantKnowledgeBaseFiles = async (
   knowledgeBaseIds: string[],
+  knowledgeBaseOptions: AIAssistantKnowledgeBaseOption[] = [],
 ): Promise<AIAssistantKnowledgeBaseFile[]> => {
   const uniqueKnowledgeBaseIds = uniqueIds(knowledgeBaseIds);
+  const knowledgeTypeMap = new Map(knowledgeBaseOptions.map((item) => [item.id, item.type]));
   const fileGroups = await Promise.all(
     uniqueKnowledgeBaseIds.map(async (kbId) => {
-      const response = await GetDocKnowledgeFileList({ kbId });
+      const knowledgeType = knowledgeTypeMap.get(kbId);
 
+      if (knowledgeType === 'qa') {
+        const response = await GetQAKnowledgeItemList({ kbId });
+        return (response?.result?.records ?? [])
+          .filter((item) => item.id.trim() !== '' || item.question.trim() !== '')
+          .map((item) => mapAIAssistantQAKnowledgeItemFile(item, kbId));
+      }
+
+      const response = await GetDocKnowledgeFileList({ kbId });
       return (response?.result?.records ?? [])
         .filter((file) => file.id.trim() !== '' || file.name.trim() !== '')
         .map((file) => mapAIAssistantKnowledgeBaseFile(file, kbId));

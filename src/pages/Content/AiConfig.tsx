@@ -117,7 +117,7 @@ export default function AiConfig() {
     const loadFiles = async () => {
       setLoadingFiles(true);
       try {
-        const files = await fetchAIAssistantKnowledgeBaseFiles(knowledgeBaseIds);
+        const files = await fetchAIAssistantKnowledgeBaseFiles(knowledgeBaseIds, knowledgeBases);
         if (isMounted) {
           setKbFiles(files);
         }
@@ -135,7 +135,7 @@ export default function AiConfig() {
     return () => {
       isMounted = false;
     };
-  }, [config.knowledgeBaseIds]);
+  }, [config.knowledgeBaseIds, knowledgeBases]);
 
   const handleSave = async () => {
     setLoading(true);
