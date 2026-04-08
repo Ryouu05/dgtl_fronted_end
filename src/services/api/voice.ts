@@ -1,4 +1,4 @@
-// @ts-ignore 本地 JS 请求封装暂未提供独立类型声明
+// @ts-ignore 本地 JS 请求封装暂无独立类型声明
 import { get, post } from '@/api/axios-init.js';
 import type {
   CreateVoicePayload,
@@ -46,7 +46,7 @@ const pickArray = (source: unknown): unknown[] => {
 
   const record = asRecord(source);
   const candidates = [record.records, record.list, record.content, record.data];
-  return candidates.find(Array.isArray) as unknown[] | undefined ?? [];
+  return (candidates.find(Array.isArray) as unknown[] | undefined) ?? [];
 };
 
 const pickString = (source: unknown, keys: string[]): string => {
@@ -223,8 +223,7 @@ const extractASRText = (source: unknown): string => {
 
   walk(source);
 
-  return candidates
-    .sort((a, b) => b.length - a.length)[0] || '';
+  return candidates.sort((a, b) => b.length - a.length)[0] || '';
 };
 
 const extractTaskStatus = (source: unknown): number => {
@@ -308,7 +307,6 @@ const normalizeUrlResult = (
 const normalizeTextResult = (
   response: VoiceEnvelope<unknown>,
 ): VoiceEnvelope<TextResult> => {
-  // 后端可能直接返回字符串，也可能是对象格式
   let text = '';
   const rawResult = response?.result ?? response?.data;
 
@@ -319,7 +317,7 @@ const normalizeTextResult = (
   }
 
   const result = {
-    text: text || ''
+    text: text || '',
   };
 
   return {
@@ -357,10 +355,37 @@ export const PlayVoice = async (params: { id: string }) =>
   );
 
 export const PreviewVoice = async (data: VoicePreviewPayload): Promise<Blob> => {
-  const response = await post('/Voice/preview', data, 'blob') as { data?: unknown } | Blob;
+  const formData = new FormData();
+  formData.append('voiceId', data.voiceId);
+  formData.append('text', data.text);
+
+  if (data.speed !== undefined && data.speed !== null) {
+    formData.append('speed', String(data.speed));
+  }
+
+  if (data.pitch !== undefined && data.pitch !== null) {
+    formData.append('pitch', String(data.pitch));
+  }
+
+  const response = await post('/Voice/preview', formData, 'blob') as { data?: unknown } | Blob;
   const blob = response instanceof Blob ? response : response?.data;
 
   if (blob instanceof Blob) {
+    if (blob.type.includes('application/json')) {
+      const rawText = await blob.text();
+
+      try {
+        const json = JSON.parse(rawText) as { msg?: string; message?: string };
+        throw new Error(json?.msg || json?.message || '音频试听失败');
+      } catch (error) {
+        if (error instanceof Error && error.message !== rawText) {
+          throw error;
+        }
+
+        throw new Error(rawText || '音频试听失败');
+      }
+    }
+
     return blob;
   }
 

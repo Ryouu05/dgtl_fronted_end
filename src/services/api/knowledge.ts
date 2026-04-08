@@ -1,4 +1,4 @@
-// @ts-expect-error 本地 JS 请求封装暂未提供独立类型声明
+// @ts-expect-error 本地 JS 请求封装暂无独立类型声明
 import { del, get, post } from '@/api/axios-init.js';
 import {
   mapDocKnowledgeDto,
@@ -45,7 +45,7 @@ const pickArray = (source: unknown): unknown[] => {
   }
 
   const record = asRecord(source);
-  const candidates = [record.records, record.list, record.content, record.data];
+  const candidates = [record.records, record.list, record.content, record.data, record.result];
   return (candidates.find(Array.isArray) as unknown[] | undefined) ?? [];
 };
 
@@ -186,12 +186,7 @@ export const SaveDocKnowledge = async (
   normalizeIdResult(
     await post(
       '/kb/documents',
-      {
-        title: toCreateKnowledgePayload(data).name,
-        content: toCreateKnowledgePayload(data).description || toCreateKnowledgePayload(data).name,
-        content_type: 'text/plain',
-        source: 'manual',
-      },
+      toCreateKnowledgePayload(data),
     ) as KnowledgeEnvelope<unknown>,
   );
 

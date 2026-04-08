@@ -8,6 +8,7 @@ import {
 } from '@/services/application.service';
 import { useToast } from '@/hooks/useToast';
 import type { ApplicationInfoState } from '@/types/application.types';
+import { getFullImageUrl } from '@/utils/image';
 import './AppInfo.scss';
 
 export default function AppInfo() {
@@ -36,7 +37,7 @@ export default function AppInfo() {
     if (demoVideo) {
       return URL.createObjectURL(demoVideo);
     }
-    return appInfo.demoVideoUrl || '';
+    return getFullImageUrl(appInfo.demoVideoUrl) || '';
   }, [demoVideo, appInfo.demoVideoUrl]);
 
   // 加载应用信息

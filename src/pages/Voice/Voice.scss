@@ -110,9 +110,10 @@
             white-space: nowrap;
           }
 
-          .voice-badges {
+          .voice-badges,
+          .status-badges {
             display: flex;
-            gap: 8px;
+            gap: 12px;
             align-items: center;
           }
 

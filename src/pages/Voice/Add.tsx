@@ -97,6 +97,22 @@ export default function VoiceAdd() {
   const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
   const [cloneTaskStatus, setCloneTaskStatus] = useState<number>(0); // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
+  const [previewAudioUrl, setPreviewAudioUrl] = useState('');
+  const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
+  const [previewDuration, setPreviewDuration] = useState(0);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewAudioRef.current) {
+        previewAudioRef.current.pause();
+        previewAudioRef.current = null;
+      }
+      if (previewAudioUrl) {
+        URL.revokeObjectURL(previewAudioUrl);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (isEdit && id) {
@@ -256,15 +272,31 @@ export default function VoiceAdd() {
         pitch: 1.0,
       });
       const audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
+      if (previewAudioRef.current) {
+        previewAudioRef.current.pause();
+      }
+      if (previewAudioUrl) {
+        URL.revokeObjectURL(previewAudioUrl);
+      }
 
+      const audio = new Audio(audioUrl);
+      previewAudioRef.current = audio;
+      setPreviewAudioUrl(audioUrl);
+      setPreviewCurrentTime(0);
+      setPreviewDuration(0);
+
+      audio.onloadedmetadata = () => {
+        setPreviewDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+      };
+      audio.ontimeupdate = () => {
+        setPreviewCurrentTime(audio.currentTime);
+      };
       audio.onended = () => {
         setIsPlayingPreview(false);
-        URL.revokeObjectURL(audioUrl);
+        setPreviewCurrentTime(audio.duration || 0);
       };
       audio.onerror = () => {
         setIsPlayingPreview(false);
-        URL.revokeObjectURL(audioUrl);
         show('试听失败，请重试', { type: 'error' });
       };
 
@@ -272,6 +304,9 @@ export default function VoiceAdd() {
     } catch (error) {
       console.error('试听失败:', error);
       setIsPlayingPreview(false);
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
       show('试听失败，请重试', { type: 'error' });
     } finally {
       setIsGeneratingPreview(false);
@@ -528,6 +563,20 @@ export default function VoiceAdd() {
 
   const changeSampleText = () => {
     setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
+  };
+
+  const previewProgress = previewDuration > 0
+    ? Math.min((previewCurrentTime / previewDuration) * 100, 100)
+    : 0;
+
+  const formatAudioTime = (seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      return '0:00';
+    }
+
+    const minute = Math.floor(seconds / 60);
+    const second = Math.floor(seconds % 60);
+    return `${minute}:${second.toString().padStart(2, '0')}`;
   };
 
   // 加载已有数据时的 loading
@@ -871,6 +920,20 @@ export default function VoiceAdd() {
                   </span>
                 )}
               </div>
+              {(isGeneratingPreview || previewAudioUrl) && (
+                <div className="preview-progress-card">
+                  <div className="preview-progress-header">
+                    <span>{isGeneratingPreview ? '正在生成试听音频...' : '试听进度'}</span>
+                    <span>{formatAudioTime(previewCurrentTime)} / {formatAudioTime(previewDuration)}</span>
+                  </div>
+                  <div className="preview-progress-track">
+                    <div
+                      className="preview-progress-fill"
+                      style={{ width: `${previewProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

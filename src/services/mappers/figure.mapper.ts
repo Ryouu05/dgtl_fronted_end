@@ -335,10 +335,15 @@ export const toSaveFigurePayload = (input: RecordLike): RecordLike => {
 export const toSaveFigureByAiPayload = (input: RecordLike): RecordLike => {
   const payload = toSaveFigurePayload(input);
   const prompt = pickString(input, ['prompt', 'aiPrompt']);
+  const removeBackground = getByPath(input, 'removeBackground');
 
   if (prompt) {
     payload.prompt = prompt;
     payload.aiPrompt = prompt;
+  }
+
+  if (removeBackground !== undefined) {
+    payload.removeBackground = Boolean(removeBackground);
   }
 
   return payload;

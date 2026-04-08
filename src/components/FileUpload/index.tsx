@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useToast } from '@/hooks/useToast';
+import { withoutUploadSubdir } from '@/utils/upload-url';
+import { getFullImageUrl } from '@/utils/image';
 import './index.scss';
 
 /**
@@ -89,13 +91,17 @@ export default function FileUpload({
   const { show } = useToast();
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [urlFallbackMap, setUrlFallbackMap] = useState<Record<number, string>>({});
 
   const previewUrls = useMemo(
     () =>
-      files.map((fileInfo) => {
+      files.map((fileInfo, index) => {
+        if (urlFallbackMap[index]) {
+          return urlFallbackMap[index];
+        }
         // 如果有 url 属性（已上传的文件），直接使用
         if (fileInfo.url) {
-          return fileInfo.url;
+          return getFullImageUrl(fileInfo.url);
         }
         // 否则从 File 对象创建预览URL
         if (fileInfo.file && fileInfo.file.type.startsWith('image/')) {
@@ -103,11 +109,15 @@ export default function FileUpload({
         }
         return '';
       }),
-    [files]
+    [files, urlFallbackMap]
   );
 
   const isSingleImageMode = showImagePreview && maxImageCount === 1;
   const singlePreviewUrl = isSingleImageMode ? previewUrls[0] : '';
+
+  useEffect(() => {
+    setUrlFallbackMap({});
+  }, [files]);
 
   useEffect(() => {
     return () => {
@@ -275,6 +285,14 @@ export default function FileUpload({
     const updatedFiles = files.filter((_, i) => i !== index);
     onFilesChange?.(updatedFiles);
     onFileDelete?.(index);
+    setUrlFallbackMap((prev) => {
+      if (!(index in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
 
     // 重置input的值，确保可以重新选择相同文件
     if (fileInputRef.current) {
@@ -317,6 +335,28 @@ export default function FileUpload({
     return <i className="fas fa-cloud-upload-alt"></i>;
   };
 
+  const handleImagePreviewError = (index: number) => {
+    const originalUrl = files[index]?.url;
+    if (!originalUrl) {
+      return;
+    }
+
+    const fallbackUrl = withoutUploadSubdir(originalUrl);
+    if (!fallbackUrl || fallbackUrl === originalUrl) {
+      return;
+    }
+
+    setUrlFallbackMap((prev) => {
+      if (prev[index] === fallbackUrl) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [index]: fallbackUrl,
+      };
+    });
+  };
+
   return (
     <div className={`file-upload-wrapper ${className}`}>
       {/* 上传区域 */}
@@ -328,7 +368,12 @@ export default function FileUpload({
       >
         {isSingleImageMode && singlePreviewUrl ? (
           <>
-            <img src={singlePreviewUrl} alt={files[0]?.name || '图片预览'} className="upload-preview-image" />
+            <img
+              src={singlePreviewUrl}
+              alt={files[0]?.name || '图片预览'}
+              className="upload-preview-image"
+              onError={() => handleImagePreviewError(0)}
+            />
             <div className="upload-preview-mask">
               <p className="upload-preview-text">点击或拖拽替换图片</p>
             </div>
@@ -362,7 +407,7 @@ export default function FileUpload({
           </div>
           {files.map((fileInfo, index) => {
             const previewUrl = previewUrls[index];
-            const shouldShowPreview = showImagePreview && fileInfo.file && fileInfo.file.type.startsWith('image/') && Boolean(previewUrl);
+            const shouldShowPreview = showImagePreview && Boolean(previewUrl);
 
             return (
             <div key={index} className="file-item">
@@ -372,6 +417,7 @@ export default function FileUpload({
                     src={previewUrl}
                     alt={fileInfo.name}
                     className="file-preview-image"
+                    onError={() => handleImagePreviewError(index)}
                   />
                 ) : (
                   <i className="fas fa-file file-icon"></i>

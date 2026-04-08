@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
@@ -42,6 +42,7 @@ const runVoiceListRequest = (
 
 export default function VoiceList() {
   const { show } = useToast();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTab, setCurrentTab] = useState<VoiceTab>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -69,6 +70,18 @@ export default function VoiceList() {
   useEffect(() => {
     void fetchVoices(currentTab);
   }, [currentTab]);
+
+  useEffect(() => {
+    if (!showAudioModal || !selectedVoice?.audioUrl || !audioRef.current) {
+      return;
+    }
+
+    const audio = audioRef.current;
+    audio.load();
+    void audio.play().catch((error) => {
+      console.error('弹窗音频自动播放失败:', error);
+    });
+  }, [showAudioModal, selectedVoice?.audioUrl]);
 
   const fetchVoices = async (tab: VoiceTab = currentTab) => {
     setLoading(true);
@@ -111,6 +124,12 @@ export default function VoiceList() {
   // 播放声音音频
   const playVoiceAudio = async (voice: VoiceListItem) => {
     try {
+      const previewText = voice.sampleText || voice.auditionText || '';
+      if (previewText) {
+        await generateAndPlayPreview(voice);
+        return;
+      }
+
       const audioUrl = await fetchPlayableVoiceUrl(voice.id);
 
       if (audioUrl) {
@@ -119,8 +138,6 @@ export default function VoiceList() {
           audioUrl,
         });
         setShowAudioModal(true);
-      } else if (voice.sampleText) {
-        await generateAndPlayPreview(voice);
       } else {
         show('试听失败：未返回音频地址', { type: 'error' });
       }
@@ -240,6 +257,15 @@ export default function VoiceList() {
   const handleDelete = (id: string) => {
     setDeleteVoiceId(id);
     setShowDeleteModal(true);
+  };
+
+  const closeAudioModal = () => {
+    if (selectedVoice?.audioUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(selectedVoice.audioUrl);
+    }
+
+    setShowAudioModal(false);
+    setSelectedVoice(null);
   };
 
   const confirmDelete = async () => {
@@ -457,11 +483,11 @@ export default function VoiceList() {
 
       {/* 试听弹窗 */}
       {showAudioModal && selectedVoice && (
-        <div className="modal-backdrop" onClick={() => setShowAudioModal(false)}>
+        <div className="modal-backdrop" onClick={closeAudioModal}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 className="modal-title">试听：{selectedVoice.name}</h3>
-              <button onClick={() => setShowAudioModal(false)} className="modal-close">
+              <button onClick={closeAudioModal} className="modal-close">
                 <i className="fas fa-times"></i>
               </button>
             </div>
@@ -469,9 +495,12 @@ export default function VoiceList() {
               {selectedVoice.audioUrl ? (
                 <div className="audio-player-wrapper">
                   <audio
+                    key={selectedVoice.audioUrl}
+                    ref={audioRef}
                     src={selectedVoice.audioUrl}
                     controls
                     autoPlay
+                    preload="auto"
                     className="tts-audio"
                     style={{ width: '100%' }}
                   />

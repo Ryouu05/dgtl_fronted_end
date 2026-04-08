@@ -54,6 +54,7 @@ export interface StatisticsStorageStatusDto {
 
 export interface DashboardTrendQuery {
   timeType: StatisticsTrendTimeType;
+  digitalHumanId?: string;
   startDate?: string;
   endDate?: string;
 }

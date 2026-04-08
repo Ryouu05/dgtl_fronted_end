@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   DashboardModelDetailViewData,
   DashboardModelStatusViewData,
   DashboardOverviewViewData,
@@ -501,3 +501,4 @@ export const mapDashboardStorageStatusViewData = (
   usagePercent: storageStatus.usagePercent,
   details: storageStatus.storageDetails.map((item) => mapDashboardStorageDetailViewData(item)),
 });
+

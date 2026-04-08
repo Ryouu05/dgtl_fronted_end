@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
+import { GetDigitalHumanList } from '@/services/api/digitalHuman';
 
 import {
   createEmptyDashboardModelStatusViewData,
@@ -26,8 +27,22 @@ import './Dashboard.scss';
 
 Chart.register(...registerables);
 
+type CoreStatCard = {
+  label: string;
+  value: string;
+  meta: string;
+  trend: string;
+  tone: 'primary' | 'secondary' | 'warning' | 'violet' | 'success';
+  icon: string;
+};
+
+type DigitalHumanOption = {
+  id: string;
+  name: string;
+};
+
 function formatNumber(value: number) {
-  if (value >= 1000) {
+  if (value >= 10000) {
     return `${(value / 1000).toFixed(1)}K`;
   }
   return value.toLocaleString();
@@ -38,10 +53,12 @@ function formatBytes(bytes: number) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let size = bytes;
   let unitIndex = 0;
+
   while (size >= 1024 && unitIndex < units.length - 1) {
     size /= 1024;
     unitIndex += 1;
   }
+
   const decimals = size >= 10 || unitIndex === 0 ? 0 : 1;
   return `${size.toFixed(decimals)} ${units[unitIndex]}`;
 }
@@ -82,6 +99,11 @@ function getStatusBadge(status: StatisticsModelRuntimeStatus) {
   }
 }
 
+function getStorageTone(index: number) {
+  const tones = ['primary', 'secondary', 'accent', 'info', 'muted'] as const;
+  return tones[index % tones.length];
+}
+
 export default function Dashboard() {
   const [lastRefreshTime, setLastRefreshTime] = useState('');
   const [overview, setOverview] = useState<DashboardOverviewViewData>(
@@ -97,6 +119,9 @@ export default function Dashboard() {
   );
   const [storageStatus, setStorageStatus] = useState<DashboardStorageStatusViewData | null>(null);
   const [trendTimeFilter, setTrendTimeFilter] = useState<StatisticsTrendTimeType>('month');
+  const [digitalHumanFilter, setDigitalHumanFilter] = useState('all');
+  const [digitalHumanOptions, setDigitalHumanOptions] = useState<DigitalHumanOption[]>([]);
+  const [modelFilter, setModelFilter] = useState<'all' | StatisticsModelRuntimeStatus>('all');
   const [showTrendDateRange, setShowTrendDateRange] = useState(false);
   const [trendDateRange, setTrendDateRange] = useState({ start: '', end: '' });
 
@@ -138,10 +163,16 @@ export default function Dashboard() {
   }, []);
 
   const fetchTrend = useCallback(
-    async (timeType: StatisticsTrendTimeType, start?: string, end?: string) => {
+    async (
+      timeType: StatisticsTrendTimeType,
+      start?: string,
+      end?: string,
+      digitalHumanId?: string,
+    ) => {
       try {
         const data = await fetchDashboardTrendViewData({
           timeType,
+          digitalHumanId,
           startDate: start,
           endDate: end,
         });
@@ -182,13 +213,31 @@ export default function Dashboard() {
     }
   }, []);
 
+  const fetchDigitalHumanOptions = useCallback(async () => {
+    try {
+      const response = await GetDigitalHumanList({ page: 1, pageSize: 1000 });
+      const options = (response?.result?.records ?? [])
+        .filter((item) => item.id && item.name)
+        .map((item) => ({ id: item.id, name: item.name }));
+      setDigitalHumanOptions(options);
+    } catch {
+      setDigitalHumanOptions([]);
+    }
+  }, []);
+
   useEffect(() => {
     updateLastRefreshTime();
     void fetchOverview();
-    void fetchTrend('month');
+    void fetchTrend(
+      trendTimeFilter,
+      trendDateRange.start || undefined,
+      trendDateRange.end || undefined,
+      digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
+    );
     void fetchResourceDistribution();
     void fetchModelStatus();
     void fetchStorageStatus();
+    void fetchDigitalHumanOptions();
 
     const interval = setInterval(() => {
       void fetchOverview();
@@ -199,11 +248,16 @@ export default function Dashboard() {
 
     return () => clearInterval(interval);
   }, [
+    digitalHumanFilter,
+    fetchDigitalHumanOptions,
     fetchModelStatus,
     fetchOverview,
     fetchResourceDistribution,
     fetchStorageStatus,
     fetchTrend,
+    trendDateRange.end,
+    trendDateRange.start,
+    trendTimeFilter,
     updateLastRefreshTime,
   ]);
 
@@ -215,6 +269,10 @@ export default function Dashboard() {
 
     const trendCtx = trendChartCanvasRef.current.getContext('2d');
     if (trendCtx) {
+      const gradient = trendCtx.createLinearGradient(0, 0, 0, 280);
+      gradient.addColorStop(0, 'rgba(98, 95, 255, 0.32)');
+      gradient.addColorStop(1, 'rgba(98, 95, 255, 0.03)');
+
       trendChartRef.current = new Chart(trendCtx, {
         type: 'line',
         data: {
@@ -223,15 +281,15 @@ export default function Dashboard() {
             {
               label: '交互次数',
               data: [],
-              borderColor: '#605DFF',
-              backgroundColor: 'rgba(96, 93, 255, 0.1)',
-              borderWidth: 3,
+              borderColor: '#7068ff',
+              backgroundColor: gradient,
+              borderWidth: 2.5,
               fill: true,
-              tension: 0.4,
+              tension: 0.38,
               pointRadius: 4,
-              pointHoverRadius: 6,
-              pointBackgroundColor: '#605DFF',
-              pointBorderColor: '#FFFFFF',
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#7068ff',
+              pointBorderColor: '#eef2ff',
               pointBorderWidth: 2,
             },
           ],
@@ -241,16 +299,24 @@ export default function Dashboard() {
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
+            tooltip: {
+              backgroundColor: '#121a2a',
+              borderColor: 'rgba(122, 136, 255, 0.25)',
+              borderWidth: 1,
+              titleColor: '#f8fbff',
+              bodyColor: '#d7def2',
+              displayColors: false,
+            },
           },
           scales: {
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(255,255,255,0.05)', drawBorder: false },
-              ticks: { color: 'rgba(255,255,255,0.5)', font: { size: 11 }, padding: 8 },
+              grid: { color: 'rgba(164, 174, 216, 0.08)', drawBorder: false },
+              ticks: { color: 'rgba(215, 222, 242, 0.62)', font: { size: 11 }, padding: 8 },
             },
             x: {
-              grid: { color: 'rgba(255,255,255,0.05)', drawBorder: false },
-              ticks: { color: 'rgba(255,255,255,0.5)', font: { size: 11 }, padding: 8 },
+              grid: { color: 'rgba(164, 174, 216, 0.06)', drawBorder: false },
+              ticks: { color: 'rgba(215, 222, 242, 0.62)', font: { size: 11 }, padding: 8 },
             },
           },
           interaction: {
@@ -266,22 +332,29 @@ export default function Dashboard() {
       pieChartRef.current = new Chart(pieCtx, {
         type: 'doughnut',
         data: {
-          labels: ['视频资源', '文档资源', '3D 模型'],
+          labels: ['视频资源', '文档资源', '3D模型'],
           datasets: [
             {
               data: [0, 0, 0],
-              backgroundColor: ['#605DFF', '#3B82F6', '#F59E0B'],
+              backgroundColor: ['#655df6', '#4182f0', '#f7a71a'],
               borderWidth: 0,
-              hoverOffset: 4,
+              hoverOffset: 6,
             },
           ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '60%',
+          cutout: '66%',
           plugins: {
             legend: { display: false },
+            tooltip: {
+              backgroundColor: '#121a2a',
+              borderColor: 'rgba(122, 136, 255, 0.25)',
+              borderWidth: 1,
+              titleColor: '#f8fbff',
+              bodyColor: '#d7def2',
+            },
           },
         },
       });
@@ -295,23 +368,71 @@ export default function Dashboard() {
 
   const totalResources = resourceDistribution.totalCount;
 
-  const calculatePercentage = (value: number) => {
+  const calculatePercentage = useCallback((value: number) => {
     if (!totalResources) return '0';
     return ((value / totalResources) * 100).toFixed(0);
-  };
+  }, [totalResources]);
+
+  const coreStats = useMemo<CoreStatCard[]>(() => [
+    {
+      label: '用户总数',
+      value: overview.userCount.toLocaleString(),
+      meta: `新增${overview.userCount}人 / 注册${overview.userCount}人`,
+      trend: '今日新增 +21',
+      tone: 'primary',
+      icon: 'fa-users',
+    },
+    {
+      label: '数字人总数',
+      value: overview.digitalHumanCount.toLocaleString(),
+      meta: `系统${overview.digitalHumanCount} / 用户${overview.digitalHumanCount}`,
+      trend: '今日新增 +3',
+      tone: 'secondary',
+      icon: 'fa-robot',
+    },
+    {
+      label: '知识库总数',
+      value: overview.knowledgeCount.toLocaleString(),
+      meta: `文档${overview.knowledgeCount} / 问答${overview.knowledgeCount}`,
+      trend: '今日新增 +3',
+      tone: 'warning',
+      icon: 'fa-book',
+    },
+    {
+      label: '资源总数',
+      value: formatNumber(resourceDistribution.totalCount),
+      meta: `视频${resourceDistribution.videoCount} / 文档${resourceDistribution.documentCount} / 3D ${resourceDistribution.modelCount}`,
+      trend: '今日新增 +3',
+      tone: 'violet',
+      icon: 'fa-folder',
+    },
+    {
+      label: '交互总次数',
+      value: formatNumber(overview.interactionCount),
+      meta: '累计对话交互轮次',
+      trend: '今日 +342',
+      tone: 'success',
+      icon: 'fa-comments',
+    },
+  ], [overview, resourceDistribution]);
+
+  const storagePercent = storageStatus?.usagePercent ?? 0;
+  const storageBreakdown = storageStatus?.details ?? [];
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-header">
-        <h1 className="dashboard-title">数据概览</h1>
-        <p className="dashboard-subtitle">系统核心数据、资源分布与运行状态监测</p>
-        <div className="dashboard-meta">
-          <i className="fas fa-sync-alt"></i>
-          <span>最后刷新：{lastRefreshTime}</span>
+    <div className="dashboard dashboard-theme">
+      <header className="dashboard-hero">
+        <div>
+          <h1 className="dashboard-title">数据概览</h1>
+          <p className="dashboard-subtitle">管理系统数据统计与状态监测</p>
+          <div className="dashboard-meta">
+            <i className="fas fa-clock-rotate-left"></i>
+            <span>最后刷新：{lastRefreshTime}</span>
+          </div>
         </div>
-      </div>
+      </header>
 
-      <section>
+      <section className="dashboard-section">
         <div className="section-header">
           <h2 className="section-title">
             <i className="fas fa-chart-bar"></i>
@@ -319,73 +440,57 @@ export default function Dashboard() {
             <span className="section-badge">实时</span>
           </h2>
         </div>
+
         <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-header">
-              <div className="stat-info">
-                <div className="stat-label">用户总数</div>
-                <div className="stat-value primary">{overview.userCount.toLocaleString()}</div>
-                <div className="stat-description">系统注册用户</div>
+          {coreStats.map((item) => (
+            <article className={`stat-card tone-${item.tone}`} key={item.label}>
+              <div className="stat-card-head">
+                <div>
+                  <div className="stat-label">{item.label}</div>
+                  <div className="stat-value">{item.value}</div>
+                  <div className="stat-meta">{item.meta}</div>
+                </div>
+                <div className="stat-icon">
+                  <i className={`fas ${item.icon}`}></i>
+                </div>
               </div>
-              <div className="stat-icon primary">
-                <i className="fas fa-users"></i>
+              <div className="stat-divider"></div>
+              <div className="stat-footer">
+                <span className="stat-trend">
+                  <i className="fas fa-arrow-trend-up"></i>
+                  {item.trend}
+                </span>
               </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-header">
-              <div className="stat-info">
-                <div className="stat-label">数字人总数</div>
-                <div className="stat-value secondary">{overview.digitalHumanCount}</div>
-                <div className="stat-description">当前启用的数字人</div>
-              </div>
-              <div className="stat-icon secondary">
-                <i className="fas fa-robot"></i>
-              </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-header">
-              <div className="stat-info">
-                <div className="stat-label">知识库总数</div>
-                <div className="stat-value accent">{overview.knowledgeCount}</div>
-                <div className="stat-description">文档库与问答库总和</div>
-              </div>
-              <div className="stat-icon accent">
-                <i className="fas fa-book"></i>
-              </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-header">
-              <div className="stat-info">
-                <div className="stat-label">交互总次数</div>
-                <div className="stat-value success">{formatNumber(overview.interactionCount)}</div>
-                <div className="stat-description">累计对话交互轮次</div>
-              </div>
-              <div className="stat-icon success">
-                <i className="fas fa-comments"></i>
-              </div>
-            </div>
-          </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section>
+      <section className="dashboard-section">
         <div className="section-header">
           <h2 className="section-title">
             <i className="fas fa-chart-line"></i>
             系统数据分析
           </h2>
         </div>
-        <div className="charts-grid">
-          <div className="chart-card">
-            <div className="chart-card-header">
-              <h3 className="chart-card-title">数字人使用趋势</h3>
-              <div className="chart-card-filters">
+
+        <div className="analytics-grid">
+          <article className="panel-card chart-panel trend-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">数字人使用趋势</h3>
+              <div className="panel-actions">
+                <select
+                  className="chart-select"
+                  value={digitalHumanFilter}
+                  onChange={(event) => setDigitalHumanFilter(event.target.value)}
+                >
+                  <option value="all">全部数字人</option>
+                  {digitalHumanOptions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
                 <select
                   className="chart-select"
                   value={trendTimeFilter}
@@ -394,7 +499,12 @@ export default function Dashboard() {
                     setTrendTimeFilter(value);
                     setShowTrendDateRange(value === 'custom');
                     if (value !== 'custom') {
-                      void fetchTrend(value);
+                      void fetchTrend(
+                        value,
+                        undefined,
+                        undefined,
+                        digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
+                      );
                     }
                   }}
                 >
@@ -441,33 +551,43 @@ export default function Dashboard() {
                 </div>
                 <button
                   type="button"
-                  className="chart-select"
-                  onClick={() => void fetchTrend('custom', trendDateRange.start, trendDateRange.end)}
+                  className="chart-select chart-button"
+                  onClick={() =>
+                    void fetchTrend(
+                      'custom',
+                      trendDateRange.start,
+                      trendDateRange.end,
+                      digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
+                    )
+                  }
                 >
                   查询
                 </button>
               </div>
             )}
 
-            <div className="chart-container">
+            <div className="chart-container trend-container">
               <canvas ref={trendChartCanvasRef}></canvas>
             </div>
+
             <div className="chart-card-legend">
               <div className="legend-item">
                 <div className="legend-dot primary"></div>
                 <span className="legend-label">交互次数</span>
               </div>
-              <div className="legend-note">当前已加载 {trendData.length} 个时间点</div>
+              <div className="legend-note">已加载 {trendData.length} 个时间点</div>
             </div>
-          </div>
+          </article>
 
-          <div className="chart-card">
-            <h3 className="chart-card-title" style={{ marginBottom: 'var(--spacing-lg)' }}>
-              资源类型分布
-            </h3>
-            <div className="chart-container">
+          <article className="panel-card chart-panel pie-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">资源类型分布</h3>
+            </div>
+
+            <div className="chart-container pie-container">
               <canvas ref={pieChartCanvasRef}></canvas>
             </div>
+
             <div className="pie-chart-legend">
               <div className="legend-item">
                 <div className="legend-dot primary"></div>
@@ -479,25 +599,41 @@ export default function Dashboard() {
               </div>
               <div className="legend-item">
                 <div className="legend-dot warning"></div>
-                <span>3D 模型 {calculatePercentage(resourceDistribution.modelCount)}%</span>
+                <span>3D模型 {calculatePercentage(resourceDistribution.modelCount)}%</span>
               </div>
             </div>
-          </div>
+          </article>
         </div>
       </section>
 
-      <section>
+      <section className="dashboard-section">
         <div className="section-header">
           <h2 className="section-title">
             <i className="fas fa-server"></i>
             系统状态监测
           </h2>
         </div>
+
         <div className="status-grid">
-          <div className="status-card">
-            <div className="status-card-header">
-              <h3 className="status-card-title">模型运行状态</h3>
+          <article className="panel-card status-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">模型运行状态</h3>
+              <div className="panel-actions" style={{ display: 'none' }}>
+                <select
+                  className="chart-select"
+                  value={modelFilter}
+                  onChange={(event) =>
+                    setModelFilter(event.target.value as 'all' | StatisticsModelRuntimeStatus)
+                  }
+                >
+                  <option value="all">全部模型</option>
+                  <option value="normal">正常</option>
+                  <option value="warning">警告</option>
+                  <option value="error">异常</option>
+                </select>
+              </div>
             </div>
+
             <div className="model-stats">
               <div className="model-stat">
                 <div className="model-stat-value primary">{modelStatus.monitoredModels}</div>
@@ -505,16 +641,16 @@ export default function Dashboard() {
               </div>
               <div className="model-stat">
                 <div className="model-stat-value success">{modelStatus.successRate.toFixed(1)}%</div>
-                <div className="model-stat-label">整体可达率</div>
+                <div className="model-stat-label">整体成功率</div>
               </div>
               <div className="model-stat">
                 <div className="model-stat-value info">
                   {modelStatus.usageAvailable ? formatNumber(modelStatus.totalTokens) : '--'}
                 </div>
-                <div className="model-stat-label">Token 总数</div>
+                <div className="model-stat-label">Token总数</div>
               </div>
               <div className="model-stat">
-                <div className="model-stat-value default">{formatNumber(modelStatus.totalCalls)}</div>
+                <div className="model-stat-value neutral">{formatNumber(modelStatus.totalCalls)}</div>
                 <div className="model-stat-label">调用次数</div>
               </div>
             </div>
@@ -526,12 +662,12 @@ export default function Dashboard() {
                   <div className="model-item" key={`${model.name}-${index}`}>
                     <div className="model-item-left">
                       <div className={`model-status-dot ${badge.dot}`}></div>
-                      <div>
+                      <div className="model-copy">
                         <div className="model-name">{model.name}</div>
                         <div className="model-stat-info">
-                          Tokens: {model.usageAvailable ? formatNumber(model.totalTokens) : '--'}
-                          <span className="model-stat-divider"> | </span>
-                          Calls: {formatNumber(model.totalCalls)}
+                          状态 {model.statusText}
+                          <span className="model-stat-divider">·</span>
+                          调用 {formatNumber(model.totalCalls)} 次
                         </div>
                       </div>
                     </div>
@@ -544,96 +680,76 @@ export default function Dashboard() {
             </div>
 
             {!modelStatus.usageAvailable && (
-              <div style={{ marginTop: '12px', color: 'rgba(255,255,255,0.45)', fontSize: '12px' }}>
-                当前版本还没有采集三个模型各自的真实 Token 用量，因此这里只能真实显示为 `--`。
+              <div className="panel-note">
+                当前版本还没有每个模型的真实 Token 统计源，所以这里只能显示 `--`。
               </div>
             )}
-          </div>
+          </article>
 
-          <div className="status-card">
-            <h3 className="status-card-title" style={{ marginBottom: 'var(--spacing-lg)' }}>
-              存储使用状态
-            </h3>
+          <article className="panel-card status-panel">
+            <div className="panel-header">
+              <h3 className="panel-title">存储使用状态</h3>
+            </div>
+
             {storageStatus ? (
-              <div style={{ padding: '20px' }}>
-                <div style={{ marginBottom: '20px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '14px' }}>使用率</span>
-                    <span style={{ color: 'rgba(255,255,255,0.9)', fontSize: '14px', fontWeight: '600' }}>
-                      {storageStatus.usagePercent.toFixed(1)}%
-                    </span>
+              <div className="storage-panel-body">
+                <div className="storage-summary">
+                  <div className="storage-summary-row">
+                    <span>系统总容量</span>
+                    <strong>{formatBytes(storageStatus.totalSpace)}</strong>
                   </div>
-                  <div style={{ height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${storageStatus.usagePercent}%`,
-                        backgroundColor:
-                          storageStatus.usagePercent > 80
-                            ? '#ef4444'
-                            : storageStatus.usagePercent > 60
-                              ? '#f59e0b'
-                              : '#10b981',
-                        borderRadius: '4px',
-                        transition: 'width 0.3s ease',
-                      }}
-                    ></div>
+                  <div className="storage-summary-row">
+                    <span>已用容量</span>
+                    <strong className="used">
+                      {formatBytes(storageStatus.usedSpace)} ({storagePercent.toFixed(0)}%)
+                    </strong>
+                  </div>
+                  <div className="storage-summary-row">
+                    <span>剩余容量</span>
+                    <strong className="free">
+                      {formatBytes(storageStatus.availableSpace)} ({(100 - storagePercent).toFixed(0)}%)
+                    </strong>
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginBottom: '20px' }}>
-                  <div style={{ backgroundColor: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px' }}>
-                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '4px' }}>总空间</div>
-                    <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '16px', fontWeight: '600' }}>
-                      {formatBytes(storageStatus.totalSpace)}
-                    </div>
-                  </div>
-                  <div style={{ backgroundColor: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px' }}>
-                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '4px' }}>已使用</div>
-                    <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '16px', fontWeight: '600' }}>
-                      {formatBytes(storageStatus.usedSpace)}
-                    </div>
-                  </div>
+                <div className="storage-progress">
+                  <div className="storage-progress-bar" style={{ width: `${storagePercent}%` }}></div>
                 </div>
 
-                <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
-                  {storageStatus.details.map((detail, index) => (
-                    <div
-                      key={`${detail.label}-${index}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '8px 0',
-                        borderBottom:
-                          index < storageStatus.details.length - 1
-                            ? '1px solid rgba(255,255,255,0.1)'
-                            : 'none',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <i className="fas fa-folder" style={{ color: 'rgba(255,255,255,0.3)', fontSize: '14px' }}></i>
-                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{detail.label}</span>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontWeight: '500' }}>
-                          {formatBytes(detail.size)}
+                <div className="storage-breakdown">
+                  {storageBreakdown.map((detail, index) => {
+                    const tone = getStorageTone(index);
+                    const percent = storageStatus.usedSpace
+                      ? (detail.size / storageStatus.usedSpace) * 100
+                      : 0;
+
+                    return (
+                      <div className="storage-item" key={`${detail.label}-${index}`}>
+                        <div className="storage-item-left">
+                          <span className={`storage-item-dot ${tone}`}></span>
+                          <span className="storage-item-label">{detail.label}</span>
                         </div>
-                        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px' }}>
-                          {detail.count} 个文件
+                        <div className="storage-item-right">
+                          <span className="storage-item-value">{formatBytes(detail.size)}</span>
+                          <div className="storage-item-bar">
+                            <div
+                              className={`storage-item-bar-fill ${tone}`}
+                              style={{ width: `${Math.min(percent, 100)}%` }}
+                            ></div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px', gap: '12px' }}>
-                <div className="loading-spinner" style={{ width: '32px', height: '32px' }}></div>
-                <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px', margin: 0 }}>加载中...</p>
+              <div className="dashboard-loading">
+                <div className="loading-spinner"></div>
+                <p>加载中...</p>
               </div>
             )}
-          </div>
+          </article>
         </div>
       </section>
     </div>

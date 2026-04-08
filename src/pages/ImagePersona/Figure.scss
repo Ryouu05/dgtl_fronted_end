@@ -168,6 +168,13 @@
     margin-top: 4px;
   }
 
+  .figure-meta-info {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
   .meta-item {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);

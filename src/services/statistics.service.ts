@@ -37,6 +37,11 @@ const buildTrendParams = (query: DashboardTrendQuery): Record<string, string> =>
     timeType: query.timeType,
   };
 
+  const digitalHumanId = query.digitalHumanId?.trim();
+  if (digitalHumanId && digitalHumanId !== 'all') {
+    params.digitalHumanId = digitalHumanId;
+  }
+
   const startDate = query.startDate?.trim();
   const endDate = query.endDate?.trim();
 
@@ -76,6 +81,7 @@ const buildTrendRequestKey = (query: DashboardTrendQuery): string => {
   return [
     'dashboard-trend',
     query.timeType,
+    query.digitalHumanId?.trim() || '',
     query.startDate?.trim() || '',
     query.endDate?.trim() || '',
   ].join(':');

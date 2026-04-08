@@ -9,7 +9,6 @@ import {
   RemoveDocKnowledge,
   RemoveQAItem,
   RemoveQAKnowledge,
-  SaveDocKnowledge,
   SaveQAItem,
   SaveQAKnowledge,
   ToggleQAKnowledgeStatus,
@@ -200,13 +199,7 @@ export const createDocKnowledge = async (
   const files = payload.files ?? [];
 
   if (files.length === 0) {
-    const response = await SaveDocKnowledge({
-      name: payload.name,
-      description: payload.description,
-      ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
-    });
-
-    return resolveKnowledgeId(response?.result, '?????????');
+    throw new Error('文档知识库新接口要求至少上传一个文件');
   }
 
   let firstDocumentId = '';
@@ -317,11 +310,10 @@ export const uploadDocKnowledgeFile = async (
   file: File,
   onUploadProgress?: (e: ProgressEvent) => void,
 ): Promise<void> => {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('kbId', kbId);
-
-  await UploadDocKnowledgeFile(formData, onUploadProgress);
+  void kbId;
+  void file;
+  void onUploadProgress;
+  throw new Error('标准文档知识库暂不支持在详情页向现有文档追加上传，请返回列表重新新建文档');
 };
 
 export const deleteDocKnowledgeFile = async (id: string): Promise<void> => {

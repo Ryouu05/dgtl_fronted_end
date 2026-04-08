@@ -6,7 +6,6 @@ import type {
   SaveApplicationPayload,
   UpdateApplicationPayload,
 } from '@/types/application.types';
-import { withUploadSubdir } from '@/utils/upload-url';
 
 type RecordLike = Record<string, unknown>;
 
@@ -124,17 +123,11 @@ export const mapApplicationDto = (input: unknown): ApplicationDto => {
       ['callbackUrl', 'CallbackUrl', 'clientLink', 'ClientLink'],
       DEFAULT_APP_INFO_STATE.clientLink,
     ),
-    appIconUrl: withUploadSubdir(
-      pickString(record, ['appLogo', 'AppLogo', 'appIconUrl', 'AppIconUrl']),
-    ),
-    demoVideoUrl: withUploadSubdir(
-      pickString(record, ['demoVideoUrl', 'DemoVideoUrl', 'videoUrl', 'VideoUrl']),
-    ),
-    wechatQrUrl: withUploadSubdir(
-      pickString(
-        record,
-        ['wechatQrUrl', 'WechatQrUrl', 'qrCodeUrl', 'QrCodeUrl', 'wechatQrcode', 'WechatQrcode'],
-      ),
+    appIconUrl: pickString(record, ['appLogo', 'AppLogo', 'appIconUrl', 'AppIconUrl']),
+    demoVideoUrl: pickString(record, ['demoVideoUrl', 'DemoVideoUrl', 'videoUrl', 'VideoUrl']),
+    wechatQrUrl: pickString(
+      record,
+      ['wechatQrUrl', 'WechatQrUrl', 'qrCodeUrl', 'QrCodeUrl', 'wechatQrcode', 'WechatQrcode'],
     ),
     createTime: toTimestamp(
       pickValue(record, ['createTime', 'CreateTime', 'createAt', 'CreateAt']),
@@ -178,12 +171,10 @@ export const extractApplicationId = (source: unknown): string => {
 
 export const extractUploadedFileUrl = (source: unknown): string => {
   if (typeof source === 'string' || typeof source === 'number') {
-    return withUploadSubdir(String(source));
+    return String(source);
   }
 
-  return withUploadSubdir(
-    pickString(source, ['url', 'Url', 'data', 'fileUrl', 'file_url', 'path', 'Path']),
-  );
+  return pickString(source, ['url', 'Url', 'data', 'fileUrl', 'file_url', 'path', 'Path']);
 };
 
 export const toSaveApplicationPayload = (
