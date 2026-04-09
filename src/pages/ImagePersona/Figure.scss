@@ -9,7 +9,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 20px;
-    align-items: start; // 让卡片顶部对齐，保持各自高度不受同行卡片影响
+    align-items: stretch; // 让同一行卡片等高拉伸
   }
 
   // 容器样式
@@ -36,6 +36,7 @@
     cursor: pointer;
     display: flex;
     flex-direction: column;
+    height: 100%;
 
     [data-theme="dark"] & {
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -217,7 +218,7 @@
   .figure-card-actions {
     display: flex;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: auto;
     padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
   }

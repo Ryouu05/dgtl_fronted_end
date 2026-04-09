@@ -16,6 +16,7 @@
   background: var(--color-bg-secondary);
   transition: all 0.2s ease;
   cursor: default;
+  justify-content: space-between;
 
   // 暗色主题悬停效果
   [data-theme="dark"] & {
