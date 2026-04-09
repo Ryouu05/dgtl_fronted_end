@@ -19,6 +19,7 @@ export interface FigureDto {
   previewUrl: string;
   sourceImageUrl: string;
   taskStatus: number;
+  taskId?: string;
 }
 
 export interface FigureListDto {
@@ -126,6 +127,15 @@ export interface CreateFigurePayload {
   uploadVideos: FigureUploadVideosMap;
   resourceOwnerId?: string;
   enabled: boolean;
+}
+
+export interface CreateFigureResult {
+  id: string;
+  taskStatus: number;
+  createType: number;
+  previewUrl: string;
+  sourceImageUrl: string;
+  taskId?: string;
 }
 
 export interface UpdateFigurePayload {

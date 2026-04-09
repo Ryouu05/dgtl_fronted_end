@@ -319,7 +319,7 @@ export const mapAIAssistantQAKnowledgeItemFile = (
   kbId: string,
 ): AIAssistantKnowledgeBaseFile => ({
   id: item.id,
-  fileName: item.question || '鏈煡闂瓟',
+  fileName: item.question || '未知问答',
   fileSize: 0,
   status: 'completed',
   createTime: 0,

@@ -1,6 +1,7 @@
 import {
   GetFigure,
   GetFigureList,
+  GetFigureTaskStatus,
   GetFigureVideoList,
   RemoveFigure,
   SaveFigure,
@@ -21,6 +22,7 @@ import {
 } from '@/services/mappers/figure.mapper';
 import type {
   CreateFigurePayload,
+  CreateFigureResult,
   FigureEditViewData,
   FigureListQuery,
   FigureListViewData,
@@ -61,30 +63,14 @@ const filterFigureItemsByTab = <T extends { userId: string }>(
   });
 };
 
-const normalizeUploadedFigureUrl = (url: string): string => {
-  const value = url.trim();
-  if (!value) {
-    return '';
-  }
-
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
-  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
-
-  return value.replace(/https?:\/\/[^/]+/i, apiOrigin);
-};
-
 const uploadFigureImageAsset = async (
   file: File,
-  removeBackground: boolean,
 ): Promise<string> => {
   const formData = new FormData();
   formData.append('file', file);
-  if (removeBackground) {
-    formData.append('removeBackground', '1');
-  }
 
   const response = await UploadFigureImage(formData);
-  const imageUrl = normalizeUploadedFigureUrl(response?.result?.url || '');
+  const imageUrl = response?.result?.url || '';
 
   if (!imageUrl) {
     throw new Error('图片上传失败，请重试');
@@ -96,6 +82,7 @@ const uploadFigureImageAsset = async (
 const uploadCreateFigureVideos = async (
   avatarId: string,
   uploadVideos: FigureUploadVideosMap,
+  removeBackground: boolean,
 ): Promise<void> => {
   for (const [actionType, groups] of Object.entries(uploadVideos)) {
     if (!groups?.length) {
@@ -120,6 +107,9 @@ const uploadCreateFigureVideos = async (
         formData.append('file', fileInfo.file);
         formData.append('triggerWords', group.triggers || '');
         formData.append('processVideo', 'true');
+        if (removeBackground) {
+          formData.append('removeBackground', 'true');
+        }
 
         await UploadFigureVideo(formData);
       }
@@ -202,7 +192,7 @@ export const fetchFigureEditViewData = async (
 
 export const createFigure = async (
   payload: CreateFigurePayload,
-): Promise<string> => {
+): Promise<CreateFigureResult> => {
   const imageFile = payload.imageFile;
   if (!(imageFile instanceof File)) {
     throw new Error('请上传形象图片');
@@ -210,7 +200,6 @@ export const createFigure = async (
 
   const imageUrl = await uploadFigureImageAsset(
     imageFile,
-    payload.removeBackground,
   );
 
   const savePayload = {
@@ -219,6 +208,7 @@ export const createFigure = async (
     description: payload.description,
     createType: payload.createType,
     imageUrl,
+    removeBackground: payload.removeBackground,
     enabled: payload.enabled,
     ...(payload.resourceOwnerId !== undefined
       ? { resourceOwnerId: payload.resourceOwnerId }
@@ -229,21 +219,33 @@ export const createFigure = async (
     ? await SaveFigureByAI({
       ...savePayload,
       aiPrompt: payload.aiPrompt,
-      prompt: payload.aiPrompt,
     })
     : await SaveFigure(savePayload);
 
-  const avatarId = response?.result?.trim() || '';
+  const createdFigure = response?.result;
+  const avatarId = createdFigure?.id?.trim() || '';
 
   if (payload.createType === CREATE_TYPE.UPLOAD) {
     if (!avatarId) {
       throw new Error('创建成功，但未返回形象 ID');
     }
 
-    await uploadCreateFigureVideos(avatarId, payload.uploadVideos);
+    await uploadCreateFigureVideos(avatarId, payload.uploadVideos, payload.removeBackground);
   }
 
-  return avatarId;
+  return {
+    id: avatarId,
+    taskStatus: createdFigure?.taskStatus ?? 0,
+    createType: createdFigure?.createType ?? (payload.createType === CREATE_TYPE.AI ? 1 : 2),
+    previewUrl: createdFigure?.previewUrl ?? '',
+    sourceImageUrl: createdFigure?.sourceImageUrl ?? imageUrl,
+    taskId: createdFigure?.taskId,
+  };
+};
+
+export const fetchFigureTaskStatus = async (id: string): Promise<number> => {
+  const response = await GetFigureTaskStatus({ id });
+  return response?.result ?? 0;
 };
 
 export const updateFigure = async (
@@ -264,9 +266,9 @@ export const updateFigure = async (
 export const replaceFigureImage = async (
   id: string,
   file: File,
-  removeBackground: boolean,
+  _removeBackground: boolean,
 ): Promise<string> => {
-  const imageUrl = await uploadFigureImageAsset(file, removeBackground);
+  const imageUrl = await uploadFigureImageAsset(file);
 
   await UpdateFigure({
     id,
@@ -281,6 +283,7 @@ export const uploadFigureActionVideo = async (
   actionTypeCode: number,
   file: File,
   sort = 1,
+  removeBackground = false,
 ): Promise<void> => {
   const formData = new FormData();
   formData.append('avatarId', avatarId);
@@ -288,6 +291,9 @@ export const uploadFigureActionVideo = async (
   formData.append('sort', String(sort));
   formData.append('file', file);
   formData.append('processVideo', 'true');
+  if (removeBackground) {
+    formData.append('removeBackground', 'true');
+  }
 
   await UploadFigureVideo(formData);
 };

@@ -1,6 +1,7 @@
 // @ts-expect-error 本地 JS 请求封装暂未提供独立类型声明
 import { get, post } from '@/api/axios-init.js';
 import {
+  mapFigureCreateResult,
   mapFigureDto,
   mapFigureVideoDto,
   toSaveFigureByAiPayload,
@@ -9,6 +10,7 @@ import {
 } from '@/services/mappers/figure.mapper';
 import { withUploadSubdir } from '@/utils/upload-url';
 import type {
+  CreateFigureResult,
   FigureDto,
   FigureListDto,
   FigureVideoDto,
@@ -83,12 +85,20 @@ const extractId = (source: unknown): string => {
 };
 
 const extractUrl = (source: unknown): string => {
+  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://192.168.0.203:10002/api/v1';
+  const apiOrigin = apiBaseUrl.replace(/\/api\/v\d+$/, '');
+
+  const normalizeOrigin = (input: string): string =>
+    input.replace(/https?:\/\/[^/]+/i, apiOrigin);
+
   if (typeof source === 'string') {
-    return withUploadSubdir(source);
+    return withUploadSubdir(normalizeOrigin(source));
   }
 
   return withUploadSubdir(
-    pickString(source, ['url', 'Url', 'previewUrl', 'PreviewUrl', 'result']),
+    normalizeOrigin(
+      pickString(source, ['url', 'Url', 'previewUrl', 'PreviewUrl', 'result']),
+    ),
   );
 };
 
@@ -102,7 +112,7 @@ const extractTaskStatus = (source: unknown): number => {
     return numericValue;
   }
 
-  return pickNumber(source, ['taskStatus', 'TaskStatus', 'status', 'Status'], 0);
+  return pickNumber(source, ['taskStatus', 'TaskStatus'], 0);
 };
 
 const normalizeListResult = (
@@ -136,6 +146,18 @@ const normalizeDetailResult = (
   response: FigureEnvelope<unknown>,
 ): FigureEnvelope<FigureDto> => {
   const result = mapFigureDto(response?.result ?? response?.data);
+
+  return {
+    ...response,
+    result,
+    data: result,
+  };
+};
+
+const normalizeCreateResult = (
+  response: FigureEnvelope<unknown>,
+): FigureEnvelope<CreateFigureResult> => {
+  const result = mapFigureCreateResult(response?.result ?? response?.data);
 
   return {
     ...response,
@@ -211,18 +233,18 @@ export const GetFigureVideoList = async (params: { id?: string; avatarId?: strin
     }) as FigureEnvelope<unknown>,
   );
 
-export const GetFigureTaskStatus = async (params: { id?: string; taskId?: string }) =>
+export const GetFigureTaskStatus = async (params: { id: string }) =>
   normalizeTaskStatusResult(
     await get('/Avatar/taskStatus', params) as FigureEnvelope<unknown>,
   );
 
 export const SaveFigure = async (data: Params) =>
-  normalizeIdResult(
+  normalizeCreateResult(
     await post('/Avatar/save', toSaveFigurePayload(data)) as FigureEnvelope<unknown>,
   );
 
 export const SaveFigureByAI = async (data: Params) =>
-  normalizeIdResult(
+  normalizeCreateResult(
     await post('/Avatar/saveByAI', toSaveFigureByAiPayload(data)) as FigureEnvelope<unknown>,
   );
 

@@ -1,5 +1,6 @@
 import { CREATE_TYPE_VALUE } from '@/config';
 import type {
+  CreateFigureResult,
   FigureDetailViewData,
   FigureDto,
   FigureFormState,
@@ -199,6 +200,20 @@ export const mapFigureDto = (input: unknown): FigureDto => {
     previewUrl: withUploadSubdir(previewUrl),
     sourceImageUrl: withUploadSubdir(sourceImageUrl || previewUrl),
     taskStatus: pickNumber(record, ['taskStatus', 'TaskStatus'], 0),
+    taskId: pickString(record, ['taskId', 'TaskId']),
+  };
+};
+
+export const mapFigureCreateResult = (input: unknown): CreateFigureResult => {
+  const figure = mapFigureDto(input);
+
+  return {
+    id: figure.id,
+    taskStatus: figure.taskStatus,
+    createType: figure.createType,
+    previewUrl: figure.previewUrl,
+    sourceImageUrl: figure.sourceImageUrl,
+    taskId: figure.taskId,
   };
 };
 
@@ -334,11 +349,10 @@ export const toSaveFigurePayload = (input: RecordLike): RecordLike => {
 
 export const toSaveFigureByAiPayload = (input: RecordLike): RecordLike => {
   const payload = toSaveFigurePayload(input);
-  const prompt = pickString(input, ['prompt', 'aiPrompt']);
+  const prompt = pickString(input, ['aiPrompt', 'prompt']);
   const removeBackground = getByPath(input, 'removeBackground');
 
   if (prompt) {
-    payload.prompt = prompt;
     payload.aiPrompt = prompt;
   }
 
