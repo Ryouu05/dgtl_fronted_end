@@ -497,6 +497,82 @@
   color: rgba(215, 222, 242, 0.28);
 }
 
+.model-cost-info {
+  margin-top: 8px;
+}
+
+.model-cost-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.model-cost-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(139, 162, 210, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.model-cost-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #655df6, #4182f0);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+
+  &.usage-bar {
+    background: linear-gradient(90deg, #1bd39a, #4182f0);
+  }
+
+  &.calls-bar {
+    background: linear-gradient(90deg, #f7a71a, #ff6b6b);
+  }
+
+  &.empty-bar {
+    background: rgba(139, 162, 210, 0.2);
+  }
+}
+
+.model-cost-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--dashboard-muted);
+  min-width: 80px;
+  justify-content: flex-end;
+}
+
+.model-cost-value {
+  font-weight: 600;
+  color: #f7f9ff;
+
+  &.empty-text {
+    color: var(--dashboard-dim);
+    font-weight: 400;
+  }
+}
+
+.model-cost-percent {
+  color: var(--dashboard-dim);
+  font-size: 10px;
+}
+
+.model-cost-usage {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--dashboard-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-usage-text {
+  color: var(--dashboard-muted);
+  font-size: 11px;
+}
+
 .model-badge {
   display: inline-flex;
   align-items: center;

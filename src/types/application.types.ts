@@ -1,5 +1,6 @@
 export interface ApplicationDto {
   id: string;
+  appKey: string;
   appName: string;
   appVersion: string;
   clientLink: string;

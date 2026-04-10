@@ -112,6 +112,7 @@ export const mapApplicationDto = (input: unknown): ApplicationDto => {
   return {
     ...record,
     id: pickString(record, ['id', 'Id', 'applicationId', 'ApplicationId', 'baseEntity.id']),
+    appKey: pickString(record, ['appKey', 'AppKey', 'app_key']),
     appName: pickString(record, ['appName', 'AppName', 'name', 'Name'], DEFAULT_APP_INFO_STATE.appName),
     appVersion: pickString(
       record,

@@ -347,6 +347,8 @@ export const mapStatisticsModelDetailDto = (input: unknown): StatisticsModelDeta
       ['usageAvailable', 'UsageAvailable', 'hasUsage', 'HasUsage'],
       totalTokens > 0,
     ),
+    cost: pickNumber(record, ['cost', 'Cost', 'price', 'Price', 'totalCost', 'TotalCost'], 0),
+    unit: pickString(record, ['unit', 'Unit', 'usageUnit', 'UsageUnit'], ''),
   };
 };
 
@@ -356,6 +358,7 @@ export const mapStatisticsModelStatusDto = (input: unknown): StatisticsModelStat
     .map((item) => mapStatisticsModelDetailDto(item));
   const detailTokenTotal = modelDetails.reduce((sum, item) => sum + item.totalTokens, 0);
   const detailCallTotal = modelDetails.reduce((sum, item) => sum + item.totalCalls, 0);
+  const detailCostTotal = modelDetails.reduce((sum, item) => sum + item.cost, 0);
   const totalTokens = pickNumber(
     record,
     ['totalTokens', 'TotalTokens', 'tokenCount', 'TokenCount'],
@@ -365,6 +368,11 @@ export const mapStatisticsModelStatusDto = (input: unknown): StatisticsModelStat
     record,
     ['totalCalls', 'TotalCalls', 'callCount', 'CallCount'],
     detailCallTotal,
+  );
+  const totalCost = pickNumber(
+    record,
+    ['totalCost', 'TotalCost', 'totalPrice', 'TotalPrice'],
+    detailCostTotal,
   );
   const usageAvailableFallback = modelDetails.some((item) => item.usageAvailable) || totalTokens > 0;
 
@@ -382,6 +390,7 @@ export const mapStatisticsModelStatusDto = (input: unknown): StatisticsModelStat
       ['usageAvailable', 'UsageAvailable', 'hasUsage', 'HasUsage'],
       usageAvailableFallback,
     ),
+    totalCost,
     modelDetails,
   };
 };
@@ -452,6 +461,7 @@ export const createEmptyDashboardModelStatusViewData =
     totalTokens: 0,
     totalCalls: 0,
     usageAvailable: false,
+    totalCost: 0,
     modelDetails: [],
   });
 
@@ -513,6 +523,8 @@ export const mapDashboardModelDetailViewData = (
   totalTokens: detail.totalTokens,
   totalCalls: detail.totalCalls,
   usageAvailable: detail.usageAvailable,
+  cost: detail.cost,
+  unit: detail.unit,
 });
 
 export const mapDashboardModelStatusViewData = (
@@ -523,6 +535,7 @@ export const mapDashboardModelStatusViewData = (
   totalTokens: modelStatus.totalTokens,
   totalCalls: modelStatus.totalCalls,
   usageAvailable: modelStatus.usageAvailable,
+  totalCost: modelStatus.totalCost,
   modelDetails: modelStatus.modelDetails.map((item) => mapDashboardModelDetailViewData(item)),
 });
 

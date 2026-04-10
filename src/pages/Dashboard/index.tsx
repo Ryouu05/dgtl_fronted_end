@@ -74,6 +74,82 @@ function formatDecimal(value: number, precision = 1) {
   return value.toFixed(precision);
 }
 
+function formatCurrency(value: number) {
+  if (!Number.isFinite(value) || value === 0) return '¥0.00';
+  return `¥${value.toFixed(2)}`;
+}
+
+function formatUsageValue(value: number, unit: string) {
+  const normalizedUnit = unit.trim().toLowerCase();
+  if (!Number.isFinite(value) || value <= 0) return '';
+
+  if (
+    normalizedUnit === '秒' ||
+    normalizedUnit === 'sec' ||
+    normalizedUnit === 'second' ||
+    normalizedUnit === 'seconds'
+  ) {
+    if (value >= 60) {
+      const minutes = Math.floor(value / 60);
+      const seconds = Math.round(value % 60);
+      return `${minutes} 分 ${seconds} 秒`;
+    }
+    return `${formatNumber(value)} 秒`;
+  }
+
+  if (normalizedUnit === '字符' || normalizedUnit === 'char' || normalizedUnit === 'chars') {
+    return `${formatNumber(value)} 字符`;
+  }
+
+  if (normalizedUnit === 'token' || normalizedUnit === 'tokens') {
+    return `${formatNumber(value)} Tokens`;
+  }
+
+  return `${formatNumber(value)} ${unit}`;
+}
+
+function getUsageLabel(unit: string) {
+  const normalizedUnit = unit.trim().toLowerCase();
+  if (
+    normalizedUnit === '秒' ||
+    normalizedUnit === 'sec' ||
+    normalizedUnit === 'second' ||
+    normalizedUnit === 'seconds'
+  ) {
+    return '音频时长';
+  }
+  if (normalizedUnit === '字符' || normalizedUnit === 'char' || normalizedUnit === 'chars') {
+    return '字符消耗';
+  }
+  if (normalizedUnit === 'token' || normalizedUnit === 'tokens') {
+    return 'Token 消耗';
+  }
+  return '用量消耗';
+}
+
+function resolveUsageUnit(unit: string, modelName: string) {
+  if (unit.trim()) {
+    return unit;
+  }
+
+  const normalizedName = modelName.trim().toLowerCase();
+  if (normalizedName.includes('llm')) {
+    return 'tokens';
+  }
+  if (normalizedName.includes('tts')) {
+    return '字符';
+  }
+  if (normalizedName.includes('asr')) {
+    return '秒';
+  }
+  return unit;
+}
+
+function calculateCostPercentage(cost: number, totalCost: number) {
+  if (!totalCost || !cost) return 0;
+  return Math.min((cost / totalCost) * 100, 100);
+}
+
 function formatDateValue(date: Date | null): string {
   if (!date) return '';
 
@@ -448,6 +524,13 @@ export default function Dashboard() {
 
   const storagePercent = storageStatus?.usagePercent ?? 0;
   const storageBreakdown = storageStatus?.details ?? [];
+  const maxModelUsage = useMemo(() => {
+    const usageList = modelStatus.modelDetails
+      .map((item) => item.totalTokens)
+      .filter((value) => Number.isFinite(value) && value > 0);
+
+    return usageList.length > 0 ? Math.max(...usageList) : 0;
+  }, [modelStatus.modelDetails]);
 
   return (
     <div className="dashboard dashboard-theme">
@@ -724,10 +807,10 @@ export default function Dashboard() {
                 <div className="model-stat-label">整体成功率</div>
               </div>
               <div className="model-stat">
-                <div className="model-stat-value info">
-                  {modelStatus.usageAvailable ? formatNumber(modelStatus.totalTokens) : '--'}
+                <div className="model-stat-value accent">
+                  {modelStatus.usageAvailable ? formatCurrency(modelStatus.totalCost) : '--'}
                 </div>
-                <div className="model-stat-label">Token 总数</div>
+                <div className="model-stat-label">总花费</div>
               </div>
               <div className="model-stat">
                 <div className="model-stat-value neutral">{formatNumber(modelStatus.totalCalls)}</div>
@@ -738,6 +821,15 @@ export default function Dashboard() {
             <div className="model-list">
               {modelStatus.modelDetails.map((model, index) => {
                 const badge = getStatusBadge(model.status);
+                const totalCostForCalc = modelStatus.totalCost > 0 ? modelStatus.totalCost : 1;
+                const costPercentage = calculateCostPercentage(model.cost, totalCostForCalc);
+                const usageUnit = resolveUsageUnit(model.unit, model.name);
+                const usagePercentage =
+                  maxModelUsage > 0 && model.totalTokens > 0
+                    ? Math.min((model.totalTokens / maxModelUsage) * 100, 100)
+                    : 0;
+                const usageText = formatUsageValue(model.totalTokens, usageUnit);
+                const usageLabel = getUsageLabel(usageUnit);
                 return (
                   <div className="model-item" key={`${model.name}-${index}`}>
                     <div className="model-item-left">
@@ -748,7 +840,71 @@ export default function Dashboard() {
                           状态：{model.statusText}
                           <span className="model-stat-divider">·</span>
                           调用 {formatNumber(model.totalCalls)} 次
+                          {model.totalTokens > 0 && usageText && (
+                            <>
+                              <span className="model-stat-divider">·</span>
+                              {usageLabel} {usageText}
+                            </>
+                          )}
                         </div>
+                        {model.cost > 0 ? (
+                          <div className="model-cost-info">
+                            <div className="model-cost-bar-container">
+                              <div className="model-cost-bar">
+                                <div
+                                  className="model-cost-bar-fill"
+                                  style={{ width: `${costPercentage}%` }}
+                                ></div>
+                              </div>
+                              <div className="model-cost-text">
+                                <span className="model-cost-value">{formatCurrency(model.cost)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ) : model.totalTokens > 0 && usageText ? (
+                          <div className="model-cost-info">
+                            <div className="model-cost-bar-container">
+                              <div className="model-cost-bar">
+                                <div
+                                  className="model-cost-bar-fill usage-bar"
+                                  style={{ width: `${usagePercentage}%` }}
+                                ></div>
+                              </div>
+                              <div className="model-cost-text">
+                                <span className="model-cost-value">{usageLabel} {usageText}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ) : model.totalCalls > 0 ? (
+                          <div className="model-cost-info">
+                            <div className="model-cost-bar-container">
+                              <div className="model-cost-bar">
+                                <div
+                                  className="model-cost-bar-fill calls-bar"
+                                  style={{ width: '100%' }}
+                                ></div>
+                              </div>
+                              <div className="model-cost-text">
+                                <span className="model-cost-value">调用 {formatNumber(model.totalCalls)} 次</span>
+                                <span className="model-cost-percent">统计中</span>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="model-cost-info">
+                            <div className="model-cost-bar-container">
+                              <div className="model-cost-bar">
+                                <div
+                                  className="model-cost-bar-fill empty-bar"
+                                  style={{ width: '0%' }}
+                                ></div>
+                              </div>
+                              <div className="model-cost-text">
+                                <span className="model-cost-value empty-text">暂无使用数据</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="model-item-right">
@@ -833,5 +989,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-

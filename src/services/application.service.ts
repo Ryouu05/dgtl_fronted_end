@@ -18,7 +18,19 @@ import type {
 
 const APPLICATION_LIST_PARAMS = {
   pageNum: 1,
-  pageSize: 1,
+  pageSize: 20,
+};
+
+const hasApplicationAssets = (application: ApplicationInfoState | null | undefined): boolean => {
+  if (!application) {
+    return false;
+  }
+
+  return Boolean(
+    application.appIconUrl?.trim() ||
+      application.demoVideoUrl?.trim() ||
+      application.wechatQrUrl?.trim(),
+  );
 };
 
 const uploadApplicationAsset = async (
@@ -45,7 +57,12 @@ export { createDefaultApplicationManagementData };
 
 export const fetchApplicationManagementData = async (): Promise<ApplicationManagementData> => {
   const response = await GetApplicationList(APPLICATION_LIST_PARAMS);
-  const application = response?.result?.records?.[0] ?? null;
+  const applications = response?.result?.records ?? [];
+  const application =
+    applications.find((item) => hasApplicationAssets(item)) ??
+    applications.find((item) => item.clientLink?.trim()) ??
+    applications[0] ??
+    null;
 
   return mapApplicationManagementData(application);
 };

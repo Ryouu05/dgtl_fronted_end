@@ -183,6 +183,21 @@ function getErrorMessage(error) {
   );
 }
 
+function shouldAttachAppKey(url) {
+  if (!url) {
+    return false;
+  }
+
+  const normalizedUrl = normalizeRequestUrl(String(url));
+  return (
+    normalizedUrl.startsWith('dashscope/') ||
+    normalizedUrl.startsWith('volcengine/') ||
+    normalizedUrl.startsWith('comfyui/') ||
+    normalizedUrl === 'apps' ||
+    normalizedUrl.startsWith('apps/')
+  );
+}
+
 function notifyError(message) {
   if (!message) {
     return;
@@ -223,12 +238,16 @@ const service = axios.create({
 service.interceptors.request.use(
   (config) => {
     const token = readAuthValue(TOKEN_STORAGE_KEY);
+    const appKey = readAuthValue('userAppKey');
 
     if (token) {
       // 确保token格式正确
       config.headers.Authorization = token.trim();
       // 同时也设置token字段，兼容后端的不同验证方式
       config.headers.token = token.trim();
+    }
+    if (appKey && shouldAttachAppKey(config.url)) {
+      config.headers['X-App-Key'] = appKey.trim();
     }
 
     // 构建完整的URL用于调试

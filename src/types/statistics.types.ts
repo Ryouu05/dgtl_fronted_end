@@ -33,6 +33,8 @@ export interface StatisticsModelDetailDto {
   totalTokens: number;
   totalCalls: number;
   usageAvailable: boolean;
+  cost: number;        // 成本（元）
+  unit: string;        // 单位：tokens/字符/秒
 }
 
 export interface StatisticsModelStatusDto {
@@ -41,6 +43,7 @@ export interface StatisticsModelStatusDto {
   totalTokens: number;
   totalCalls: number;
   usageAvailable: boolean;
+  totalCost: number;   // 总花费（元）
   modelDetails: StatisticsModelDetailDto[];
 }
 
@@ -97,6 +100,8 @@ export interface DashboardModelDetailViewData {
   totalTokens: number;
   totalCalls: number;
   usageAvailable: boolean;
+  cost: number;        // 成本（元）
+  unit: string;        // 单位：tokens/字符/秒
 }
 
 export interface DashboardModelStatusViewData {
@@ -105,6 +110,7 @@ export interface DashboardModelStatusViewData {
   totalTokens: number;
   totalCalls: number;
   usageAvailable: boolean;
+  totalCost: number;   // 总花费（元）
   modelDetails: DashboardModelDetailViewData[];
 }
 

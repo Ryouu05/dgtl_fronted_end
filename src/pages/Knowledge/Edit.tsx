@@ -47,7 +47,7 @@ const mockQaPairs: QaPair[] = [
   { id: 1, question: '你们的工作时间是什么？', answer: '我们的工作时间为周一至周五 9:00-18:00。' },
   { id: 2, question: '如何联系客服？', answer: '您可以通过在线聊天、电话 400-xxx-xxxx 或邮件 support@example.com 联系我们。' },
   { id: 3, question: '产品支持哪些平台？', answer: '目前支持 Web、iOS 和 Android 平台。' },
-  { id: 4, question: '如何修改密码？', answer: '请进入"个人设置"页面，点击"修改密码"按钮即可。' },
+  { id: 4, question: '如何修改密码？', answer: '请进入"个人中心"页面，点击"修改密码"按钮即可。' },
   { id: 5, question: '忘记密码怎么办？', answer: '请在登录页面点击"忘记密码"，通过绑定的手机号重置密码。' },
 ];
 

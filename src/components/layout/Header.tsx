@@ -62,7 +62,7 @@ export default function Header() {
           <div className="dropdown-menu">
             <Link to="/profile" className="dropdown-item">
               <i className="fas fa-user"></i>
-              <span>个人设置</span>
+              <span>个人中心</span>
             </Link>
             {/*<a className="dropdown-item">*/}
             {/*  <i className="fas fa-cog"></i>*/}
