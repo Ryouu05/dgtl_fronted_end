@@ -20,7 +20,7 @@ export default defineConfig({
     server: {
         host: '0.0.0.0', // 允许局域网访问
         port: 5174, // 固定端口号
-        strictPort: true, // 端口被占用时报错而不是自动切换
+        // strictPort: true, // 端口被占用时报错而不是自动切换
         fs: {
             strict: false
         },
