@@ -10,6 +10,7 @@ export interface AIAssistantDto {
   name: string;
   systemPrompt: string;
   greetings: string[];
+  avatarId: string;
   voiceId: string;
   knowledgeIds: string[];
   excludedFileIds: string[];
@@ -42,6 +43,7 @@ export interface AIAssistantConfigState {
   aiName: string;
   systemPrompt: string;
   greetings: string[];
+  avatarId: string;
   voiceId: string;
   knowledgeBaseIds: string[];
   excludedFileIds: string[];
@@ -76,10 +78,17 @@ export interface AIAssistantVoiceOption {
   status: number;
 }
 
+export interface AIAssistantAvatarOption {
+  id: string;
+  name: string;
+  status: number;
+}
+
 export interface SaveAIAssistantPayload {
   name: string;
   systemPrompt: string;
   greetings: string[];
+  avatarId: string;
   voiceId: string;
   knowledgeIds: string[];
   excludedFileIds: string[];

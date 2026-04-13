@@ -1,4 +1,5 @@
 import type {
+  AIAssistantAvatarOption,
   AIAssistantConfigState,
   AIAssistantDto,
   AIAssistantKnowledgeBaseFile,
@@ -16,6 +17,7 @@ import type {
   QaKnowledgeItemDto,
 } from '@/types/knowledge.types';
 import type { VoiceDto } from '@/types/voice.types';
+import type { FigureDto } from '@/types/figure.types';
 
 type RecordLike = Record<string, unknown>;
 
@@ -217,6 +219,7 @@ export const createDefaultAIAssistantConfigState = (): AIAssistantConfigState =>
   aiName: 'AI助手',
   systemPrompt: '',
   greetings: [DEFAULT_GREETING],
+  avatarId: '',
   voiceId: '',
   knowledgeBaseIds: [],
   excludedFileIds: [],
@@ -243,6 +246,7 @@ export const mapAIAssistantDto = (input: unknown): AIAssistantDto => {
       pickValue(record, ['greetings', 'Greetings']),
       [DEFAULT_GREETING],
     ),
+    avatarId: pickString(record, ['avatarId', 'AvatarId']),
     voiceId: pickString(record, ['voiceId', 'VoiceId']),
     knowledgeIds: toIdArray(
       pickValue(record, ['knowledgeIds', 'KnowledgeIds', 'knowledgeBaseIds', 'KnowledgeBaseIds']),
@@ -276,6 +280,7 @@ export const mapAIAssistantConfigState = (
   aiName: assistant.name || 'AI助手',
   systemPrompt: assistant.systemPrompt,
   greetings: assistant.greetings.length > 0 ? [...assistant.greetings] : [DEFAULT_GREETING],
+  avatarId: assistant.avatarId,
   voiceId: assistant.voiceId,
   knowledgeBaseIds: [...assistant.knowledgeIds],
   excludedFileIds: [...assistant.excludedFileIds],
@@ -334,6 +339,14 @@ export const mapAIAssistantVoiceOption = (
   status: voice.status,
 });
 
+export const mapAIAssistantAvatarOption = (
+  figure: FigureDto,
+): AIAssistantAvatarOption => ({
+  id: figure.id,
+  name: figure.name || '未命名形象',
+  status: figure.status,
+});
+
 export const toSaveAIAssistantPayload = (
   input: AIAssistantConfigState & { presetQuestions: AIAssistantPresetQuestionDto[] },
 ): SaveAIAssistantPayload => {
@@ -346,6 +359,7 @@ export const toSaveAIAssistantPayload = (
       pickValue(record, ['greetings']),
       [DEFAULT_GREETING],
     ),
+    avatarId: pickOwnedString(record, ['avatarId']),
     voiceId: pickOwnedString(record, ['voiceId']),
     knowledgeIds: toIdArray(pickValue(record, ['knowledgeBaseIds', 'knowledgeIds'])),
     excludedFileIds: toIdArray(pickValue(record, ['excludedFileIds'])),

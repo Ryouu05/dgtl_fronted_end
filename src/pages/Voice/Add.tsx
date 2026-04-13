@@ -8,9 +8,9 @@ import {
   createVoice,
   fetchVoiceCloneTaskStatus,
   fetchVoiceFormData,
-  fetchVoicePreviewBlob,
   transcribeVoiceAudio,
   updateVoice,
+  startVoiceReclone,
 } from '@/services/voice.service';
 import type { UserSelectOption } from '@/types/user.types';
 import type { VoiceFormState } from '@/types/voice.types';
@@ -94,25 +94,9 @@ export default function VoiceAdd() {
   const [micPermission, setMicPermission] = useState<PermissionState | null>(null); // 麦克风权限状态
   const [micBlockedReason, setMicBlockedReason] = useState(''); // 麦克风不可用原因（非权限拒绝）
   const audioFileInputRef = useRef<HTMLInputElement>(null); // 音频文件 input ref
-  const [isPlayingPreview, setIsPlayingPreview] = useState(false); // 试听播放状态
-  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false); // 生成试听中
   const [cloneTaskStatus, setCloneTaskStatus] = useState<number>(0); // 克隆任务状态：0=等待，1=进行中，2=完成，3=失败
-  const [previewAudioUrl, setPreviewAudioUrl] = useState('');
-  const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
-  const [previewDuration, setPreviewDuration] = useState(0);
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      if (previewAudioUrl) {
-        URL.revokeObjectURL(previewAudioUrl);
-      }
-    };
-  }, []);
+  const [recognizedText, setRecognizedText] = useState(''); // ASR识别结果，独立于试听文本
+  const [originalSampleText, setOriginalSampleText] = useState(''); // 编辑模式：保存原始试听文本，用于对比是否修改
 
   useEffect(() => {
     if (isEdit && id) {
@@ -213,6 +197,8 @@ export default function VoiceAdd() {
           ? [{ url: voice.previewImageUrl, name: '预览图', size: 0 }]
           : [],
       );
+      // 保存原始试听文本，用于对比是否修改
+      setOriginalSampleText(voice.formData.sampleText || '');
     } catch (error) {
       console.error('加载声音数据异常:', error);
       show('加载声音数据失败', { type: 'error' });
@@ -260,59 +246,6 @@ export default function VoiceAdd() {
     return currentUserId;
   };
 
-  const playGeneratedPreview = async (voiceId: string) => {
-    setIsGeneratingPreview(true);
-    setIsPlayingPreview(true);
-
-    try {
-      const blob = await fetchVoicePreviewBlob({
-        voiceId,
-        text: formData.sampleText,
-        speed: 1.0,
-        pitch: 1.0,
-      });
-      const audioUrl = URL.createObjectURL(blob);
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-      }
-      if (previewAudioUrl) {
-        URL.revokeObjectURL(previewAudioUrl);
-      }
-
-      const audio = new Audio(audioUrl);
-      previewAudioRef.current = audio;
-      setPreviewAudioUrl(audioUrl);
-      setPreviewCurrentTime(0);
-      setPreviewDuration(0);
-
-      audio.onloadedmetadata = () => {
-        setPreviewDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-      };
-      audio.ontimeupdate = () => {
-        setPreviewCurrentTime(audio.currentTime);
-      };
-      audio.onended = () => {
-        setIsPlayingPreview(false);
-        setPreviewCurrentTime(audio.duration || 0);
-      };
-      audio.onerror = () => {
-        setIsPlayingPreview(false);
-        show('试听失败，请重试', { type: 'error' });
-      };
-
-      await audio.play();
-    } catch (error) {
-      console.error('试听失败:', error);
-      setIsPlayingPreview(false);
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return;
-      }
-      show('试听失败，请重试', { type: 'error' });
-    } finally {
-      setIsGeneratingPreview(false);
-    }
-  };
-
   // 新增模式：保存声音（不触发克隆）
   const handleSave = async () => {
     // 检查是否上传了音频文件
@@ -342,7 +275,7 @@ export default function VoiceAdd() {
 
       show('声音保存成功，克隆任务已自动启动', { type: 'success' });
       setTimeout(() => {
-        navigate(`/voice/add/${voiceId}`);
+        navigate('/voice');
       }, 1500);
     } catch (error: any) {
       console.error('保存异常:', error);
@@ -370,7 +303,17 @@ export default function VoiceAdd() {
         sampleText: formData.sampleText,
         previewImage: uploadedFiles[0]?.file ?? null,
       });
-      show('保存成功', { type: 'success' });
+
+      // 检查试听文本是否被修改
+      const sampleTextChanged = originalSampleText !== formData.sampleText;
+      if (sampleTextChanged && formData.sampleText.trim()) {
+        // 试听文本被修改，触发声音克隆任务
+        await startVoiceReclone(id, formData.sampleText);
+        show('保存成功，声音克隆任务已启动', { type: 'success' });
+      } else {
+        show('保存成功', { type: 'success' });
+      }
+
       navigate('/voice?t=' + Date.now());
     } catch (error: any) {
       console.error('保存失败:', error);
@@ -529,9 +472,16 @@ export default function VoiceAdd() {
   const recognizeAudio = async (audioFile: File) => {
     setIsRecognizing(true);
     try {
-      const recognizedText = await transcribeVoiceAudio(audioFile);
-      if (recognizedText) {
-        setFormData(prev => ({ ...prev, sampleText: recognizedText }));
+      const result = await transcribeVoiceAudio(audioFile);
+      if (result) {
+        // 识别结果保存到独立的 recognizedText 状态
+        setRecognizedText(result);
+        // 只在试听文本为空或默认值时才自动填充识别结果
+        const defaultText = '您好，很高兴为您服务。';
+        if (!formData.sampleText || formData.sampleText.trim() === defaultText) {
+          setFormData(prev => ({ ...prev, sampleText: result }));
+        }
+        show(`音频识别完成：${result.substring(0, 50)}...`, { type: 'info' });
       }
     } catch (error) {
       console.error('ASR识别失败:', error);
@@ -540,43 +490,8 @@ export default function VoiceAdd() {
     }
   };
 
-  // ?????? - ????????????????????
-  const handlePreview = async () => {
-    if (!formData.sampleText.trim()) {
-      show('请输入试听文本', { type: 'error' });
-      return;
-    }
-
-    // 新增模式：提示用户需要先保存
-    if (!isEdit) {
-      show('请先点击"保存并开始克隆"按钮，保存后即可试听', { type: 'info' });
-      return;
-    }
-
-    if (!id) {
-      show('声音ID不存在', { type: 'error' });
-      return;
-    }
-
-    await playGeneratedPreview(id);
-  };
-
   const changeSampleText = () => {
     setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
-  };
-
-  const previewProgress = previewDuration > 0
-    ? Math.min((previewCurrentTime / previewDuration) * 100, 100)
-    : 0;
-
-  const formatAudioTime = (seconds: number) => {
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      return '0:00';
-    }
-
-    const minute = Math.floor(seconds / 60);
-    const second = Math.floor(seconds % 60);
-    return `${minute}:${second.toString().padStart(2, '0')}`;
   };
 
   // 加载已有数据时的 loading
@@ -766,8 +681,8 @@ export default function VoiceAdd() {
                 className="form-textarea"
                 placeholder="识别后的文本将显示在这里，您可以手动校验..."
                 rows={3}
-                value={formData.sampleText}
-                onChange={(e) => handleInputChange('sampleText', e.target.value)}
+                value={recognizedText}
+                onChange={(e) => setRecognizedText(e.target.value)}
               />
             </div>
           </div>
@@ -888,50 +803,11 @@ export default function VoiceAdd() {
                 value={formData.sampleText}
                 onChange={(e) => handleInputChange('sampleText', e.target.value)}
               />
-              <div className="preview-btn-wrapper">
-                <button
-                  type="button"
-                  className="preview-btn"
-                  onClick={handlePreview}
-                  disabled={isGeneratingPreview}
-                >
-                  {isGeneratingPreview ? (
-                    <>
-                      <i className="fas fa-spinner fa-spin"></i>
-                      生成中...
-                    </>
-                  ) : isPlayingPreview ? (
-                    <>
-                      <i className="fas fa-volume-up"></i>
-                      播放中...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-play"></i>
-                      试听
-                    </>
-                  )}
-                </button>
-                {cloneTaskStatus !== 0 && (
-                  <span className="preview-hint">
-                    {cloneTaskStatus === 1 && '克隆任务进行中...'}
-                    {cloneTaskStatus === 2 && '克隆完成'}
-                    {cloneTaskStatus === 3 && '克隆失败'}
-                  </span>
-                )}
-              </div>
-              {(isGeneratingPreview || previewAudioUrl) && (
-                <div className="preview-progress-card">
-                  <div className="preview-progress-header">
-                    <span>{isGeneratingPreview ? '正在生成试听音频...' : '试听进度'}</span>
-                    <span>{formatAudioTime(previewCurrentTime)} / {formatAudioTime(previewDuration)}</span>
-                  </div>
-                  <div className="preview-progress-track">
-                    <div
-                      className="preview-progress-fill"
-                      style={{ width: `${previewProgress}%` }}
-                    ></div>
-                  </div>
+              {isEdit && cloneTaskStatus !== 0 && (
+                <div className="preview-hint" style={{ marginTop: '8px', fontSize: '14px', color: '#888' }}>
+                  {cloneTaskStatus === 1 && '克隆任务进行中...'}
+                  {cloneTaskStatus === 2 && '克隆完成'}
+                  {cloneTaskStatus === 3 && '克隆失败'}
                 </div>
               )}
             </div>

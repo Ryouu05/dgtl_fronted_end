@@ -10,10 +10,12 @@ import {
   GetQAKnowledgeList,
 } from '@/services/api/knowledge';
 import { GetVoiceList } from '@/services/api/voice';
+import { GetFigureList } from '@/services/api/figure';
 import {
   createDefaultAIAssistantConfigState,
   createDefaultAIAssistantPresetQAs,
   isVisibleAIAssistant,
+  mapAIAssistantAvatarOption,
   mapAIAssistantConfigState,
   mapAIAssistantKnowledgeBaseFile,
   mapAIAssistantKnowledgeBaseOption,
@@ -25,6 +27,7 @@ import {
 import { isVisibleKnowledge } from '@/services/mappers/knowledge.mapper';
 import { isVisibleVoice } from '@/services/mappers/voice.mapper';
 import type {
+  AIAssistantAvatarOption,
   AIAssistantConfigState,
   AIAssistantConfigViewData,
   AIAssistantKnowledgeBaseFile,
@@ -41,7 +44,13 @@ const AI_ASSISTANT_LIST_PARAMS = {
 const VOICE_LIST_PARAMS = {
   page: 1,
   pageSize: 500,
-  status: 0,
+  tab: 'system',
+};
+
+const AVATAR_LIST_PARAMS = {
+  page: 1,
+  pageSize: 500,
+  tab: 'system',
 };
 
 const uniqueIds = (items: string[]): string[] => {
@@ -105,6 +114,14 @@ export const fetchAIAssistantVoiceOptions = async (): Promise<AIAssistantVoiceOp
   return (response?.result?.records ?? [])
     .filter(isVisibleVoice)
     .map(mapAIAssistantVoiceOption);
+};
+
+export const fetchAIAssistantAvatarOptions = async (): Promise<AIAssistantAvatarOption[]> => {
+  const response = await GetFigureList(AVATAR_LIST_PARAMS);
+
+  return (response?.result?.records ?? [])
+    .filter((item) => item.id && item.id.trim() !== '')
+    .map(mapAIAssistantAvatarOption);
 };
 
 export const fetchAIAssistantKnowledgeBaseFiles = async (

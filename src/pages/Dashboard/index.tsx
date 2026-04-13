@@ -858,6 +858,7 @@ export default function Dashboard() {
                               </div>
                               <div className="model-cost-text">
                                 <span className="model-cost-value">{formatCurrency(model.cost)}</span>
+                                <span className="model-cost-percent">{costPercentage.toFixed(1)}%</span>
                               </div>
                             </div>
                           </div>
@@ -867,11 +868,12 @@ export default function Dashboard() {
                               <div className="model-cost-bar">
                                 <div
                                   className="model-cost-bar-fill usage-bar"
-                                  style={{ width: `${usagePercentage}%` }}
+                                  style={{ width: '100%' }}
                                 ></div>
                               </div>
                               <div className="model-cost-text">
                                 <span className="model-cost-value">{usageLabel} {usageText}</span>
+                                <span className="model-cost-percent">统计中</span>
                               </div>
                             </div>
                           </div>

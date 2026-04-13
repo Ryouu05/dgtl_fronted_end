@@ -458,7 +458,7 @@
 }
 
 .model-copy {
-  min-width: 0;
+  min-width: 280px;
 }
 
 .model-status-dot {
@@ -505,10 +505,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 400px;
+  flex-shrink: 0;
 }
 
 .model-cost-bar {
   flex: 1;
+  min-width: 120px;
   height: 4px;
   background: rgba(139, 162, 210, 0.12);
   border-radius: 4px;

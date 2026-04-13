@@ -100,19 +100,35 @@ export default function VoiceList() {
 
   const handlePlay = async (voice: VoiceListItem) => {
     try {
-      // 检查是否需要重新克隆
-      const needsReclone = voice.sampleText && voice.auditionText &&
+      // 如果正在克隆中，提示用户等待
+      if (voice.taskStatus === 1) {
+        show('声音克隆中，请稍后再试', { type: 'info' });
+        return;
+      }
+
+      // 如果克隆失败，提示用户
+      if (voice.taskStatus === 3) {
+        show('声音克隆失败，无法试听', { type: 'error' });
+        return;
+      }
+
+      // 检查是否需要重新克隆：
+      // 1. 克隆已完成（taskStatus === 2）
+      // 2. 试听文本已变化（sampleText !== auditionText）
+      const needsReclone = voice.taskStatus === 2 &&
+                            voice.sampleText &&
+                            voice.auditionText &&
                             voice.sampleText !== voice.auditionText;
 
       if (needsReclone) {
-        show('试听文案已变化，正在重新生成...', { type: 'info' });
+        show('试听文案已变化，正在重新克隆...', { type: 'info' });
         await handleReclone(voice.id, voice.sampleText);
         // 等待克隆完成后再播放
         await waitForCloneComplete(voice.id, () => {
           void playVoiceAudio(voice);
         });
       } else {
-        // 直接播放试听音频
+        // 直接播放试听音频（优先播放已保存的克隆音频）
         await playVoiceAudio(voice);
       }
     } catch (error) {
@@ -124,12 +140,28 @@ export default function VoiceList() {
   // 播放声音音频
   const playVoiceAudio = async (voice: VoiceListItem) => {
     try {
+      // 如果克隆已完成，先尝试播放已保存的克隆音频
+      if (voice.taskStatus === 2) {
+        const audioUrl = await fetchPlayableVoiceUrl(voice.id);
+
+        if (audioUrl) {
+          setSelectedVoice({
+            ...voice,
+            audioUrl,
+          });
+          setShowAudioModal(true);
+          return;
+        }
+      }
+
+      // 如果没有已保存的克隆音频，生成并播放预览
       const previewText = voice.sampleText || voice.auditionText || '';
       if (previewText) {
         await generateAndPlayPreview(voice);
         return;
       }
 
+      // 如果没有预览文本，尝试播放原始音频
       const audioUrl = await fetchPlayableVoiceUrl(voice.id);
 
       if (audioUrl) {
@@ -208,6 +240,9 @@ export default function VoiceList() {
         // 任务完成或失败时停止轮询
         if (taskStatus === 2 || taskStatus === 3) {
           clearInterval(interval);
+          // 刷新列表数据以获取最新的 auditionText
+          await fetchVoices();
+
           if (taskStatus === 2) {
             show('声音克隆完成', { type: 'success' });
           } else {
@@ -235,6 +270,8 @@ export default function VoiceList() {
 
           if (taskStatus === 2) {
             clearInterval(interval);
+            // 刷新列表数据以获取最新的 auditionText
+            await fetchVoices();
             callback();
             resolve();
           } else if (taskStatus === 3) {

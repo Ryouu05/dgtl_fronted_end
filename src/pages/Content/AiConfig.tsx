@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import {
   createDefaultAIAssistantConfigState,
+  fetchAIAssistantAvatarOptions,
   fetchAIAssistantConfigViewData,
   fetchAIAssistantKnowledgeBaseFiles,
   fetchAIAssistantKnowledgeBaseOptions,
@@ -11,6 +12,7 @@ import {
 } from '@/services/aiAssistant.service';
 import { useToast } from '@/hooks/useToast';
 import type {
+  AIAssistantAvatarOption,
   AIAssistantConfigState,
   AIAssistantKnowledgeBaseFile,
   AIAssistantKnowledgeBaseOption,
@@ -29,8 +31,10 @@ export default function AiConfig() {
   const [presetQAs, setPresetQAs] = useState<AIAssistantPresetQuestionItem[]>([]);
   const [knowledgeBases, setKnowledgeBases] = useState<AIAssistantKnowledgeBaseOption[]>([]);
   const [voices, setVoices] = useState<AIAssistantVoiceOption[]>([]);
+  const [avatars, setAvatars] = useState<AIAssistantAvatarOption[]>([]);
   const [loadingKB, setLoadingKB] = useState(false);
   const [loadingVoice, setLoadingVoice] = useState(false);
+  const [loadingAvatar, setLoadingAvatar] = useState(false);
 
   // 知识库文件
   const [kbFiles, setKbFiles] = useState<AIAssistantKnowledgeBaseFile[]>([]);
@@ -90,9 +94,26 @@ export default function AiConfig() {
       }
     };
 
+    const loadAvatars = async () => {
+      setLoadingAvatar(true);
+      try {
+        const items = await fetchAIAssistantAvatarOptions();
+        if (isMounted) {
+          setAvatars(items);
+        }
+      } catch (error) {
+        console.error('加载形象列表失败:', error);
+      } finally {
+        if (isMounted) {
+          setLoadingAvatar(false);
+        }
+      }
+    };
+
     void loadAIConfig();
     void loadKnowledgeBases();
     void loadVoices();
+    void loadAvatars();
 
     return () => {
       isMounted = false;
@@ -275,6 +296,26 @@ export default function AiConfig() {
                 placeholder="请输入AI助手名称"
               />
             </div>
+            <div className="form-group">
+              <label className="form-label">
+                关联形象
+                {loadingAvatar && <span className="loading-text">加载中...</span>}
+              </label>
+              <FormSelect
+                value={config.avatarId}
+                onChange={(e) => setConfig((prev) => ({ ...prev, avatarId: e.target.value }))}
+                disabled={loadingAvatar}
+              >
+                <option value="">请选择形象</option>
+                {avatars.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </FormSelect>
+            </div>
+          </div>
+          <div className="form-row">
             <div className="form-group">
               <label className="form-label">
                 关联声音

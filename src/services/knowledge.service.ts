@@ -210,11 +210,28 @@ export const createDocKnowledge = async (
     const uploadResponse = await UploadDocKnowledgeFile(formData);
 
     if (!firstDocumentId) {
-      firstDocumentId = resolveKnowledgeId(uploadResponse?.result, '??????');
+      // 调试：打印响应结构
+      console.log('[Knowledge] 上传文档响应:', uploadResponse);
+
+      // 尝试多种方式提取文档 ID
+      let docId = '';
+      if (typeof uploadResponse?.result === 'object' && uploadResponse?.result !== null) {
+        docId = uploadResponse.result.id || uploadResponse.result.ID || '';
+      } else if (typeof uploadResponse?.result === 'string') {
+        docId = uploadResponse.result;
+      }
+
+      // 如果还是没有，尝试直接从响应中获取
+      if (!docId) {
+        docId = uploadResponse?.id || uploadResponse?.ID || uploadResponse?.data || '';
+      }
+
+      console.log('[Knowledge] 提取的文档ID:', docId);
+      firstDocumentId = resolveKnowledgeId(docId, '上传文档失败，未返回文档ID');
     }
   }
 
-  return resolveKnowledgeId(firstDocumentId, '?????????');
+  return resolveKnowledgeId(firstDocumentId, '创建文档知识库失败');
 };
 
 export const createQaKnowledge = async (
