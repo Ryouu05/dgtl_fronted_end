@@ -41,7 +41,6 @@ const AI_ASSISTANT_LIST_PARAMS = {
 const VOICE_LIST_PARAMS = {
   page: 1,
   pageSize: 500,
-  status: 0,
 };
 
 const uniqueIds = (items: string[]): string[] => {
