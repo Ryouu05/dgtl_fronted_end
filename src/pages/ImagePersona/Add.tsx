@@ -2,6 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FileUpload from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
+import MobileCirclePreview, {
+  DEFAULT_MOBILE_CIRCLE_POSITION,
+} from '@/components/MobileCirclePreview';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -15,6 +18,7 @@ import type {
   FigureEditViewData,
   FigureGender,
   FigureUploadVideosMap,
+  MobileCirclePosition,
 } from '@/types/figure.types';
 import type { UserSelectOption } from '@/types/user.types';
 import { isAdmin } from '@/utils/auth';
@@ -46,6 +50,8 @@ interface FigureAddFormData {
   targetUserType: 'system' | 'user';
   selectedUserId: string;
   enabled: boolean;
+  /** 移动端圆圈位置 */
+  mobileCirclePosition: MobileCirclePosition;
 }
 
 const getAiTaskStatusText = (status: number | null): string => {
@@ -127,7 +133,22 @@ export default function FigureAdd() {
     targetUserType: 'system',
     selectedUserId: '',
     enabled: true,
+    mobileCirclePosition: { ...DEFAULT_MOBILE_CIRCLE_POSITION },
   });
+
+  // 图片预览 URL（避免在 JSX 中反复 createObjectURL 导致泄漏）
+  const imagePreviewUrl = useMemo(() => {
+    if (!formData.imageFile) return '';
+    return URL.createObjectURL(formData.imageFile);
+  }, [formData.imageFile]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+    };
+  }, [imagePreviewUrl]);
 
   const showAIGenerationView =
     formData.createType === CREATE_TYPE.AI &&
@@ -346,6 +367,7 @@ export default function FigureAdd() {
         uploadVideos: formData.uploadVideos,
         resourceOwnerId,
         enabled: formData.enabled,
+        mobileCirclePosition: formData.mobileCirclePosition,
       });
 
       if (formData.createType === CREATE_TYPE.AI) {
@@ -577,6 +599,17 @@ export default function FigureAdd() {
                   <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
                 </label>
               </div>
+            </div>
+          )}
+
+          {/* 移动端圆圈定位预览 —— AI 生成模式上传图片后直接显示 */}
+          {formData.imageFile && formData.createType === CREATE_TYPE.AI && (
+            <div className="form-group" style={{ marginTop: 16 }}>
+              <MobileCirclePreview
+                imageSrc={imagePreviewUrl}
+                position={formData.mobileCirclePosition}
+                onPositionChange={(pos) => updateField('mobileCirclePosition', pos)}
+              />
             </div>
           )}
 

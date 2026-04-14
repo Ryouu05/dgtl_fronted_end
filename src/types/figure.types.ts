@@ -1,6 +1,16 @@
 import type { FileInfo } from '@/components/FileUpload';
 import type { ActionType, CreateType } from '@/utils/constants';
 
+/** 移动端圆圈定位数据（归一化百分比 0~1） */
+export interface MobileCirclePosition {
+  /** 圆圈中心 X 坐标，相对容器宽度百分比 */
+  x: number;
+  /** 圆圈中心 Y 坐标，相对容器高度百分比 */
+  y: number;
+  /** 圆圈直径，相对容器宽度百分比 */
+  size: number;
+}
+
 export type FigureTab = 'system' | 'user';
 
 export type FigureOwnerType = 'system' | 'user';
@@ -127,6 +137,7 @@ export interface CreateFigurePayload {
   uploadVideos: FigureUploadVideosMap;
   resourceOwnerId?: string;
   enabled: boolean;
+  mobileCirclePosition?: MobileCirclePosition;
 }
 
 export interface CreateFigureResult {
@@ -144,4 +155,5 @@ export interface UpdateFigurePayload {
   description: string;
   status: boolean;
   videosMap: FigureVideosMap;
+  mobileCirclePosition?: MobileCirclePosition;
 }

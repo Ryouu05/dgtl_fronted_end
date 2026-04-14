@@ -344,6 +344,12 @@ export const toSaveFigurePayload = (input: RecordLike): RecordLike => {
     payload.userId = pickString(input, ['userId', 'resourceOwnerId']);
   }
 
+  // 移动端圆圈位置数据透传
+  const circlePos = getByPath(input, 'mobileCirclePosition');
+  if (circlePos && typeof circlePos === 'object') {
+    payload.mobileCirclePosition = circlePos;
+  }
+
   return payload;
 };
 
@@ -381,6 +387,12 @@ export const toUpdateFigurePayload = (input: RecordLike): RecordLike => {
   if (imageUrl) {
     payload.previewUrl = imageUrl;
     payload.sourceImageUrl = imageUrl;
+  }
+
+  // 移动端圆圈位置数据透传
+  const circlePos = getByPath(input, 'mobileCirclePosition');
+  if (circlePos && typeof circlePos === 'object') {
+    payload.mobileCirclePosition = circlePos;
   }
 
   return payload;

@@ -1,0 +1,119 @@
+// ==================== 移动端圆圈定位预览 ====================
+.mobile-circle-preview {
+  margin-top: 16px;
+
+  .preview-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 12px;
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
+
+    i {
+      color: #605DFF;
+    }
+  }
+
+  .preview-frame {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+
+    [data-theme="dark"] & {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    [data-theme="light"] & {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .frame-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    // 可拖动圆圈 —— 百分比定位 + translate 居中，无需 ref 计算像素
+    .drag-circle {
+      position: absolute;
+      border-radius: 50%;
+      border: 9px solid #b7d2fc;
+      // box-shadow 产生圆圈外遮罩效果，参考 DigitalHumanChat.vue 的 .circular-mask 背景色
+      box-shadow: 0 0 0 9999px rgba(226, 231, 251, 0.9);
+
+      [data-theme="dark"] & {
+        box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      }
+      cursor: move;
+      z-index: 2;
+      aspect-ratio: 1;
+      // 百分比 left/top 定位圆心，translate 居中
+      transform: translate(-50%, -50%);
+      transition: border-color 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+
+      // 圆圈中心百分比标签
+      .circle-label {
+        position: absolute;
+        bottom: -24px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 11px;
+        color: #B7D2FC;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+
+      &:hover,
+      &.is-dragging {
+        border-color: #605DFF;
+        box-shadow: 0 0 0 9999px rgba(226, 231, 251, 0.95);
+
+        [data-theme="dark"] & {
+          box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
+        }
+
+        .circle-label {
+          opacity: 1;
+        }
+      }
+
+      &.is-dragging {
+        // 拖动中添加抓手图标
+        cursor: grabbing;
+      }
+
+      &.is-disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+    }
+  }
+
+  .preview-hint {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    margin-top: 10px;
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.45);
+    }
+  }
+}
