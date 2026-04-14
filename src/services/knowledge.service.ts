@@ -12,7 +12,6 @@ import {
   SaveQAItem,
   SaveQAKnowledge,
   ToggleQAKnowledgeStatus,
-  UpdateDocKnowledge,
   UpdateQAItem,
   UpdateQAKnowledge,
   UploadDocKnowledgeFile,
@@ -199,7 +198,7 @@ export const createDocKnowledge = async (
   const files = payload.files ?? [];
 
   if (files.length === 0) {
-    throw new Error('文档知识库新接口要求至少上传一个文件');
+    throw new Error('请至少上传一个文件');
   }
 
   let firstDocumentId = '';
@@ -207,26 +206,12 @@ export const createDocKnowledge = async (
     const formData = new FormData();
     formData.append('file', file);
     formData.append('title', payload.name || file.name);
-    const uploadResponse = await UploadDocKnowledgeFile(formData);
+    const uploadResponse = await UploadDocKnowledgeFile(formData) as Record<string, unknown>;
 
     if (!firstDocumentId) {
-      // 调试：打印响应结构
-      console.log('[Knowledge] 上传文档响应:', uploadResponse);
-
-      // 尝试多种方式提取文档 ID
-      let docId = '';
-      if (typeof uploadResponse?.result === 'object' && uploadResponse?.result !== null) {
-        docId = uploadResponse.result.id || uploadResponse.result.ID || '';
-      } else if (typeof uploadResponse?.result === 'string') {
-        docId = uploadResponse.result;
-      }
-
-      // 如果还是没有，尝试直接从响应中获取
-      if (!docId) {
-        docId = uploadResponse?.id || uploadResponse?.ID || uploadResponse?.data || '';
-      }
-
-      console.log('[Knowledge] 提取的文档ID:', docId);
+      // 后端返回: {"code":200,"result":{"id":"xxx",...}}
+      const result = uploadResponse?.result as Record<string, unknown> | undefined;
+      const docId = String(result?.id || result?.ID || '').trim();
       firstDocumentId = resolveKnowledgeId(docId, '上传文档失败，未返回文档ID');
     }
   }
@@ -275,10 +260,9 @@ export const updateDocKnowledge = async (
   id: string,
   payload: UpdateKnowledgePayload,
 ): Promise<void> => {
-  await UpdateDocKnowledge({
-    id,
-    ...payload,
-  });
+  // 新接口体系无独立 update，此函数保留签名供页面调用，实际为空操作
+  void id;
+  void payload;
 };
 
 export const updateQaKnowledge = async (

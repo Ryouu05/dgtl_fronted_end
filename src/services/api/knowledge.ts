@@ -180,6 +180,26 @@ export const GetDocKnowledgeFileList = async (params: {
     mapDocKnowledgeFileDto,
   );
 
+export const GetDocKnowledgeFull = async (params: { id: string }) =>
+  normalizeDetailResult<DocKnowledgeDto>(
+    await get(`/kb/documents/${params.id}/full`) as KnowledgeEnvelope<unknown>,
+    mapDocKnowledgeDto,
+  );
+
+export const GetDocKnowledgeChunk = async (params: { id: string }) =>
+  await get(`/kb/chunks/${params.id}`) as KnowledgeEnvelope<unknown>;
+
+export const SearchDocKnowledgeChunks = async (params: {
+  query: string;
+  topK?: number;
+  minScore?: number;
+}) =>
+  await post('/kb/chunks/search', {
+    query: params.query,
+    top_k: params.topK ?? 5,
+    min_score: params.minScore ?? 0,
+  }) as KnowledgeEnvelope<unknown>;
+
 export const SaveDocKnowledge = async (
   data: Params | CreateKnowledgePayload,
 ) =>
@@ -190,17 +210,8 @@ export const SaveDocKnowledge = async (
     ) as KnowledgeEnvelope<unknown>,
   );
 
-export const UpdateDocKnowledge = (
-  data: Params | UpdateKnowledgePayload,
-) => post('/DocKnowledge/update', toUpdateKnowledgePayload(data));
-
 export const RemoveDocKnowledge = (data: { id: string }) =>
   del(`/kb/documents/${data.id}`);
-
-export const ToggleDocKnowledgeStatus = (data: {
-  id: string;
-  status: number;
-}) => post('/DocKnowledge/toggleStatus', data);
 
 export const UploadDocKnowledgeFile = (
   data: FormData,
@@ -208,7 +219,7 @@ export const UploadDocKnowledgeFile = (
 ) => post('/kb/documents/upload', data, undefined, onUploadProgress);
 
 export const RemoveDocKnowledgeFile = (data: { id: string }) =>
-  post('/DocKnowledge/removeFile', data);
+  del(`/kb/documents/${data.id}`);
 
 export const GetQAKnowledgeList = async (params?: Params) =>
   normalizeListResult<QaKnowledgeDto>(

@@ -15,6 +15,7 @@ export interface VoiceDto {
   previewUrl: string;
   taskStatus: number;
   controlCmd: string;
+  voiceIdExt: string;
 }
 
 export interface VoiceListDto {
@@ -40,6 +41,7 @@ export interface VoiceListItem {
   previewUrl: string;
   taskStatus: number;
   controlCmd: string;
+  voiceIdExt: string;
   isPublic: boolean;
 }
 
@@ -64,6 +66,7 @@ export interface VoiceFormViewData {
   ownerType: VoiceOwnerType;
   selectedUserId: string;
   cloneTaskStatus: number;
+  voiceIdExt: string;
 }
 
 export interface CreateVoicePayload {

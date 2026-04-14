@@ -53,6 +53,7 @@ export default function VoiceList() {
   const [voiceData, setVoiceData] = useState<VoiceListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [cloningVoices, setCloningVoices] = useState<Set<string>>(new Set()); // 正在克隆的声音ID集合
+  const pollingIds = useRef<Set<string>>(new Set()); // 已启动轮询的ID，防止重复
 
   // 获取用户角色
   // 根据角色确定标签名称
@@ -91,6 +92,12 @@ export default function VoiceList() {
         return data.items;
       });
       setVoiceData(items);
+      // 对所有克隆中或等待中的声音自动启动轮询
+      items.filter(v => v.taskStatus === 0 || v.taskStatus === 1).forEach(v => {
+        if (!pollingIds.current.has(v.id)) {
+          pollCloneStatus(v.id);
+        }
+      });
     } catch (error) {
       console.error('获取声音列表失败:', error);
     } finally {
@@ -230,6 +237,7 @@ export default function VoiceList() {
 
   // 轮询克隆任务状态
   const pollCloneStatus = (voiceId: string) => {
+    pollingIds.current.add(voiceId);
     const interval = setInterval(async () => {
       try {
         const taskStatus = await fetchVoiceCloneTaskStatus({ id: voiceId });
@@ -240,6 +248,7 @@ export default function VoiceList() {
         // 任务完成或失败时停止轮询
         if (taskStatus === 2 || taskStatus === 3) {
           clearInterval(interval);
+          pollingIds.current.delete(voiceId);
           // 刷新列表数据以获取最新的 auditionText
           await fetchVoices();
 

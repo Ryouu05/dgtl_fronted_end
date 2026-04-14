@@ -70,6 +70,7 @@ export const fetchVoiceFormData = async (
     ownerType: voice.userId ? 'user' : 'system',
     selectedUserId: voice.userId || '',
     cloneTaskStatus: voice.taskStatus ?? 0,
+    voiceIdExt: voice.voiceIdExt || '',
   };
 };
 
@@ -129,7 +130,8 @@ export const toggleVoiceEnabled = async (
 
 export const fetchPlayableVoiceUrl = async (id: string): Promise<string> => {
   const response = await PlayVoice({ id });
-  return response?.result?.url || '';
+  const url = response?.result?.url || '';
+  return getFullImageUrl(url);
 };
 
 export const fetchVoicePreviewBlob = async (

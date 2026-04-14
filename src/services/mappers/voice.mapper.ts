@@ -119,6 +119,7 @@ export const mapVoiceDto = (input: unknown): VoiceDto => {
     ),
     taskStatus: pickNumber(record, ['taskStatus', 'TaskStatus'], 0),
     controlCmd: pickString(record, ['controlCmd', 'control_cmd', 'control']),
+    voiceIdExt: pickString(record, ['voiceIdExt', 'voice_id_ext', 'voiceIDExt', 'VoiceIDExt']),
   };
 };
 
@@ -139,6 +140,7 @@ export const mapVoiceListItem = (voice: VoiceDto): VoiceListItem => ({
   previewUrl: voice.previewUrl,
   taskStatus: voice.taskStatus,
   controlCmd: voice.controlCmd,
+  voiceIdExt: voice.voiceIdExt,
   isPublic: voice.userId.trim() === '',
 });
 
