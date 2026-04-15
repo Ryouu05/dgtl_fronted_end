@@ -35,7 +35,7 @@ import { CREATE_TYPE } from '@/utils/constants';
 
 const buildListParams = (query: FigureListQuery): Record<string, unknown> => {
   const params: Record<string, unknown> = {
-    page: query.page,
+    pageNum: query.page,
     pageSize: query.pageSize,
     tab: query.tab,
   };
@@ -51,16 +51,6 @@ const buildListParams = (query: FigureListQuery): Record<string, unknown> => {
   }
 
   return params;
-};
-
-const filterFigureItemsByTab = <T extends { userId: string }>(
-  items: T[],
-  tab: FigureTab,
-): T[] => {
-  return items.filter((item) => {
-    const isPublic = item.userId.trim() === '';
-    return tab === 'system' ? isPublic : !isPublic;
-  });
 };
 
 const uploadFigureImageAsset = async (
@@ -147,12 +137,9 @@ export const fetchFigureListViewData = async (
 ): Promise<FigureListViewData> => {
   const response = await GetFigureList(buildListParams(query));
   const result = response?.result;
-  const items = filterFigureItemsByTab(
-    (result?.records ?? [])
-      .filter(isVisibleFigure)
-      .map(mapFigureListItem),
-    query.tab,
-  );
+  const items = (result?.records ?? [])
+    .filter(isVisibleFigure)
+    .map(mapFigureListItem);
 
   return {
     items,

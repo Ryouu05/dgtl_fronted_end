@@ -68,19 +68,22 @@ const resolveKnowledgeId = (
 export const fetchKnowledgeOverviewViewData = async (
   tab: KnowledgeTab,
 ): Promise<KnowledgeOverviewViewData> => {
-  const [docResponse, qaResponse] = await Promise.all([
+  const [docResponse, qaResponse] = await Promise.allSettled([
     GetDocKnowledgeList({ tab }),
     GetQAKnowledgeList({ tab }),
   ]);
 
+  const docResult = docResponse.status === 'fulfilled' ? docResponse.value : null;
+  const qaResult = qaResponse.status === 'fulfilled' ? qaResponse.value : null;
+
   const docItems = filterKnowledgeItemsByTab(
-    (docResponse?.result?.records ?? [])
+    (docResult?.result?.records ?? [])
       .filter(isVisibleKnowledge)
       .map(mapDocKnowledgeListItem),
     tab,
   );
   const qaItems = filterKnowledgeItemsByTab(
-    (qaResponse?.result?.records ?? [])
+    (qaResult?.result?.records ?? [])
       .filter(isVisibleKnowledge)
       .map(mapQaKnowledgeListItem),
     tab,
@@ -138,9 +141,63 @@ export const fetchDocKnowledgeDetail = async (
 export const fetchDocKnowledgeFiles = async (
   kbId: string,
 ): Promise<DocKnowledgeFileItem[]> => {
+  // 获取文档ID对应的所有分块
   const response = await GetDocKnowledgeFileList({ kbId });
 
-  return (response?.result?.records ?? []).map(mapDocKnowledgeFileItem);
+  // 同时获取文档信息，用于显示文档名称
+  let docFileName = '';
+  let docTitle = '';
+  let docName = '';
+  try {
+    const docResponse = await GetDocKnowledge({ id: kbId }) as Record<string, unknown>;
+    const docResult = docResponse?.result as Record<string, unknown> | undefined;
+    docFileName = String(docResult?.file_name ?? docResult?.fileName ?? '').trim();
+    docTitle = String(docResult?.title ?? docResult?.Title ?? '').trim();
+    docName = String(docResult?.name ?? docResult?.Name ?? '').trim();
+  } catch (e) {
+    // 忽略错误
+  }
+
+  // 如果有文档标题，优先使用；其次文件名；最后Name字段
+  const baseName = docTitle || docFileName || docName || '';
+
+  const chunks = (response?.result?.records ?? []) as unknown[];
+  return chunks.map((chunk: unknown, index: number) => {
+    const chunkRecord = chunk as Record<string, unknown>;
+    const chunkIndex = Number(chunkRecord.chunk_index ?? index);
+
+    // 显示格式：文档名 - 分块X
+    let fileName = baseName ? `${baseName} - 分块 ${chunkIndex + 1}` : `分块 ${chunkIndex + 1}`;
+
+    // 如果分块有自己的名称，优先使用
+    const chunkName = String(chunkRecord.name ?? '').trim();
+    if (chunkName && chunkName !== `分块 ${chunkIndex + 1}`) {
+      fileName = chunkName;
+    }
+
+    const tokenCount = Number(chunkRecord.token_count ?? 0);
+    const fileSize = tokenCount > 0 ? `${tokenCount} tokens` : '-';
+
+    const fileType = String(chunkRecord.content_type ?? 'TXT').toUpperCase();
+    const createdAt = Number(chunkRecord.created_at ?? Date.now());
+    const status = Number(chunkRecord.status ?? 1) === 0 ? 'parsing' : 'completed';
+
+    // 获取分块内容
+    const content = String(chunkRecord.content ?? '').trim();
+
+    return {
+      id: String(chunkRecord.id ?? ''),
+      name: fileName,
+      size: fileSize,
+      type: fileType,
+      uploadTime: new Date(createdAt).toLocaleString('zh-CN'),
+      uploadedAt: createdAt,
+      status,
+      content,
+      tokenCount,
+      chunkIndex,
+    };
+  });
 };
 
 export const fetchDocKnowledgeDetailViewData = async (
@@ -201,22 +258,23 @@ export const createDocKnowledge = async (
     throw new Error('请至少上传一个文件');
   }
 
-  let firstDocumentId = '';
+  // 直接上传文件到 KB 服务，返回第一个文档的 ID 作为知识库标识
+  let firstDocId = '';
   for (const file of files) {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('title', payload.name || file.name);
-    const uploadResponse = await UploadDocKnowledgeFile(formData) as Record<string, unknown>;
+    // name: 知识库名称，title: 原始文件名
+    formData.append('name', payload.name);  // 知识库名称
+    formData.append('title', file.name);    // 原始文件名
+    const uploadResponse = await UploadDocKnowledgeFile(formData);
 
-    if (!firstDocumentId) {
-      // 后端返回: {"code":200,"result":{"id":"xxx",...}}
-      const result = uploadResponse?.result as Record<string, unknown> | undefined;
-      const docId = String(result?.id || result?.ID || '').trim();
-      firstDocumentId = resolveKnowledgeId(docId, '上传文档失败，未返回文档ID');
+    if (!firstDocId) {
+      const docId = String(uploadResponse?.result || '').trim();
+      firstDocId = resolveKnowledgeId(docId, '上传文档失败，未返回文档ID');
     }
   }
 
-  return resolveKnowledgeId(firstDocumentId, '创建文档知识库失败');
+  return resolveKnowledgeId(firstDocId, '创建文档知识库失败');
 };
 
 export const createQaKnowledge = async (
@@ -311,10 +369,10 @@ export const uploadDocKnowledgeFile = async (
   file: File,
   onUploadProgress?: (e: ProgressEvent) => void,
 ): Promise<void> => {
-  void kbId;
-  void file;
-  void onUploadProgress;
-  throw new Error('标准文档知识库暂不支持在详情页向现有文档追加上传，请返回列表重新新建文档');
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('title', file.name);
+  await UploadDocKnowledgeFile(formData, onUploadProgress);
 };
 
 export const deleteDocKnowledgeFile = async (id: string): Promise<void> => {

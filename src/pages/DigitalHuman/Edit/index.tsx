@@ -143,6 +143,7 @@ export default function AvatarEdit() {
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [accessUrl, setAccessUrl] = useState('');
   const [formData, setFormData] = useState<FormData>({ ...defaultFormData, id: id || '' });
   const [resourceTab, setResourceTab] = useState<TabType>('system');
@@ -446,7 +447,8 @@ export default function AvatarEdit() {
   };
 
   const handleSubmit = async () => {
-    if (!validateStep(3)) return;
+    if (!validateStep(3) || submitting) return;
+    setSubmitting(true);
     try {
       const payload: Record<string, unknown> = {
         id: formData.id,
@@ -479,6 +481,8 @@ export default function AvatarEdit() {
       setTimeout(() => navigate('/figure'), 800);
     } catch (error: any) {
       show(error?.message || '保存失败', { type: 'error' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -711,7 +715,9 @@ export default function AvatarEdit() {
           {currentStep < totalSteps ? (
             <button type="button" className="btn btn-primary" onClick={() => changeStep(1)}>下一步</button>
           ) : (
-            <button type="button" className="btn btn-success" onClick={handleSubmit}>保存</button>
+            <button type="button" className="btn btn-success" onClick={handleSubmit} disabled={submitting}>
+              {submitting ? '保存中...' : '保存'}
+            </button>
           )}
         </div>
       </div>

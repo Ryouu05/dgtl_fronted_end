@@ -93,16 +93,19 @@ export const fetchAIAssistantConfigViewData = async (): Promise<AIAssistantConfi
 export const fetchAIAssistantKnowledgeBaseOptions = async (): Promise<
   AIAssistantKnowledgeBaseOption[]
 > => {
-  const [docResponse, qaResponse] = await Promise.all([
-    GetDocKnowledgeList({ tab: 'system' }),
-    GetQAKnowledgeList({ tab: 'system' }),
+  const [docResponse, qaResponse] = await Promise.allSettled([
+    GetDocKnowledgeList({}),
+    GetQAKnowledgeList({}),
   ]);
 
-  const docOptions = (docResponse?.result?.records ?? [])
-    .filter((item) => isVisibleKnowledge(item) && item.userId.trim() === '')
+  const docResult = docResponse.status === 'fulfilled' ? docResponse.value : null;
+  const qaResult = qaResponse.status === 'fulfilled' ? qaResponse.value : null;
+
+  const docOptions = (docResult?.result?.records ?? [])
+    .filter((item) => isVisibleKnowledge(item))
     .map(mapAIAssistantKnowledgeBaseOption);
-  const qaOptions = (qaResponse?.result?.records ?? [])
-    .filter((item) => isVisibleKnowledge(item) && item.userId.trim() === '')
+  const qaOptions = (qaResult?.result?.records ?? [])
+    .filter((item) => isVisibleKnowledge(item))
     .map(mapAIAssistantKnowledgeBaseOption);
 
   return [...docOptions, ...qaOptions];

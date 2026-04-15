@@ -213,10 +213,13 @@ export const SaveDocKnowledge = async (
 export const RemoveDocKnowledge = (data: { id: string }) =>
   del(`/kb/documents/${data.id}`);
 
-export const UploadDocKnowledgeFile = (
+export const UploadDocKnowledgeFile = async (
   data: FormData,
   onUploadProgress?: (e: ProgressEvent) => void,
-) => post('/kb/documents/upload', data, undefined, onUploadProgress);
+) =>
+  normalizeIdResult(
+    await post('/kb/documents/upload', data, undefined, onUploadProgress) as KnowledgeEnvelope<unknown>,
+  );
 
 export const RemoveDocKnowledgeFile = (data: { id: string }) =>
   del(`/kb/documents/${data.id}`);

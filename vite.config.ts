@@ -41,6 +41,22 @@ export default defineConfig({
                     })
                 }
             },
+            // 知识库API代理
+            '/kb': {
+                target: 'http://192.168.0.203:10002/api/v1',
+                changeOrigin: true,
+                rewrite: path => path.replace(/^\/kb/, '/kb'),
+                configure: (proxy, options) => {
+                    proxy.on('proxyReq', (proxyReq, req) => {
+                        console.log(`[vite-proxy-kb] ${req.method} ${req.url} -> ${options.target}${proxyReq.path}`)
+                        const clientIP = req.socket.remoteAddress?.replace('::ffff:', '') || ''
+                        if (clientIP) {
+                            proxyReq.setHeader('X-Forwarded-For', clientIP)
+                            proxyReq.setHeader('X-Real-IP', clientIP)
+                        }
+                    })
+                }
+            },
             '/upload/application': {
                 target: 'http://192.168.0.203:10002',
                 changeOrigin: true

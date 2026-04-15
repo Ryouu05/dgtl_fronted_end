@@ -47,6 +47,8 @@ export interface DocKnowledgeFileDto {
   uploadTime: number;
   uploadTimeLabel: string;
   status: KnowledgeFileStatus;
+  content?: string;
+  chunkIndex?: number;
 }
 
 export interface QaKnowledgeItemDto {
@@ -119,6 +121,9 @@ export interface DocKnowledgeFileItem {
   uploadTime: string;
   uploadedAt: number;
   status: KnowledgeFileStatus;
+  content?: string;
+  tokenCount?: number;
+  chunkIndex?: number;
 }
 
 export interface QaKnowledgePairItem {

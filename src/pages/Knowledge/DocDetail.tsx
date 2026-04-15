@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
-import { useToast } from '@/hooks/useToast';
 import {
   fetchDocKnowledgeDetailViewData,
-  uploadDocKnowledgeFile,
 } from '@/services/knowledge.service';
 import type {
   DocKnowledgeDetailItem,
   DocKnowledgeFileItem,
 } from '@/types/knowledge.types';
-import { canManageResource } from '@/utils/resourcePermission';
 import './DocDetail.scss';
 
 export default function DocDetail() {
   const { id } = useParams<{ id: string }>();
-  const { show } = useToast();
   const [kb, setKb] = useState<DocKnowledgeDetailItem | null>(null);
   const [docs, setDocs] = useState<DocKnowledgeFileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
+  const [expandedChunks, setExpandedChunks] = useState<Set<string>>(new Set());
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -57,72 +54,31 @@ export default function DocDetail() {
       return true;
     }
 
-    return doc.name.toLowerCase().includes(searchKeyword.toLowerCase());
+    const contentLower = (doc.content || '').toLowerCase();
+    return (
+      doc.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+      contentLower.includes(searchKeyword.toLowerCase())
+    );
   });
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || !id) {
-      return;
-    }
-
-    const allowedTypes = ['.pdf', '.doc', '.docx', '.txt', '.md'];
-    let shouldRefresh = false;
-
-    for (const file of Array.from(files)) {
-      const extension = `.${file.name.split('.').pop()?.toLowerCase() || ''}`;
-
-      if (!allowedTypes.includes(extension)) {
-        show(`不支持的文件格式: ${file.name}`, { type: 'error' });
-        continue;
+  const toggleChunkExpand = (chunkId: string) => {
+    setExpandedChunks((prev) => {
+      const next = new Set(prev);
+      if (next.has(chunkId)) {
+        next.delete(chunkId);
+      } else {
+        next.add(chunkId);
       }
-
-      if (file.size > 10 * 1024 * 1024) {
-        show(`文件超过10MB: ${file.name}`, { type: 'error' });
-        continue;
-      }
-
-      try {
-        await uploadDocKnowledgeFile(id, file, (progressEvent) => {
-          if (progressEvent.lengthComputable && progressEvent.total) {
-            const percentComplete = Math.round(
-              (progressEvent.loaded * 100) / progressEvent.total,
-            );
-            console.log(`上传进度: ${percentComplete}%`);
-          }
-        });
-
-        shouldRefresh = true;
-        show(`${file.name} 上传成功`, { type: 'success' });
-      } catch (error: any) {
-        console.error('上传文档失败:', error);
-        show(`${file.name} 上传失败: ${error.message || '网络错误'}`, {
-          type: 'error',
-        });
-      }
-    }
-
-    if (shouldRefresh) {
-      await loadData();
-    }
-
-    e.target.value = '';
+      return next;
+    });
   };
 
-  const getFileIcon = (type: string) => {
-    switch (type) {
-      case 'PDF':
-        return 'fa-file-pdf';
-      case 'DOC':
-      case 'DOCX':
-        return 'fa-file-word';
-      case 'TXT':
-        return 'fa-file-alt';
-      case 'MD':
-        return 'fa-file-code';
-      default:
-        return 'fa-file';
-    }
+  const expandAll = () => {
+    setExpandedChunks(new Set(filteredDocs.map((doc) => doc.id)));
+  };
+
+  const collapseAll = () => {
+    setExpandedChunks(new Set());
   };
 
   if (loading) {
@@ -152,8 +108,6 @@ export default function DocDetail() {
     );
   }
 
-  const canManageKnowledge = canManageResource(kb.userId);
-
   return (
     <div className="doc-detail-page">
       <div className="page-header">
@@ -172,25 +126,13 @@ export default function DocDetail() {
             </p>
           </div>
         </div>
-        {canManageKnowledge && (
-          <label className="btn-primary">
-            <i className="fas fa-upload"></i> 上传文档
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx,.txt,.md"
-              multiple
-              onChange={handleUpload}
-              className="hidden-input"
-            />
-          </label>
-        )}
       </div>
 
       <div className="toolbar">
         <div className="search-wrapper">
           <input
             type="text"
-            placeholder="搜索文档..."
+            placeholder="搜索文档内容..."
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             className="search-input"
@@ -210,42 +152,81 @@ export default function DocDetail() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <span className="result-count">
-          {searchKeyword ? `找到 ${filteredDocs.length} 条` : `共 ${docs.length} 条`}
-        </span>
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="action-link"
+            onClick={expandAll}
+            title="展开所有"
+          >
+            <i className="fas fa-expand-alt"></i> 展开所有
+          </button>
+          <button
+            type="button"
+            className="action-link"
+            onClick={collapseAll}
+            title="收起所有"
+          >
+            <i className="fas fa-compress-alt"></i> 收起所有
+          </button>
+          <span className="result-count">
+            {searchKeyword ? `找到 ${filteredDocs.length} 条` : `共 ${docs.length} 条`}
+          </span>
+        </div>
       </div>
 
-      <div className="doc-list">
+      <div className="chunk-list">
         {filteredDocs.length === 0 ? (
           <EmptyState
             icon="folder-open"
             text={searchKeyword ? '未找到匹配内容' : '暂无文档'}
           />
         ) : (
-          filteredDocs.map((doc) => (
-            <div key={doc.id} className="doc-item">
-              <div className="doc-icon-wrapper">
-                <i className={`fas ${getFileIcon(doc.type)} doc-icon`}></i>
-              </div>
-              <div className="doc-info">
-                <div className="doc-name">{doc.name}</div>
-                <div className="doc-meta">
-                  <span className="doc-type-badge">{doc.type}</span>
-                  <span>{doc.size}</span>
-                  <span>{doc.uploadTime}</span>
+          filteredDocs.map((doc, index) => {
+            const isExpanded = expandedChunks.has(doc.id);
+            const hasContent = doc.content && doc.content.trim().length > 0;
+
+            return (
+              <div key={doc.id} className="chunk-item">
+                <div
+                  className={`chunk-header ${isExpanded ? 'expanded' : ''}`}
+                  onClick={() => hasContent && toggleChunkExpand(doc.id)}
+                >
+                  <div className="chunk-number">{index + 1}</div>
+                  <div className="chunk-info">
+                    <div className="chunk-name">{doc.name}</div>
+                    <div className="chunk-meta">
+                      <span className="chunk-type-badge">{doc.type}</span>
+                      <span>{doc.size}</span>
+                      <span>{doc.uploadTime}</span>
+                      {doc.tokenCount !== undefined && doc.tokenCount > 0 && (
+                        <span>{doc.tokenCount} tokens</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="chunk-status">
+                    {doc.status === 'parsing' ? (
+                      <span className="status-badge status-parsing">
+                        <i className="fas fa-spinner fa-spin"></i> 解析中
+                      </span>
+                    ) : (
+                      <span className="status-badge status-completed">已完成</span>
+                    )}
+                  </div>
+                  {hasContent && (
+                    <button className="expand-toggle-btn">
+                      <i className={`fas ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                    </button>
+                  )}
                 </div>
-              </div>
-              <div className="doc-status">
-                {doc.status === 'parsing' ? (
-                  <span className="status-badge status-parsing">
-                    <i className="fas fa-spinner fa-spin"></i> 解析中
-                  </span>
-                ) : (
-                  <span className="status-badge status-completed">已完成</span>
+                {hasContent && isExpanded && (
+                  <div className="chunk-content">
+                    <div className="chunk-content-text">{doc.content}</div>
+                  </div>
                 )}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

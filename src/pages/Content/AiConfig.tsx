@@ -5,8 +5,6 @@ import {
   createDefaultAIAssistantConfigState,
   fetchAIAssistantAvatarOptions,
   fetchAIAssistantConfigViewData,
-  fetchAIAssistantKnowledgeBaseFiles,
-  fetchAIAssistantKnowledgeBaseOptions,
   fetchAIAssistantVoiceOptions,
   saveAIAssistantConfig,
 } from '@/services/aiAssistant.service';
@@ -14,8 +12,6 @@ import { useToast } from '@/hooks/useToast';
 import type {
   AIAssistantAvatarOption,
   AIAssistantConfigState,
-  AIAssistantKnowledgeBaseFile,
-  AIAssistantKnowledgeBaseOption,
   AIAssistantPresetQuestionItem,
   AIAssistantVoiceOption,
 } from '@/types/aiAssistant.types';
@@ -29,16 +25,10 @@ export default function AiConfig() {
     createDefaultAIAssistantConfigState(),
   );
   const [presetQAs, setPresetQAs] = useState<AIAssistantPresetQuestionItem[]>([]);
-  const [knowledgeBases, setKnowledgeBases] = useState<AIAssistantKnowledgeBaseOption[]>([]);
   const [voices, setVoices] = useState<AIAssistantVoiceOption[]>([]);
   const [avatars, setAvatars] = useState<AIAssistantAvatarOption[]>([]);
-  const [loadingKB, setLoadingKB] = useState(false);
   const [loadingVoice, setLoadingVoice] = useState(false);
   const [loadingAvatar, setLoadingAvatar] = useState(false);
-
-  // 知识库文件
-  const [kbFiles, setKbFiles] = useState<AIAssistantKnowledgeBaseFile[]>([]);
-  const [loadingFiles, setLoadingFiles] = useState(false);
 
   // 新增 QA 弹窗
   const [showAddQA, setShowAddQA] = useState(false);
@@ -62,21 +52,7 @@ export default function AiConfig() {
       }
     };
 
-    const loadKnowledgeBases = async () => {
-      setLoadingKB(true);
-      try {
-        const items = await fetchAIAssistantKnowledgeBaseOptions();
-        if (isMounted) {
-          setKnowledgeBases(items);
-        }
-      } catch (error) {
-        console.error('加载知识库列表失败:', error);
-      } finally {
-        if (isMounted) {
-          setLoadingKB(false);
-        }
-      }
-    };
+
 
     const loadVoices = async () => {
       setLoadingVoice(true);
@@ -111,7 +87,6 @@ export default function AiConfig() {
     };
 
     void loadAIConfig();
-    void loadKnowledgeBases();
     void loadVoices();
     void loadAvatars();
 
@@ -119,44 +94,6 @@ export default function AiConfig() {
       isMounted = false;
     };
   }, []);
-
-  // 当关联知识库变化时，加载所有选中知识库的文件列表
-  useEffect(() => {
-    let isMounted = true;
-    const knowledgeBaseIds = Array.from(
-      new Set(config.knowledgeBaseIds.map((id) => id.trim()).filter(Boolean)),
-    );
-
-    if (knowledgeBaseIds.length === 0) {
-      setKbFiles([]);
-      setLoadingFiles(false);
-      return () => {
-        isMounted = false;
-      };
-    }
-
-    const loadFiles = async () => {
-      setLoadingFiles(true);
-      try {
-        const files = await fetchAIAssistantKnowledgeBaseFiles(knowledgeBaseIds, knowledgeBases);
-        if (isMounted) {
-          setKbFiles(files);
-        }
-      } catch (error) {
-        console.error('加载知识库文件列表失败:', error);
-      } finally {
-        if (isMounted) {
-          setLoadingFiles(false);
-        }
-      }
-    };
-
-    void loadFiles();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [config.knowledgeBaseIds, knowledgeBases]);
 
   const handleSave = async () => {
     setLoading(true);
@@ -194,40 +131,6 @@ export default function AiConfig() {
   };
 
   // 排除某个文件
-  const handleExcludeFile = (fileId: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      excludedFileIds: Array.from(new Set([...prev.excludedFileIds, fileId])),
-    }));
-    show('已排除该文件', { type: 'success' });
-  };
-
-  // 重新关联某个文件（从排除列表中移除）
-  const handleIncludeFile = (fileId: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      excludedFileIds: prev.excludedFileIds.filter((id) => id !== fileId),
-    }));
-    show('已重新关联该文件', { type: 'success' });
-  };
-
-  // 取消关联整个知识库（同时清理该知识库下文件的排除记录）
-  const handleUnlinkKB = (kbId: string) => {
-    setConfig((prev) => {
-      // 收集该知识库下所有文件 ID
-      const kbFileIds = kbFiles
-        .filter((f) => f.kbId === kbId)
-        .map((f) => f.id);
-      return {
-        ...prev,
-        knowledgeBaseIds: prev.knowledgeBaseIds.filter((id) => id !== kbId),
-        // 清理该知识库下文件的排除记录
-        excludedFileIds: prev.excludedFileIds.filter((id) => !kbFileIds.includes(id)),
-      };
-    });
-    show('已取消关联该知识库', { type: 'success' });
-  };
-
   const addGreeting = () => {
     setConfig((prev) => ({
       ...prev,
@@ -247,20 +150,6 @@ export default function AiConfig() {
       ...prev,
       greetings: prev.greetings.map((g, i) => (i === index ? value : g)),
     }));
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  };
-
-  const getFileIcon = (fileName: string) => {
-    const ext = fileName.split('.').pop()?.toLowerCase();
-    if (ext === 'pdf') return 'fas fa-file-pdf icon-pdf';
-    if (['doc', 'docx'].includes(ext || '')) return 'fas fa-file-word icon-word';
-    if (['txt', 'md'].includes(ext || '')) return 'fas fa-file-alt icon-text';
-    return 'fas fa-file icon-default';
   };
 
   return (
@@ -420,114 +309,8 @@ export default function AiConfig() {
             <i className="fas fa-book" style={{ color: '#8b5cf6' }}></i>
             <div className="section-title">知识库</div>
           </div>
-          <div className="form-group">
-            <label className="form-label">
-              关联知识库
-              {loadingKB && <span className="loading-text">加载中...</span>}
-            </label>
-            {knowledgeBases.length === 0 && !loadingKB && (
-              <div className="empty-hint">暂无可用知识库</div>
-            )}
-            <div className="kb-checkbox-list">
-              {knowledgeBases.map((kb) => {
-                const checked = config.knowledgeBaseIds.includes(kb.id);
-                return (
-                  <label key={kb.id} className={`kb-checkbox-item ${kb.status === 'disabled' ? 'disabled' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={kb.status === 'disabled'}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setConfig((prev) => ({
-                            ...prev,
-                            knowledgeBaseIds: Array.from(new Set([...prev.knowledgeBaseIds, kb.id])),
-                          }));
-                        } else {
-                          handleUnlinkKB(kb.id);
-                        }
-                      }}
-                    />
-                    <span className="kb-checkbox-label">
-                      {kb.name}
-                      <span className="kb-type-tag">{kb.type === 'doc' ? '文档' : '问答'}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* 知识库文件列表（按知识库分组，文件级别取消关联） */}
-          {config.knowledgeBaseIds.length > 0 && (
-            <div className="uploaded-files">
-              {loadingFiles && (
-                <div className="files-list-header" style={{ padding: '12px 16px', borderRadius: '8px', marginBottom: '12px' }}>
-                  <span className="files-count">加载中...</span>
-                </div>
-              )}
-
-              {config.knowledgeBaseIds.map((kbId) => {
-                const kbName = knowledgeBases.find((k) => k.id === kbId)?.name || '未知知识库';
-                const files = kbFiles.filter((f) => f.kbId === kbId);
-                const excludedCount = files.filter((f) => config.excludedFileIds.includes(f.id)).length;
-                const activeCount = files.length - excludedCount;
-                return (
-                  <div key={kbId} className="kb-file-group">
-                    <div className="kb-file-group-header">
-                      <span className="kb-file-group-name">
-                        <i className="fas fa-folder-open" style={{ color: '#8b5cf6', marginRight: '6px' }}></i>
-                        {kbName}
-                        <span className="kb-file-count">
-                          {excludedCount > 0
-                            ? `（${activeCount}/${files.length} 个文件生效）`
-                            : `（${files.length} 个文件）`}
-                        </span>
-                      </span>
-                    </div>
-                    {files.length === 0 && !loadingFiles && (
-                      <div className="empty-hint" style={{ padding: '16px' }}>该知识库暂无文件</div>
-                    )}
-                    <div className="files-list">
-                      {files.map((file) => {
-                        const isExcluded = config.excludedFileIds.includes(file.id);
-                        return (
-                          <div key={file.id} className={`file-item ${isExcluded ? 'file-excluded' : ''}`}>
-                            <div className="file-info">
-                              <i className={getFileIcon(file.fileName)}></i>
-                              <div>
-                                <p className="file-name">{file.fileName}</p>
-                                <p className="file-size">{formatFileSize(file.fileSize)}</p>
-                              </div>
-                            </div>
-                            {isExcluded ? (
-                              <button
-                                onClick={() => handleIncludeFile(file.id)}
-                                className="btn-include"
-                                type="button"
-                                title="重新关联"
-                              >
-                                <i className="fas fa-link"></i> 重新关联
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleExcludeFile(file.id)}
-                                className="btn-unlink-file"
-                                type="button"
-                                title="取消关联"
-                              >
-                                <i className="fas fa-unlink"></i>
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          {/* 知识库选择器 */}
         </div>
 
         {/* 保存按钮 */}

@@ -189,7 +189,8 @@ export const mapDocKnowledgeDto = (input: unknown): DocKnowledgeDto => {
 
   return {
     ...base,
-    name: pickString(record, ['title', 'Title', 'name', 'Name', 'file_name', 'fileName'], base.name),
+    // 优先显示 name（知识库名），其次 title（文件名）
+    name: pickString(record, ['name', 'Name', 'title', 'Title', 'file_name', 'fileName'], base.name),
     description: pickString(record, ['description', 'Description', 'source', 'Source', 'source_url', 'sourceUrl'], base.description),
     status: normalizeKnowledgeStatusCode(
       pickValue(record, ['status', 'Status']) ?? 1,
@@ -371,6 +372,8 @@ export const mapDocKnowledgeFileDto = (input: unknown): DocKnowledgeFileDto => {
     uploadTime: uploadTime.timestamp,
     uploadTimeLabel: uploadTime.label,
     status: normalizeKnowledgeFileStatus(pickValue(record, ['status', 'Status'])),
+    content: pickString(record, ['content', 'Content', 'text', 'Text'], ''),
+    chunkIndex: pickNumber(record, ['chunk_index', 'chunkIndex'], 0),
   };
 };
 
@@ -384,6 +387,9 @@ export const mapDocKnowledgeFileItem = (
   uploadTime: file.uploadTimeLabel,
   uploadedAt: file.uploadTime,
   status: file.status,
+  content: file.content || '',
+  tokenCount: file.fileSize,
+  chunkIndex: file.chunkIndex || 0,
 });
 
 export const mapQaKnowledgeItemDto = (input: unknown): QaKnowledgeItemDto => {

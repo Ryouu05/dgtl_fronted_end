@@ -314,11 +314,40 @@
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.02);
+    max-height: 280px;
+    overflow-y: auto;
 
     [data-theme="light"] & {
       border-color: rgba(0, 0, 0, 0.08);
       background: rgba(0, 0, 0, 0.015);
     }
+
+    // 自定义滚动条样式
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.05);
+      }
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(96, 93, 255, 0.3);
+      border-radius: 3px;
+
+      &:hover {
+        background: rgba(96, 93, 255, 0.5);
+      }
+    }
+
+    // Firefox 滚动条样式
+    scrollbar-width: thin;
+    scrollbar-color: rgba(96, 93, 255, 0.3) rgba(255, 255, 255, 0.05);
   }
 
   .link-table {

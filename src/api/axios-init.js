@@ -105,6 +105,7 @@ function withUploadSubdir(url, subdir = 'dhlive2d') {
     return url;
   }
 
+  // 已包含子目录则直接返回（相对路径和完整URL都检查）
   if (url.includes(`/upload/${normalizedSubdir}/`)) {
     return url;
   }
@@ -393,7 +394,8 @@ service.interceptors.response.use(
       responseData &&
       typeof responseData === 'object' &&
       'code' in responseData &&
-      responseData.code !== 200
+      responseData.code !== 200 &&
+      responseData.code !== 0
     ) {
       if (requestUrl.includes('_search')) {
         return response;
@@ -413,8 +415,8 @@ service.interceptors.response.use(
       return Promise.reject(responseData);
     }
 
-    // 记录成功的操作日志
-    logOperation(response.config, response, false);
+    // 操作日志由后端统一记录，前端不重复记录
+    // logOperation(response.config, response, false);
 
     return response;
   },
@@ -515,10 +517,10 @@ service.interceptors.response.use(
       notifyError(errorMessage);
     }
 
-    // 记录失败的操作日志
-    if (error.config) {
-      logOperation(error.config, error.response, true);
-    }
+    // 操作日志由后端统一记录，前端不重复记录
+    // if (error.config) {
+    //   logOperation(error.config, error.response, true);
+    // }
 
     return Promise.reject(responseData || error);
   },
