@@ -2,6 +2,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import BaseImage from '@/components/BaseImage';
+
 import {
   createEmptyFigureVideosMap,
   fetchFigureEditViewData,
