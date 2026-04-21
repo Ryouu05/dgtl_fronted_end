@@ -112,16 +112,14 @@
       }
 
       .background-image-upload {
-        display: flex;
-        justify-content: center;
+        width: 100%;
 
         .upload-area {
           width: 100%;
-          max-width: 560px;
         }
 
         .upload-area.has-preview {
-          margin: 0 auto;
+          width: 100%;
         }
       }
     }

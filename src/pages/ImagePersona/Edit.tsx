@@ -2,6 +2,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import BaseImage from '@/components/BaseImage';
+
 import {
   createEmptyFigureVideosMap,
   fetchFigureEditViewData,
@@ -23,6 +24,7 @@ import type {
 import { isAdmin } from '@/utils/auth';
 import { ACTION_TYPE, ACTION_TYPE_LABELS, CREATE_TYPE, type ActionType } from '@/utils/constants';
 import { getFullImageUrl } from '@/utils/image';
+import { getDeviceOptimalVideoUrl } from '@/utils/videoHelper';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
@@ -384,10 +386,11 @@ export default function FigureEdit() {
                             <div className="video-header">
                               <div className="video-thumbnail video-thumbnail-clickable" onClick={() => setPreviewVideo(video)}>
                                 <video
-                                  src={getFullImageUrl(video.videoUrl)}
+                                  src={getFullImageUrl(getDeviceOptimalVideoUrl(video.videoUrl, video.movUrl))}
                                   className="video-thumb-player"
                                   muted
                                   playsInline
+                                  webkit-playsinline="true"
                                   preload="metadata"
                                 />
                                 <i className="fas fa-play video-icon"></i>
@@ -534,9 +537,11 @@ export default function FigureEdit() {
             </div>
             <div className="video-preview-player">
               <video
-                src={getFullImageUrl(previewVideo.videoUrl)}
+                src={getFullImageUrl(getDeviceOptimalVideoUrl(previewVideo.videoUrl, previewVideo.movUrl))}
                 controls
                 autoPlay
+                playsInline
+                webkit-playsinline="true"
               />
             </div>
           </div>

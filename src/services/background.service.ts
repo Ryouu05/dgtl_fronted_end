@@ -47,8 +47,16 @@ const uploadBackgroundAsset = async (file: File): Promise<string> => {
 
 export const fetchBackgroundListViewData = async (
   tab: BackgroundTab,
+  query?: { page?: number; pageSize?: number; keyword?: string; status?: string },
 ): Promise<BackgroundListViewData> => {
-  const response = await GetBackgroundList({ tab });
+  const params: Record<string, unknown> = { tab };
+
+  if (query?.page) params.pageNum = query.page;
+  if (query?.pageSize) params.pageSize = query.pageSize;
+  if (query?.keyword) params.keyword = query.keyword;
+  if (query?.status) params.status = query.status;
+
+  const response = await GetBackgroundList(params);
   const items = filterBackgroundItemsByTab(
     (response?.result?.records ?? [])
       .filter(isVisibleBackground)
@@ -56,7 +64,12 @@ export const fetchBackgroundListViewData = async (
     tab,
   );
 
-  return { items };
+  return {
+    items,
+    total: response?.result?.total ?? items.length,
+    page: response?.result?.page ?? query?.page ?? 1,
+    pageSize: response?.result?.pageSize ?? query?.pageSize ?? 10,
+  };
 };
 
 export const fetchBackgroundFormData = async (
@@ -108,11 +121,11 @@ export const updateBackground = async (
   id: string,
   payload: UpdateBackgroundPayload,
 ): Promise<void> => {
-  let imageUrl = payload.imageUrl?.trim() || '';
-
-  if (payload.imageFile instanceof File) {
-    imageUrl = await uploadBackgroundAsset(payload.imageFile);
-  }
+  // 只有当上传了新文件时才更新 imageUrl
+  // 如果只是修改其他字段（如横竖版）而不改图片，不发送 imageUrl
+  const imageUrl = payload.imageFile instanceof File
+    ? await uploadBackgroundAsset(payload.imageFile)
+    : undefined;
 
   await UpdateBackground({
     id,

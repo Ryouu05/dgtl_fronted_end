@@ -2,15 +2,17 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import MessageDropdown from '../Message/MessageDropdown';
-import { logout } from '@/utils/auth';
+import { getCurrentAvatarUrl, getCurrentDisplayName, getCurrentUsername, logout } from '@/utils/auth';
 import './Header.scss';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [, setProfileVersion] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
-
-  const [userName] = useState('管理员');
+  const userName = getCurrentDisplayName() || '用户';
+  const avatarSeed = encodeURIComponent(getCurrentUsername() || userName || 'user');
+  const avatarUrl = getCurrentAvatarUrl();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -21,6 +23,12 @@ export default function Header() {
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleProfileUpdated = () => setProfileVersion((value) => value + 1);
+    window.addEventListener('auth:profile-updated', handleProfileUpdated);
+    return () => window.removeEventListener('auth:profile-updated', handleProfileUpdated);
   }, []);
 
   const handleLogout = () => {
@@ -53,7 +61,7 @@ export default function Header() {
             onClick={() => setUserMenuOpen(!userMenuOpen)}
           >
             <img
-              src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin"
+              src={avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${avatarSeed}`}
               alt="avatar"
               className="user-avatar"
             />
@@ -64,10 +72,6 @@ export default function Header() {
               <i className="fas fa-user"></i>
               <span>个人中心</span>
             </Link>
-            {/*<a className="dropdown-item">*/}
-            {/*  <i className="fas fa-cog"></i>*/}
-            {/*  <span>设置</span>*/}
-            {/*</a>*/}
             <div className="dropdown-divider"></div>
             <a className="dropdown-item danger" onClick={handleLogout}>
               <i className="fas fa-sign-out-alt"></i>

@@ -1,24 +1,40 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreateExternalApp, GetExternalApps } from '@/services/api/apps';
-import { GetUser, UpdatePasswordInLogin, UpdateUser } from '@/services/api/user';
+import {
+  GetUser,
+  UpdatePasswordInLogin,
+  UpdateUser,
+  UploadUserAvatar,
+} from '@/services/api/user';
 import { useToast } from '@/hooks/useToast';
-import { getUserRole } from '@/utils/auth';
+import {
+  getCurrentDisplayName,
+  getCurrentUserId,
+  getCurrentUsername,
+  getUserRole,
+  syncCurrentUserProfile,
+} from '@/utils/auth';
+import { getFullImageUrl } from '@/utils/image';
 import './Profile.scss';
+
+type ProfileTab = 'basic' | 'password' | 'cancel';
 
 interface ProfileFormState {
   id: string;
   username: string;
   account: string;
+  avatarUrl: string;
   phone: string;
   email: string;
   role: string;
 }
 
 const defaultProfileForm = (): ProfileFormState => ({
-  id: localStorage.getItem('userId') || '',
-  username: localStorage.getItem('displayName') || localStorage.getItem('username') || '',
-  account: localStorage.getItem('username') || '',
+  id: getCurrentUserId(),
+  username: getCurrentDisplayName(),
+  account: getCurrentUsername(),
+  avatarUrl: '',
   phone: '',
   email: '',
   role: getUserRole(),
@@ -27,13 +43,18 @@ const defaultProfileForm = (): ProfileFormState => ({
 export default function Profile() {
   const navigate = useNavigate();
   const { show } = useToast();
-  const [activeTab, setActiveTab] = useState<'basic' | 'password' | 'cancel'>('basic');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>('basic');
   const [profileLoading, setProfileLoading] = useState(false);
   const [saveBasicLoading, setSaveBasicLoading] = useState(false);
   const [appKeyLoading, setAppKeyLoading] = useState(false);
   const [createAppKeyLoading, setCreateAppKeyLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [appKey, setAppKey] = useState('');
   const [profileForm, setProfileForm] = useState<ProfileFormState>(defaultProfileForm);
   const [passwordForm, setPasswordForm] = useState({
@@ -45,18 +66,20 @@ export default function Profile() {
     confirmText: '',
     agreedToPolicy: false,
   });
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   const isAdmin = profileForm.role === 'admin';
-  const userId = profileForm.id || localStorage.getItem('userId') || '';
-  const appKeyDisplayValue = appKeyLoading ? '加载中...' : appKey || '未获取';
+  const userId = profileForm.id || getCurrentUserId();
   const basicInfoReady = !profileLoading && !!userId;
+  const appKeyDisplayValue = appKeyLoading ? '加载中...' : appKey || '未获取到';
 
   const avatarUrl = useMemo(() => {
+    if (profileForm.avatarUrl.trim()) {
+      return getFullImageUrl(profileForm.avatarUrl);
+    }
+
     const seed = encodeURIComponent(profileForm.account || profileForm.username || 'user');
     return `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`;
-  }, [profileForm.account, profileForm.username]);
+  }, [profileForm.account, profileForm.avatarUrl, profileForm.username]);
 
   const loadProfile = async () => {
     if (!userId) {
@@ -68,16 +91,25 @@ export default function Profile() {
       const response = await GetUser({ id: userId });
       const user = response?.result;
       if (!user) {
-        return;
+        throw new Error('未找到当前用户信息');
       }
+
+      syncCurrentUserProfile({
+        userId: user.id || userId,
+        username: user.code || user.username || '',
+        displayName: user.name || '',
+        avatarUrl: user.avatarUrl || '',
+      });
 
       setProfileForm((prev) => ({
         ...prev,
         id: user.id || userId,
-        username: user.name || prev.username,
-        account: user.code || user.username || prev.account,
+        username: user.name || '',
+        account: user.code || user.username || '',
+        avatarUrl: user.avatarUrl || '',
         phone: user.phone || '',
         email: user.email || '',
+        role: String(user.role ?? prev.role ?? 'user'),
       }));
     } catch (error: any) {
       show(error?.message || '加载个人信息失败', { type: 'error' });
@@ -90,23 +122,27 @@ export default function Profile() {
     if (!userId) {
       setAppKey('');
       localStorage.removeItem('userAppKey');
+      sessionStorage.removeItem('userAppKey');
       return;
     }
 
     setAppKeyLoading(true);
     try {
       const response = await GetExternalApps();
-      const currentAppKey = response?.result?.items?.find((item) => item?.appKey)?.appKey ?? '';
-      setAppKey(currentAppKey);
+      const nextAppKey = response?.result?.items?.find((item) => item?.appKey)?.appKey ?? '';
+      setAppKey(nextAppKey);
 
-      if (currentAppKey) {
-        localStorage.setItem('userAppKey', currentAppKey);
+      if (nextAppKey) {
+        localStorage.setItem('userAppKey', nextAppKey);
+        sessionStorage.setItem('userAppKey', nextAppKey);
       } else {
         localStorage.removeItem('userAppKey');
+        sessionStorage.removeItem('userAppKey');
       }
     } catch (error: any) {
       setAppKey('');
       localStorage.removeItem('userAppKey');
+      sessionStorage.removeItem('userAppKey');
       show(error?.message || '加载 App Key 失败', { type: 'error' });
     } finally {
       setAppKeyLoading(false);
@@ -126,6 +162,61 @@ export default function Profile() {
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleAvatarPick = () => {
+    if (!basicInfoReady || avatarUploading) {
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      show('请选择 JPG、PNG、WEBP 或 GIF 图片', { type: 'error' });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      show('头像图片不能超过 5MB', { type: 'error' });
+      return;
+    }
+
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await UploadUserAvatar(formData);
+      const nextAvatarUrl = String(response?.result || '');
+      if (response?.code !== 200 || !nextAvatarUrl) {
+        throw new Error(response?.message || '头像上传失败');
+      }
+
+      setProfileForm((prev) => ({
+        ...prev,
+        avatarUrl: nextAvatarUrl,
+      }));
+      syncCurrentUserProfile({
+        userId,
+        username: profileForm.account.trim(),
+        displayName: profileForm.username.trim(),
+        avatarUrl: nextAvatarUrl,
+      });
+      show('头像上传成功', { type: 'success' });
+    } catch (error: any) {
+      show(error?.message || '头像上传失败', { type: 'error' });
+    } finally {
+      setAvatarUploading(false);
+    }
   };
 
   const handleSaveBasicInfo = async (e: React.FormEvent) => {
@@ -156,8 +247,12 @@ export default function Profile() {
         email: profileForm.email.trim() || undefined,
       });
 
-      localStorage.setItem('username', profileForm.account.trim());
-      localStorage.setItem('displayName', profileForm.username.trim());
+      syncCurrentUserProfile({
+        userId,
+        username: profileForm.account.trim(),
+        displayName: profileForm.username.trim(),
+        avatarUrl: profileForm.avatarUrl,
+      });
 
       show('个人信息已保存', { type: 'success' });
       await loadProfile();
@@ -213,7 +308,7 @@ export default function Profile() {
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      show('两次输入的密码不一致', { type: 'error' });
+      show('两次输入的新密码不一致', { type: 'error' });
       return;
     }
 
@@ -223,7 +318,6 @@ export default function Profile() {
         password: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
-
       if (response?.code !== 200) {
         throw new Error(response?.message || '密码修改失败');
       }
@@ -241,9 +335,15 @@ export default function Profile() {
         localStorage.removeItem('userInfo');
         localStorage.removeItem('username');
         localStorage.removeItem('displayName');
+        localStorage.removeItem('avatarUrl');
         localStorage.removeItem('userRole');
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('userAppKey');
+        sessionStorage.removeItem('username');
+        sessionStorage.removeItem('displayName');
+        sessionStorage.removeItem('avatarUrl');
+        sessionStorage.removeItem('userRole');
+        sessionStorage.removeItem('userAppKey');
         navigate('/login');
       }, 1200);
     } catch (error: any) {
@@ -278,6 +378,7 @@ export default function Profile() {
 
       setTimeout(() => {
         localStorage.clear();
+        sessionStorage.clear();
         navigate('/login');
       }, 1000);
     }, 1000);
@@ -302,7 +403,7 @@ export default function Profile() {
             </div>
             <div className="modal-body">
               <p className="modal-message">
-                您确定要注销账号吗？此操作 <strong className="highlight">无法撤销</strong>。
+                您确定要注销账号吗？此操作<strong className="highlight">无法撤销</strong>。
               </p>
               <p className="modal-sub-message">
                 注销后，账号内的历史记录与资源将无法恢复。
@@ -341,7 +442,7 @@ export default function Profile() {
                 <p>2. 注销完成后，账号及其数据将无法恢复。</p>
                 <h3>二、注销后果</h3>
                 <p>1. 您将无法继续使用当前账号登录系统。</p>
-                <p>2. 历史数据、配置与关联记录将被清理。</p>
+                <p>2. 历史数据、配置信息与关联记录将被清理。</p>
               </div>
             </div>
             <div className="policy-modal-footer">
@@ -397,9 +498,25 @@ export default function Profile() {
         {activeTab === 'basic' && (
           <form className="profile-form" onSubmit={handleSaveBasicInfo}>
             <div className="avatar-section">
-              <div className="avatar-wrapper">
+              <button
+                type="button"
+                className="avatar-wrapper"
+                onClick={handleAvatarPick}
+                title="点击更换头像"
+                disabled={!basicInfoReady || avatarUploading}
+              >
                 <img src={avatarUrl} alt="avatar" className="user-avatar-large" />
-              </div>
+                <span className="avatar-change-btn">
+                  {avatarUploading ? '上传中' : '更换头像'}
+                </span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                style={{ display: 'none' }}
+                onChange={handleAvatarFileChange}
+              />
             </div>
 
             {(profileLoading || appKeyLoading) && (
@@ -431,20 +548,23 @@ export default function Profile() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">
-                <i className="fas fa-id-card"></i>
-                账号
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                value={profileForm.account}
-                onChange={(e) => handleProfileFieldChange('account', e.target.value)}
-                placeholder="请输入账号"
-                disabled={!basicInfoReady}
-              />
-            </div>
+            {/* 管理员显示账号字段，普通用户不显示 */}
+            {isAdmin && (
+              <div className="form-group">
+                <label className="form-label">
+                  <i className="fas fa-id-card"></i>
+                  账号
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={profileForm.account}
+                  onChange={(e) => handleProfileFieldChange('account', e.target.value)}
+                  placeholder="请输入账号"
+                  disabled={!basicInfoReady}
+                />
+              </div>
+            )}
 
             <div className="form-group">
               <label className="form-label">

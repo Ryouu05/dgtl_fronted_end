@@ -216,6 +216,7 @@ export const createEmptyStatisticsResourceDistributionDto =
   (): StatisticsResourceDistributionDto => ({
     videoResourceCount: 0,
     docResourceCount: 0,
+    avatarResourceCount: 0,
     model3DCount: 0,
   });
 
@@ -312,6 +313,10 @@ export const mapStatisticsResourceDistributionDto = (
     docResourceCount: pickNumber(
       record,
       ['docResourceCount', 'DocResourceCount', 'documentCount', 'DocumentCount', 'docCount'],
+    ),
+    avatarResourceCount: pickNumber(
+      record,
+      ['avatarResourceCount', 'AvatarResourceCount', 'figureCount', 'FigureCount'],
     ),
     model3DCount: pickNumber(
       record,
@@ -504,12 +509,12 @@ export const mapDashboardResourceDistributionViewData = (
   const totalCount =
     distribution.videoResourceCount +
     distribution.docResourceCount +
-    distribution.model3DCount;
+    distribution.avatarResourceCount;
 
   return {
     videoCount: distribution.videoResourceCount,
     documentCount: distribution.docResourceCount,
-    modelCount: distribution.model3DCount,
+    modelCount: distribution.avatarResourceCount,
     totalCount,
   };
 };

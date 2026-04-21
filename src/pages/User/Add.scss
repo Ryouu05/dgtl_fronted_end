@@ -156,4 +156,48 @@
       flex-direction: column;
     }
   }
+
+  // 手机号验证样式
+  .input-error {
+    border-color: #ef4444 !important;
+
+    &:focus {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+    }
+  }
+
+  .form-error {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .form-success {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .form-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.6);
+    }
+  }
 }

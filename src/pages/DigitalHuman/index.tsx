@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
+import Pagination from '@/components/Pagination';
+import '@/components/Pagination/index.scss';
 import {
   deleteDigitalHuman,
   fetchDigitalHumanListViewData,
@@ -23,6 +25,10 @@ export default function DigitalHumanList() {
   const [currentTab, setCurrentTab] = useState<DigitalHumanOwnerType>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [avatars, setAvatars] = useState<DigitalHumanListItem[]>([]);
@@ -33,26 +39,26 @@ export default function DigitalHumanList() {
   useEffect(() => {
     // 页面只关心当前 tab 的卡片数据，列表拼装逻辑已下沉到 service
     const loadList = async () => {
+      setLoading(true);
       try {
-        const data = await fetchDigitalHumanListViewData(currentTab);
+        const data = await fetchDigitalHumanListViewData(currentTab, {
+          page: currentPage,
+          pageSize,
+          keyword: searchKeyword,
+          status: statusFilter,
+        });
         setAvatars(data.items);
+        setTotal(data.total);
       } catch (error) {
         console.error('get digital human list failed', error);
         setAvatars([]);
+      } finally {
+        setLoading(false);
       }
     };
 
     void loadList();
-  }, [currentTab]);
-
-  const filteredAvatars = avatars.filter((avatar) => {
-    const matchKeyword = !searchKeyword ||
-      avatar.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-      avatar.description.toLowerCase().includes(searchKeyword.toLowerCase());
-    const matchStatus = !statusFilter || avatar.status === Number(statusFilter);
-
-    return matchKeyword && matchStatus;
-  });
+  }, [currentTab, currentPage, pageSize, searchKeyword, statusFilter]);
 
   const handleDelete = (id: string) => {
     setDeleteAvatarId(id);
@@ -173,10 +179,10 @@ export default function DigitalHumanList() {
       </div>
 
       <div className="tab-container">
-        <button className={`tab-button ${currentTab === 'system' ? 'active' : ''}`} onClick={() => setCurrentTab('system')}>
+        <button className={`tab-button ${currentTab === 'system' ? 'active' : ''}`} onClick={() => { setCurrentTab('system'); setCurrentPage(1); }}>
           {isAdmin() ? '系统数字人' : '公共数字人'}
         </button>
-        <button className={`tab-button ${currentTab === 'user' ? 'active' : ''}`} onClick={() => setCurrentTab('user')}>
+        <button className={`tab-button ${currentTab === 'user' ? 'active' : ''}`} onClick={() => { setCurrentTab('user'); setCurrentPage(1); }}>
           {isAdmin() ? '用户数字人' : '我的数字人'}
         </button>
       </div>
@@ -187,14 +193,14 @@ export default function DigitalHumanList() {
             type="text"
             placeholder="搜索数字人..."
             value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
+            onChange={(e) => { setSearchKeyword(e.target.value); setCurrentPage(1); }}
             className="search-input"
           />
           {searchKeyword && (
             <button
               type="button"
               className="search-clear-btn"
-              onClick={() => setSearchKeyword('')}
+              onClick={() => { setSearchKeyword(''); setCurrentPage(1); }}
               aria-label="清空搜索"
               title="清空"
             >
@@ -205,17 +211,21 @@ export default function DigitalHumanList() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <FormSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="toolbar-filter-select">
+        <FormSelect value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className="toolbar-filter-select">
           <option value="">全部状态</option>
           <option value="1">已启用</option>
           <option value="2">已禁用</option>
         </FormSelect>
       </div>
 
-      <div className={`avatar-container ${filteredAvatars.length === 0 ? 'empty-container' : ''}`}>
-        {filteredAvatars.length > 0 ? (
+      <div className={`avatar-container ${!loading && avatars.length === 0 ? 'empty-container' : ''}`}>
+        {loading ? (
+          <div className="loading-state">
+            <i className="fas fa-spinner fa-spin"></i> 加载中...
+          </div>
+        ) : avatars.length > 0 ? (
           <div className="card-grid">
-            {filteredAvatars.map(renderAvatarCard)}
+            {avatars.map(renderAvatarCard)}
           </div>
         ) : (
           <EmptyState
@@ -225,6 +235,18 @@ export default function DigitalHumanList() {
           />
         )}
       </div>
+
+      {/* 分页组件 */}
+      {!loading && avatars.length > 0 && (
+        <div className="pagination-wrapper">
+          <Pagination
+            current={currentPage}
+            total={total}
+            pageSize={pageSize}
+            onChange={setCurrentPage}
+          />
+        </div>
+      )}
 
       <Confirm
         open={showDeleteModal}

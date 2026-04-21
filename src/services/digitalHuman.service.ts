@@ -4,6 +4,7 @@ import { GetBackgroundList } from '@/services/api/background';
 import {
   GenerateDigitalHumanUrl,
   GetDigitalHuman,
+  GetDigitalHumanClientConfig,
   GetDigitalHumanList,
   RemoveDigitalHuman,
   SaveDigitalHuman,
@@ -14,6 +15,7 @@ import { GetFigureList } from '@/services/api/figure';
 import { GetVoiceList } from '@/services/api/voice';
 import {
   createDefaultDigitalHumanFormState,
+  getDefaultDigitalHumanClientConfig,
   isVisibleDigitalHuman,
   mapDigitalHumanBackgroundOption,
   mapDigitalHumanFigureOption,
@@ -27,6 +29,7 @@ import {
 import { LibrarySource, LibraryType } from '@/types/resourceLibrary';
 import type {
   CreateDigitalHumanPayload,
+  DigitalHumanClientConfig,
   DigitalHumanBackgroundOption,
   DigitalHumanFigureOption,
   DigitalHumanFormState,
@@ -107,12 +110,34 @@ const isValidResourceOption = (item: DigitalHumanResourceOption): boolean => {
 export const getDefaultDigitalHumanFormState = (): DigitalHumanFormState =>
   createDefaultDigitalHumanFormState();
 
+export const fetchDigitalHumanClientConfig = async (): Promise<DigitalHumanClientConfig> => {
+  const fallback = getDefaultDigitalHumanClientConfig();
+  const response = await GetDigitalHumanClientConfig();
+
+  if (response?.code !== 200 || !response.result) {
+    return fallback;
+  }
+
+  return {
+    mobileUrl: response.result.mobileUrl || fallback.mobileUrl,
+    pcUrl: response.result.pcUrl || fallback.pcUrl,
+  };
+};
+
 export const fetchDigitalHumanListViewData = async (
   tab: DigitalHumanOwnerType,
+  query?: { page?: number; pageSize?: number; keyword?: string; status?: string },
 ): Promise<DigitalHumanListViewData> => {
   // 列表卡片需要同时展示数字人本身和关联资源名称，因此在 service 层完成拼装
+  const params: Record<string, unknown> = { tab };
+
+  if (query?.page) params.pageNum = query.page;
+  if (query?.pageSize) params.pageSize = query.pageSize;
+  if (query?.keyword?.trim()) params.keyword = query.keyword.trim();
+  if (query?.status?.trim()) params.status = query.status.trim();
+
   const results = await Promise.allSettled([
-    GetDigitalHumanList({ tab }),
+    GetDigitalHumanList(params),
     GetFigureList({ tab }),
     GetBackgroundList({ tab }),
     GetVoiceList({ tab }),
@@ -166,7 +191,10 @@ export const fetchDigitalHumanListViewData = async (
     tab,
   );
 
-  return { items };
+  return {
+    items,
+    total: Number(listResponse.result.total ?? items.length),
+  };
 };
 
 export const fetchDigitalHumanFormData = async (
@@ -224,23 +252,23 @@ export const fetchDigitalHumanResourceViewData = async (
     resourceTab,
   );
 
-  const knowledgeOptions = [
+  const knowledgeOptions = filterItemsByOwner([
     ...extractRecords(results[3].status === 'fulfilled' ? results[3].value : null)
       .map((item) => mapDigitalHumanKnowledgeOption(item, 'doc'))
       .filter(isValidKnowledgeOption),
     ...extractRecords(results[4].status === 'fulfilled' ? results[4].value : null)
       .map((item) => mapDigitalHumanKnowledgeOption(item, 'qa'))
       .filter(isValidKnowledgeOption),
-  ];
+  ], resourceTab);
 
-  const resourceOptions = [
+  const resourceOptions = filterItemsByOwner([
     ...extractRecords(results[5].status === 'fulfilled' ? results[5].value : null)
       .map((item) => mapDigitalHumanResourceOption(item, 'video'))
       .filter(isValidResourceOption),
     ...extractRecords(results[6].status === 'fulfilled' ? results[6].value : null)
       .map((item) => mapDigitalHumanResourceOption(item, 'doc'))
       .filter(isValidResourceOption),
-  ];
+  ], resourceTab);
 
   return {
     figures,

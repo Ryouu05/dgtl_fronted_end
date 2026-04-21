@@ -5,6 +5,7 @@ import {
   createDefaultAIAssistantConfigState,
   fetchAIAssistantAvatarOptions,
   fetchAIAssistantConfigViewData,
+  fetchAIAssistantKnowledgeBaseOptions,
   fetchAIAssistantVoiceOptions,
   saveAIAssistantConfig,
 } from '@/services/aiAssistant.service';
@@ -12,6 +13,7 @@ import { useToast } from '@/hooks/useToast';
 import type {
   AIAssistantAvatarOption,
   AIAssistantConfigState,
+  AIAssistantKnowledgeBaseOption,
   AIAssistantPresetQuestionItem,
   AIAssistantVoiceOption,
 } from '@/types/aiAssistant.types';
@@ -27,8 +29,10 @@ export default function AiConfig() {
   const [presetQAs, setPresetQAs] = useState<AIAssistantPresetQuestionItem[]>([]);
   const [voices, setVoices] = useState<AIAssistantVoiceOption[]>([]);
   const [avatars, setAvatars] = useState<AIAssistantAvatarOption[]>([]);
+  const [knowledgeBases, setKnowledgeBases] = useState<AIAssistantKnowledgeBaseOption[]>([]);
   const [loadingVoice, setLoadingVoice] = useState(false);
   const [loadingAvatar, setLoadingAvatar] = useState(false);
+  const [loadingKnowledge, setLoadingKnowledge] = useState(false);
 
   // 新增 QA 弹窗
   const [showAddQA, setShowAddQA] = useState(false);
@@ -86,9 +90,26 @@ export default function AiConfig() {
       }
     };
 
+    const loadKnowledgeBases = async () => {
+      setLoadingKnowledge(true);
+      try {
+        const items = await fetchAIAssistantKnowledgeBaseOptions();
+        if (isMounted) {
+          setKnowledgeBases(items);
+        }
+      } catch (error) {
+        console.error('加载知识库列表失败:', error);
+      } finally {
+        if (isMounted) {
+          setLoadingKnowledge(false);
+        }
+      }
+    };
+
     void loadAIConfig();
     void loadVoices();
     void loadAvatars();
+    void loadKnowledgeBases();
 
     return () => {
       isMounted = false;
@@ -307,10 +328,58 @@ export default function AiConfig() {
         <div className="form-section">
           <div className="section-header">
             <i className="fas fa-book" style={{ color: '#8b5cf6' }}></i>
-            <div className="section-title">知识库</div>
+            <div className="section-title">知识库 {loadingKnowledge && <span className="loading-text">加载中...</span>}</div>
           </div>
 
           {/* 知识库选择器 */}
+          <div className="form-group">
+            <label className="form-label">选择知识库</label>
+            <div className="knowledge-selector">
+              {knowledgeBases.length === 0 ? (
+                <div className="empty-hint">暂无可用知识库</div>
+              ) : (
+                <div className="knowledge-options">
+                  {knowledgeBases.map((kb) => (
+                    <label key={kb.id} className="knowledge-checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={config.knowledgeBaseIds.includes(kb.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setConfig((prev) => ({
+                              ...prev,
+                              knowledgeBaseIds: [...prev.knowledgeBaseIds, kb.id],
+                            }));
+                          } else {
+                            setConfig((prev) => ({
+                              ...prev,
+                              knowledgeBaseIds: prev.knowledgeBaseIds.filter((id) => id !== kb.id),
+                            }));
+                          }
+                        }}
+                      />
+                      <span className="knowledge-info">
+                        <span className="knowledge-name">{kb.name}</span>
+                        <span className="knowledge-meta">
+                          <span className={`knowledge-type-badge type-${kb.type}`}>
+                            {kb.type === 'qa' ? '问答库' : '文档库'}
+                          </span>
+                          <span className={`knowledge-status-badge status-${kb.status}`}>
+                            {kb.status === 'enabled' ? '已启用' : '已禁用'}
+                          </span>
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {config.knowledgeBaseIds.length > 0 && (
+                <div className="selected-count">
+                  已选择 {config.knowledgeBaseIds.length} 个知识库
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* 保存按钮 */}

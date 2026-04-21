@@ -6,6 +6,11 @@ export type DigitalHumanOwnerType = 'system' | 'user';
 
 export type DigitalHumanTerminalVersion = 'mobile' | 'pc';
 
+export interface DigitalHumanClientConfig {
+  mobileUrl: string;
+  pcUrl: string;
+}
+
 // knowledgeIds 字段在接口中以 JSON 字符串存储，先解为配置对象再供 UI 使用
 export interface DigitalHumanKnowledgeConfig {
   knowledgeBaseIds: string[];
@@ -33,7 +38,17 @@ export interface DigitalHumanDto {
   userId: string;
   voiceSpeed: number;
   voicePitch: number;
+  knowledgeBaseIds: string;
+  resourceLibraryIds: string;
+  terminalVersion: DigitalHumanTerminalVersion;
+  wakeWords: string;
+  wakeSensitivity: number;
+  interruptWords: string;
+  interruptSensitivity: number;
   knowledgeIds: string;
+  greetingsAudio: string;
+  greetingsConverting: boolean;
+  greetingsConvertError: string;
   greetings: string;
   waitWords: string;
   accessUrl: string;
@@ -70,6 +85,7 @@ export interface DigitalHumanListItem {
 
 export interface DigitalHumanListViewData {
   items: DigitalHumanListItem[];
+  total: number;
 }
 
 // 合并后的新增/编辑页共享同一份表单状态
@@ -131,6 +147,7 @@ export interface DigitalHumanKnowledgeOption {
   type: 'doc' | 'qa';
   count: number;
   status: number;
+  userId: string;
   updatedAt?: number;
 }
 
@@ -140,6 +157,7 @@ export interface DigitalHumanResourceOption {
   type: 'video' | 'doc';
   fileCount: number;
   status: number;
+  userId: string;
   updatedAt?: number;
 }
 

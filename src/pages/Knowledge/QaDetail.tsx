@@ -29,6 +29,9 @@ export default function QaDetail() {
   const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePairId, setDeletePairId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+  const [isAllSelected, setIsAllSelected] = useState(false);
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -72,6 +75,67 @@ export default function QaDetail() {
       pair.answer.toLowerCase().includes(keyword)
     );
   });
+
+  // 处理单个选择
+  const handleSelectItem = (pairId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(pairId)) {
+        next.delete(pairId);
+        setIsAllSelected(false);
+      } else {
+        next.add(pairId);
+        // 检查是否全部选中
+        if (next.size === filteredPairs.length) {
+          setIsAllSelected(true);
+        }
+      }
+      return next;
+    });
+  };
+
+  // 处理全选/取消全选
+  const handleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+      setIsAllSelected(false);
+    } else {
+      setSelectedIds(new Set(filteredPairs.map((pair) => pair.id)));
+      setIsAllSelected(true);
+    }
+  };
+
+  // 批量删除
+  const handleBatchDelete = () => {
+    if (selectedIds.size === 0) {
+      show('请先选择要删除的问答', { type: 'error' });
+      return;
+    }
+    setShowBatchDeleteModal(true);
+  };
+
+  // 确认批量删除
+  const confirmBatchDelete = async () => {
+    if (selectedIds.size === 0) {
+      return;
+    }
+
+    try {
+      // 并发删除所有选中的问答
+      await Promise.all(
+        Array.from(selectedIds).map((id) => deleteQaKnowledgeItem(id))
+      );
+      show(`成功删除 ${selectedIds.size} 条问答`, { type: 'success' });
+      await loadData();
+      setSelectedIds(new Set());
+      setIsAllSelected(false);
+    } catch (error) {
+      console.error('批量删除问答失败:', error);
+      show('批量删除失败，请重试', { type: 'error' });
+    } finally {
+      setShowBatchDeleteModal(false);
+    }
+  };
 
   const handleAdd = () => {
     setEditingPair(null);
@@ -223,51 +287,97 @@ export default function QaDetail() {
             <i className="fas fa-search"></i>
           </button>
         </div>
-        <span className="result-count">
-          {searchKeyword ? `找到 ${filteredPairs.length} 条结果` : `共 ${qaPairs.length} 条`}
-        </span>
+        <div className="toolbar-actions">
+          {canManageKnowledge && filteredPairs.length > 0 && (
+            <button
+              className="batch-delete-btn"
+              onClick={handleBatchDelete}
+              disabled={selectedIds.size === 0}
+              title={selectedIds.size > 0 ? `删除选中的 ${selectedIds.size} 条问答` : '请先选择要删除的问答'}
+            >
+              <i className="fas fa-trash"></i>
+              批量删除
+              {selectedIds.size > 0 && (
+                <span className="selected-count">{selectedIds.size}</span>
+              )}
+            </button>
+          )}
+          <span className="result-count">
+            {searchKeyword ? `找到 ${filteredPairs.length} 条结果` : `共 ${qaPairs.length} 条`}
+          </span>
+        </div>
       </div>
 
       <div className="qa-list">
         {filteredPairs.length === 0 ? (
           <EmptyState
-            icon="inbox"
+            icon="comments"
             text={searchKeyword ? '未找到匹配的问答' : '暂无问答数据'}
+            hint={searchKeyword ? '' : '点击上方"新增问答"按钮添加第一条问答'}
           />
         ) : (
-          filteredPairs.map((pair, index) => (
-            <div key={pair.id} className="qa-item">
-              <div className="qa-item-number">{index + 1}</div>
-              <div className="qa-item-content">
-                <div className="qa-question">
-                  <span className="qa-tag">Q</span>
-                  <span className="qa-text">{pair.question}</span>
-                </div>
-                <div className="qa-answer">
-                  <span className="qa-tag qa-tag-a">A</span>
-                  <span className="qa-text">{pair.answer}</span>
-                </div>
+          <>
+            {canManageKnowledge && (
+              <div className="qa-select-all-bar">
+                <label className="select-all-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected && selectedIds.size === filteredPairs.length}
+                    onChange={handleSelectAll}
+                  />
+                  <span>全选</span>
+                  {selectedIds.size > 0 && !isAllSelected && (
+                    <span className="selected-info">已选 {selectedIds.size} 项</span>
+                  )}
+                </label>
               </div>
-              {canManageKnowledge && (
-                <div className="qa-item-actions">
-                  <button
-                    className="action-btn edit-btn"
-                    onClick={() => handleEdit(pair)}
-                    title="编辑"
-                  >
-                    <i className="fas fa-edit"></i>
-                  </button>
-                  <button
-                    className="action-btn delete-btn"
-                    onClick={() => handleDelete(pair.id)}
-                    title="删除"
-                  >
-                    <i className="fas fa-trash"></i>
-                  </button>
+            )}
+            {filteredPairs.map((pair, index) => {
+              const isSelected = selectedIds.has(pair.id);
+              return (
+                <div key={pair.id} className={`qa-item ${isSelected ? 'selected' : ''}`}>
+                  {canManageKnowledge && (
+                    <div className="qa-item-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleSelectItem(pair.id)}
+                      />
+                    </div>
+                  )}
+                  <div className="qa-item-number">{index + 1}</div>
+                  <div className="qa-item-content">
+                    <div className="qa-question">
+                      <span className="qa-tag">Q</span>
+                      <span className="qa-text">{pair.question}</span>
+                    </div>
+                    <div className="qa-answer">
+                      <span className="qa-tag qa-tag-a">A</span>
+                      <span className="qa-text">{pair.answer}</span>
+                    </div>
+                  </div>
+                  {canManageKnowledge && (
+                    <div className="qa-item-actions">
+                      <button
+                        className="action-btn edit-btn"
+                        onClick={() => handleEdit(pair)}
+                        title="编辑"
+                      >
+                        <i className="fas fa-edit"></i>
+                      </button>
+                      <button
+                        className="action-btn delete-btn"
+                        onClick={() => handleDelete(pair.id)}
+                        title="删除"
+                      >
+                        <i className="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ))
+              );
+            })}
+          </>
         )}
       </div>
 
@@ -336,6 +446,28 @@ export default function QaDetail() {
                 取消
               </button>
               <button className="btn-danger" onClick={confirmDelete}>
+                确认删除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBatchDeleteModal && canManageKnowledge && (
+        <div className="modal-backdrop" onClick={() => setShowBatchDeleteModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title-row">
+              <i className="fas fa-exclamation-triangle warning-icon"></i>
+              <h3 className="modal-title">批量删除确认</h3>
+            </div>
+            <p className="modal-text">
+              确定要删除选中的 <strong>{selectedIds.size}</strong> 条问答吗？此操作不可恢复。
+            </p>
+            <div className="modal-buttons">
+              <button className="btn-cancel" onClick={() => setShowBatchDeleteModal(false)}>
+                取消
+              </button>
+              <button className="btn-danger" onClick={confirmBatchDelete}>
                 确认删除
               </button>
             </div>

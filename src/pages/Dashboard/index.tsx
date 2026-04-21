@@ -934,13 +934,13 @@ export default function Dashboard() {
                   <div className="storage-summary-row">
                     <span>已用容量</span>
                     <strong className="used">
-                      {formatBytes(storageStatus.usedSpace)} ({storagePercent.toFixed(0)}%)
+                      {formatBytes(storageStatus.usedSpace)} ({storagePercent < 0.01 ? '<0.01' : storagePercent.toFixed(2)}%)
                     </strong>
                   </div>
                   <div className="storage-summary-row">
                     <span>剩余容量</span>
                     <strong className="free">
-                      {formatBytes(storageStatus.availableSpace)} ({(100 - storagePercent).toFixed(0)}%)
+                      {formatBytes(storageStatus.availableSpace)} ({(() => { const r = 100 - storagePercent; return r > 99.99 ? '>99.99' : r.toFixed(2); })()}%)
                     </strong>
                   </div>
                 </div>

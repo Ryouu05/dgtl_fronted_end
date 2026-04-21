@@ -36,6 +36,10 @@
       .avatar-wrapper {
         position: relative;
         display: inline-block;
+        padding: 0;
+        background: transparent;
+        border: none;
+        cursor: pointer;
 
         .user-avatar-large {
           width: 100px;

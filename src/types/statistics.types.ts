@@ -23,6 +23,7 @@ export interface StatisticsTrendPointDto {
 export interface StatisticsResourceDistributionDto {
   videoResourceCount: number;
   docResourceCount: number;
+  avatarResourceCount: number;
   model3DCount: number;
 }
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchUserFormData, updateUser } from '@/services/user.service';
+import { fetchUserFormData, updateUser, checkPhoneExists } from '@/services/user.service';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
 
@@ -9,6 +9,8 @@ export default function UserEdit() {
   const { id } = useParams();
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
+  const [checkingPhone, setCheckingPhone] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -47,6 +49,10 @@ export default function UserEdit() {
       show('请输入正确的手机号', { type: 'error' });
       return;
     }
+    if (phoneError) {
+      show(phoneError, { type: 'error' });
+      return;
+    }
 
     setLoading(true);
 
@@ -62,6 +68,32 @@ export default function UserEdit() {
       show(error.message || '更新失败，请稍后重试', { type: 'error' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePhoneBlur = async () => {
+    const phone = formData.phone.trim();
+
+    // 清空之前的错误
+    setPhoneError('');
+
+    // 如果手机号为空或格式不正确，不进行唯一性检查
+    if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+      return;
+    }
+
+    setCheckingPhone(true);
+    try {
+      // 编辑时需要排除当前用户ID
+      const exists = await checkPhoneExists(phone, id);
+      if (exists) {
+        setPhoneError('该手机号已被其他用户使用，请使用其他手机号');
+        show('该手机号已被其他用户使用，请使用其他手机号', { type: 'error' });
+      }
+    } catch (error) {
+      console.error('检查手机号失败:', error);
+    } finally {
+      setCheckingPhone(false);
     }
   };
 
@@ -121,12 +153,29 @@ export default function UserEdit() {
               </label>
               <input
                 type="tel"
-                className="form-input"
+                className={`form-input ${phoneError ? 'input-error' : ''}`}
                 placeholder="请输入手机号"
                 value={formData.phone}
-                onChange={(e) => handleInputChange('phone', e.target.value)}
+                onChange={(e) => {
+                  handleInputChange('phone', e.target.value);
+                  setPhoneError('');
+                }}
+                onBlur={handlePhoneBlur}
                 required
               />
+              {checkingPhone && (
+                <span className="form-hint">
+                  <i className="fas fa-spinner fa-spin"></i> 检查手机号中...
+                </span>
+              )}
+              {phoneError && (
+                <span className="form-error">{phoneError}</span>
+              )}
+              {!phoneError && !checkingPhone && formData.phone && /^1[3-9]\d{9}$/.test(formData.phone) && (
+                <span className="form-success">
+                  <i className="fas fa-check-circle"></i> 手机号可用
+                </span>
+              )}
             </div>
             <div className="form-group">
               <label className="form-label">邮箱</label>

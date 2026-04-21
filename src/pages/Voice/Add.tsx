@@ -4,6 +4,7 @@ import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { fetchUserSelectOptions } from '@/services/user.service';
+import { fetchScriptManagementData } from '@/services/copywriting.service';
 import {
   createVoice,
   fetchVoiceCloneTaskStatus,
@@ -20,8 +21,8 @@ import './Add.scss';
 
 type GetType = 'upload' | 'record';
 
-// 示例文本库
-const SAMPLE_TEXTS = [
+// 默认示例文本库（当文案管理未配置时使用）
+const DEFAULT_SAMPLE_TEXTS = [
   '您好，欢迎使用琥珀AI数字人系统。我是一名智能助手，可以为您提供专业的咨询和服务。如果您有任何问题，请随时告诉我。',
   '人工智能技术正在改变我们的生活。通过深度学习和自然语言处理，我们创造了更加智能、更加人性化的交互体验。',
   '在这春暖花开的季节里，愿您心情愉快，万事如意。让我们一起迎接美好的明天，创造更加精彩的未来。',
@@ -84,6 +85,12 @@ export default function VoiceAdd() {
   const [resourceOwnerId, setResourceOwnerId] = useState<string | null>(null);
   const readOnlyOwnerId = isEdit ? resourceOwnerId : currentUserId;
 
+  // 文案管理配置
+  const [scriptConfig, setScriptConfig] = useState({
+    recordScripts: [] as string[],
+    auditionScript: '您好，很高兴为您服务。'
+  });
+
   // 录音相关状态
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [recordedChunks, setRecordedChunks] = useState<Blob[]>([]);
@@ -134,6 +141,38 @@ export default function VoiceAdd() {
       loadUserList();
     }
   }, []);
+
+  // 加载文案管理配置
+  useEffect(() => {
+    const loadScriptConfig = async () => {
+      try {
+        const config = await fetchScriptManagementData();
+        const auditionScript = config.auditionScript || '您好，很高兴为您服务。';
+        const recordScripts = config.recordScripts || DEFAULT_SAMPLE_TEXTS;
+
+        setScriptConfig({
+          recordScripts,
+          auditionScript
+        });
+
+        // 如果是新增模式且sampleText还是默认值，使用文案管理的配置
+        if (!isEdit && formData.sampleText === '您好，很高兴为您服务。') {
+          setFormData(prev => ({
+            ...prev,
+            sampleText: auditionScript
+          }));
+        }
+      } catch (error) {
+        console.error('加载文案配置失败，使用默认值:', error);
+        setScriptConfig({
+          recordScripts: DEFAULT_SAMPLE_TEXTS,
+          auditionScript: '您好，很高兴为您服务。'
+        });
+      }
+    };
+
+    void loadScriptConfig();
+  }, [isEdit]);
 
   // 编辑模式加载已有数据
   useEffect(() => {
@@ -491,7 +530,8 @@ export default function VoiceAdd() {
   };
 
   const changeSampleText = () => {
-    setCurrentSampleIndex((prev) => (prev + 1) % SAMPLE_TEXTS.length);
+    const recordScripts = scriptConfig.recordScripts.length > 0 ? scriptConfig.recordScripts : DEFAULT_SAMPLE_TEXTS;
+    setCurrentSampleIndex((prev) => (prev + 1) % recordScripts.length);
   };
 
   // 加载已有数据时的 loading
@@ -729,7 +769,7 @@ export default function VoiceAdd() {
                   更换
                 </button>
               </div>
-              <p className="sample-content">"{SAMPLE_TEXTS[currentSampleIndex]}"</p>
+              <p className="sample-content">"{(scriptConfig.recordScripts.length > 0 ? scriptConfig.recordScripts : DEFAULT_SAMPLE_TEXTS)[currentSampleIndex]}"</p>
             </div>
             <div className="record-section">
               <button
@@ -798,7 +838,7 @@ export default function VoiceAdd() {
               <label className="form-label">试听文本</label>
               <textarea
                 className="form-textarea"
-                placeholder="用于生成试听音频的文本"
+                placeholder={`默认值：${scriptConfig.auditionScript}`}
                 rows={2}
                 value={formData.sampleText}
                 onChange={(e) => handleInputChange('sampleText', e.target.value)}

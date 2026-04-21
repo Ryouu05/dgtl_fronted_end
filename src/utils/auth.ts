@@ -1,3 +1,5 @@
+import { getFullImageUrl } from "@/utils/image";
+
 export type UserRole = "admin" | "user";
 
 const ADMIN_ROLE_VALUES = ["0", "admin"] as const;
@@ -8,8 +10,23 @@ function readAuthValue(key: string): string {
   return localStorage.getItem(key) || sessionStorage.getItem(key) || "";
 }
 
+export function getAuthValue(key: string): string {
+  return readAuthValue(key);
+}
+
 function clearAuthStorage() {
-  const keys = ["token", "refreshToken", "isLoggedIn", "username", "userRole", "userId", AUTH_EXPIRE_AT_KEY];
+  const keys = [
+    "token",
+    "refreshToken",
+    "isLoggedIn",
+    "username",
+    "displayName",
+    "avatarUrl",
+    "userRole",
+    "userId",
+    "userAppKey",
+    AUTH_EXPIRE_AT_KEY,
+  ];
   keys.forEach((key) => {
     localStorage.removeItem(key);
     sessionStorage.removeItem(key);
@@ -60,6 +77,51 @@ export function isLoggedIn(): boolean {
   const isLogged = readAuthValue("isLoggedIn") === "true";
   const token = readAuthValue("token");
   return isLogged && !!token;
+}
+
+export function getCurrentUserId(): string {
+  return readAuthValue("userId");
+}
+
+export function getCurrentUsername(): string {
+  return readAuthValue("username");
+}
+
+export function getCurrentDisplayName(): string {
+  return readAuthValue("displayName") || readAuthValue("username");
+}
+
+export function getCurrentAvatarUrl(): string {
+  return getFullImageUrl(readAuthValue("avatarUrl"));
+}
+
+export function syncCurrentUserProfile(profile: {
+  userId?: string;
+  username?: string;
+  displayName?: string;
+  avatarUrl?: string;
+}): void {
+  const entries: Array<[string, string | undefined]> = [
+    ["userId", profile.userId],
+    ["username", profile.username],
+    ["displayName", profile.displayName],
+    ["avatarUrl", profile.avatarUrl],
+  ];
+
+  entries.forEach(([key, value]) => {
+    if (typeof value === "string" && value.trim() !== "") {
+      localStorage.setItem(key, value);
+      sessionStorage.setItem(key, value);
+      return;
+    }
+
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("auth:profile-updated"));
+  }
 }
 
 export function logout(): void {

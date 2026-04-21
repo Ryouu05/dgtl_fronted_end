@@ -98,6 +98,29 @@ export const deleteUser = async (id: string): Promise<void> => {
   await RemoveUser({ id });
 };
 
+export const checkPhoneExists = async (
+  phone: string,
+  excludeUserId?: string,
+): Promise<boolean> => {
+  try {
+    const response = await GetUserList({
+      phone,
+      page: 1,
+      pageSize: 10, // 增加pageSize以确保能查到所有匹配的用户
+    });
+
+    const existingUsers = response?.result?.records ?? [];
+    // 如果有用户使用了该手机号，且不是当前正在编辑的用户
+    return existingUsers.some((user: any) =>
+      user.phone === phone && user.id !== excludeUserId
+    );
+  } catch (error) {
+    console.error('检查手机号唯一性失败:', error);
+    // 如果检查失败，为了安全起见，返回false允许继续
+    return false;
+  }
+};
+
 export const deleteUsers = async (ids: string[]): Promise<void> => {
   for (const id of ids) {
     await RemoveUser({ id });

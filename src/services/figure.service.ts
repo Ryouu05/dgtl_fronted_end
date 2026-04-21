@@ -143,7 +143,7 @@ export const fetchFigureListViewData = async (
 
   return {
     items,
-    total: result?.total ?? items.length,
+    total: items.length, // 使用过滤后的实际数据量，避免统计幽灵数据
     page: result?.page ?? query.page,
     pageSize: result?.pageSize ?? query.pageSize,
   };
@@ -200,6 +200,9 @@ export const createFigure = async (
     ...(payload.resourceOwnerId !== undefined
       ? { resourceOwnerId: payload.resourceOwnerId }
       : {}),
+    ...(payload.mobileCirclePosition
+      ? { mobileCirclePosition: payload.mobileCirclePosition }
+      : {}),
   };
 
   const response = payload.createType === CREATE_TYPE.AI
@@ -245,6 +248,9 @@ export const updateFigure = async (
     gender: payload.gender,
     description: payload.description,
     status: payload.status,
+    ...(payload.mobileCirclePosition
+      ? { mobileCirclePosition: payload.mobileCirclePosition }
+      : {}),
   });
 
   await syncFigureVideos(id, payload.videosMap);

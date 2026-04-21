@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import EmptyState from '@/components/EmptyState';
 import FormSelect from '@/components/FormSelect';
+import { useToast } from '@/hooks/useToast';
 import {
   deleteDocKnowledge,
   fetchDocKnowledgeListViewData,
@@ -17,56 +19,70 @@ const parseTab = (value: string | null): KnowledgeTab => {
   return value === 'mine' ? 'mine' : 'system';
 };
 
+const tabLabels = (admin: boolean) => {
+  return admin
+    ? { system: '系统知识库', mine: '用户知识库' }
+    : { system: '公共知识库', mine: '我的知识库' };
+};
+
 export default function DocKnowledge() {
   const [searchParams] = useSearchParams();
+  const { show } = useToast();
+  const admin = isAdmin();
+
   const [currentTab, setCurrentTab] = useState<KnowledgeTab>(
     parseTab(searchParams.get('from')),
   );
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [knowledgeList, setKnowledgeList] = useState<DocKnowledgeListItem[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteKbId, setDeleteKbId] = useState<string | null>(null);
-  const [knowledgeList, setKnowledgeList] = useState<DocKnowledgeListItem[]>([]);
 
-  const tabLabels = isAdmin()
-    ? { system: '系统知识库', mine: '用户知识库' }
-    : { system: '公共知识库', mine: '我的知识库' };
-
-  const pageTitle = isAdmin()
+  const labels = tabLabels(admin);
+  const pageTitle = admin
     ? '文档知识库管理'
     : currentTab === 'system'
       ? '公共文档知识库'
       : '我的文档知识库';
-
-  const pageSubtitle = isAdmin()
+  const pageSubtitle = admin
     ? '管理系统和用户创建的文档知识库'
     : currentTab === 'system'
       ? '查看公共文档知识库'
       : '管理我的文档知识库';
 
-  const fetchKnowledgeList = async () => {
+  const fetchKnowledgeList = async (withLoading = true) => {
+    if (withLoading) {
+      setLoading(true);
+    }
+
     try {
       const data = await fetchDocKnowledgeListViewData(currentTab);
       setKnowledgeList(data.items);
     } catch (error) {
-      console.error('获取文档知识库列表失败', error);
+      console.error('获取文档知识库列表失败:', error);
       setKnowledgeList([]);
+      show('获取文档知识库列表失败', { type: 'error' });
+    } finally {
+      if (withLoading) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchKnowledgeList();
+    void fetchKnowledgeList(true);
   }, [currentTab]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        fetchKnowledgeList();
+        void fetchKnowledgeList(false);
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -91,9 +107,11 @@ export default function DocKnowledge() {
 
     try {
       await deleteDocKnowledge(deleteKbId);
-      await fetchKnowledgeList();
+      show('知识库删除成功', { type: 'success' });
+      await fetchKnowledgeList(false);
     } catch (error) {
-      console.error('删除文档知识库失败', error);
+      console.error('删除文档知识库失败:', error);
+      show('删除文档知识库失败', { type: 'error' });
     } finally {
       setShowDeleteModal(false);
       setDeleteKbId(null);
@@ -117,7 +135,7 @@ export default function DocKnowledge() {
           to={`/knowledge/add?type=doc&from=${currentTab}`}
           className="btn-primary"
         >
-          <i className="fas fa-plus"></i> 新增知识库
+          <i className="fas fa-plus"></i> 新建知识库
         </Link>
       </div>
 
@@ -126,13 +144,13 @@ export default function DocKnowledge() {
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
           onClick={() => setCurrentTab('system')}
         >
-          {tabLabels.system}
+          {labels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
           onClick={() => setCurrentTab('mine')}
         >
-          {tabLabels.mine}
+          {labels.mine}
         </button>
       </div>
 
@@ -142,7 +160,7 @@ export default function DocKnowledge() {
             type="text"
             placeholder="搜索知识库..."
             value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
+            onChange={(event) => setSearchKeyword(event.target.value)}
             className="search-input"
           />
           {searchKeyword && (
@@ -162,7 +180,7 @@ export default function DocKnowledge() {
         </div>
         <FormSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(event) => setStatusFilter(event.target.value)}
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
@@ -171,88 +189,105 @@ export default function DocKnowledge() {
         </FormSelect>
       </div>
 
-      <div className="kb-grid">
-        {filteredKnowledge.map((kb) => {
-          const canManageKnowledge = canManageResource(kb.userId);
+      {loading ? (
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      ) : filteredKnowledge.length === 0 ? (
+        <EmptyState
+          icon="file-alt"
+          text={searchKeyword || statusFilter ? '未找到匹配的文档知识库' : '暂无文档知识库'}
+          hint={
+            searchKeyword || statusFilter
+              ? ''
+              : '点击上方“新建知识库”按钮创建第一个文档知识库'
+          }
+        />
+      ) : (
+        <div className="kb-grid">
+          {filteredKnowledge.map((kb) => {
+            const canManageKnowledge = canManageResource(kb.userId);
 
-          return (
-            <div key={kb.id} className="kb-card">
-              <div className="kb-card-header">
-                <div className="kb-icon">
-                  <i className="fas fa-file-alt"></i>
-                </div>
-                <div className="kb-header-info">
-                  <h3 className="kb-name">{kb.name}</h3>
-                  <span
-                    className={`kb-status-badge ${
-                      kb.status === 'enabled'
-                        ? 'status-enabled'
-                        : 'status-disabled'
-                    }`}
-                  >
-                    {kb.status === 'enabled' ? '已启用' : '已禁用'}
-                  </span>
-                </div>
-              </div>
-              <div className="kb-card-body">
-                <div className="kb-stats">
-                  <div className="kb-stat">
-                    <span className="stat-icon">
-                      <i className="fas fa-file"></i>
-                    </span>
-                    <div className="stat-info">
-                      <span className="stat-value">{kb.docCount}</span>
-                      <span className="stat-label">文档</span>
-                    </div>
+            return (
+              <div key={kb.id} className="kb-card">
+                <div className="kb-card-header">
+                  <div className="kb-icon">
+                    <i className="fas fa-file-alt"></i>
                   </div>
-                  <div className="kb-stat">
-                    <span className="stat-icon">
-                      <i className="fas fa-clock"></i>
-                    </span>
-                    <div className="stat-info">
-                      <span className="stat-value">{kb.updateTime}</span>
-                      <span className="stat-label">更新时间</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="kb-card-actions">
-                <Link to={`/knowledge/doc/${kb.id}`} className="action-btn view-btn">
-                  <i className="fas fa-folder-open"></i> 查看文档
-                </Link>
-                {canManageKnowledge && (
-                  <div className="action-group">
-                    <button
-                      onClick={() => handleDelete(kb.id)}
-                      className="action-btn icon-btn delete-btn"
-                      title="删除知识库"
+                  <div className="kb-header-info">
+                    <h3 className="kb-name">{kb.name}</h3>
+                    <span
+                      className={`kb-status-badge ${
+                        kb.status === 'enabled' ? 'status-enabled' : 'status-disabled'
+                      }`}
                     >
-                      <i className="fas fa-trash"></i>
-                    </button>
+                      {kb.status === 'enabled' ? '已启用' : '已禁用'}
+                    </span>
                   </div>
-                )}
+                </div>
+                <div className="kb-card-body">
+                  <div className="kb-stats">
+                    <div className="kb-stat">
+                      <span className="stat-icon">
+                        <i className="fas fa-file"></i>
+                      </span>
+                      <div className="stat-info">
+                        <span className="stat-value">{kb.docCount}</span>
+                        <span className="stat-label">文档数</span>
+                      </div>
+                    </div>
+                    <div className="kb-stat">
+                      <span className="stat-icon">
+                        <i className="fas fa-clock"></i>
+                      </span>
+                      <div className="stat-info">
+                        <span className="stat-value">{kb.updateTime}</span>
+                        <span className="stat-label">更新时间</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="kb-card-actions">
+                  <Link to={`/knowledge/doc/${kb.id}`} className="action-btn view-btn">
+                    <i className="fas fa-folder-open"></i> 查看文档
+                  </Link>
+                  {canManageKnowledge && (
+                    <div className="action-group">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(kb.id)}
+                        className="action-btn icon-btn delete-btn"
+                        title="删除知识库"
+                      >
+                        <i className="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {showDeleteModal && (
         <div className="modal-backdrop" onClick={() => setShowDeleteModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box" onClick={(event) => event.stopPropagation()}>
             <div className="modal-title-row">
               <i className="fas fa-exclamation-triangle warning-icon"></i>
               <h3 className="modal-title">确认删除</h3>
             </div>
-            <p className="modal-text">确定要删除该知识库吗？此操作不可恢复。</p>
+            <p className="modal-text">确认删除该知识库吗？此操作不可恢复。</p>
             <div className="modal-buttons">
               <button
+                type="button"
                 className="btn-cancel"
                 onClick={() => setShowDeleteModal(false)}
               >
                 取消
               </button>
-              <button className="btn-danger" onClick={confirmDelete}>
+              <button type="button" className="btn-danger" onClick={confirmDelete}>
                 确认删除
               </button>
             </div>

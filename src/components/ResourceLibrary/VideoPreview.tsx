@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import type { VideoFile } from '@/types/resourceLibrary';
 import { getFullImageUrl } from '@/utils/image';
+import { getDeviceOptimalVideoUrl } from '@/utils/videoHelper';
 import './VideoPreview.scss';
 
 interface VideoPreviewProps {
@@ -30,9 +31,11 @@ export default function VideoPreview({ file, onClose }: VideoPreviewProps) {
         {/* 视频播放器 */}
         <div className="preview-player">
           <video
-            src={getFullImageUrl(file.fileUrl)}
+            src={getFullImageUrl(getDeviceOptimalVideoUrl(file.fileUrl, (file as any).movUrl))}
             controls
             autoPlay
+            playsInline
+            webkit-playsinline="true"
             className="video-element"
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}

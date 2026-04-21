@@ -100,6 +100,11 @@ function withUploadSubdir(url, subdir = 'dhlive2d') {
     return url;
   }
 
+  // 数字人客户端入口使用 /upload/websrc/*，不能被改写成 /upload/dhlive2d/websrc/*
+  if (url.includes('/upload/websrc/')) {
+    return url;
+  }
+
   const normalizedSubdir = subdir.replace(/^\/+|\/+$/g, '');
   if (!normalizedSubdir) {
     return url;
@@ -267,92 +272,8 @@ service.interceptors.request.use(
   },
 );
 
-/**
- * 获取当前用户信息
- */
-function getCurrentUser() {
-  try {
-    return {
-      id: readAuthValue('userId') || '',
-      username: readAuthValue('username') || 'Anonymous',
-      role: readAuthValue('userRole') || 'user'
-    };
-  } catch (e) {
-    console.error('获取用户信息失败:', e);
-  }
-  return null;
-}
-
-/**
- * 记录操作日志
- */
-function logOperation(config, response, isError = false) {
-  try {
-    const method = config.method?.toUpperCase();
-    const url = config.url || '';
-    
-    // 只记录写操作 (POST, PUT, DELETE)
-    if (!['POST', 'PUT', 'DELETE'].includes(method)) {
-      return;
-    }
-    
-    // 跳过登录和操作日志本身的请求
-    if (url.includes('oauth/token') || url.includes('OperationLog')) {
-      return;
-    }
-    
-    // 解析模块和操作类型
-    const pathParts = url.split('/').filter(p => p);
-    const module = pathParts[0] || 'Unknown';
-    const action = pathParts[1] || 'Unknown';
-    
-    // 映射到标准操作类型
-    const operationMap = {
-      'save': 'Create',
-      'create': 'Create',
-      'update': 'Update',
-      'edit': 'Update',
-      'remove': 'Delete',
-      'delete': 'Delete',
-      'toggle': 'ToggleStatus',
-      'toggleStatus': 'ToggleStatus',
-      'upload': 'Upload',
-      'clone': 'Clone',
-    };
-    
-    const operation = operationMap[action] || (method === 'POST' ? 'Create' : method === 'PUT' ? 'Update' : 'Delete');
-    
-    // 获取资源信息
-    const responseData = response?.data;
-    const resourceId = responseData?.result?.id || responseData?.id || config.data?.id || '-';
-    const resourceName = responseData?.result?.name || responseData?.name || config.data?.name || '-';
-    
-    // 获取用户信息
-    const user = getCurrentUser();
-    
-    // 构建日志数据
-    const logData = {
-      module: module,
-      operation: operation,
-      resourceId: String(resourceId),
-      resourceName: String(resourceName),
-      description: `${operation} ${module}: ${resourceName}`,
-      status: isError ? 0 : 1,
-      operatorId: user?.id || user?.userId || 'anonymous',
-      operatorName: user?.username || user?.name || '匿名用户',
-      ipAddress: typeof window !== 'undefined' ? (window.clientIP || '') : '',
-      errorMessage: isError ? (responseData?.message || '操作失败') : '',
-    };
-    
-    // 异步发送日志，不影响主流程
-    service.post('/OperationLog/save', logData).catch(err => {
-      console.error('记录操作日志失败:', err);
-    });
-    
-  } catch (e) {
-    console.error('构建操作日志失败:', e);
-  }
-}
+// 操作日志由后端统一记录，前端不再重复记录
+// 已移除 logOperation 函数和相关的日志记录逻辑
 
 service.interceptors.response.use(
   (response) => {
@@ -497,10 +418,14 @@ service.interceptors.response.use(
 
     // 非401错误或其他情况
     const errorMessage = getErrorMessage(responseData || error.message);
+    const requestUrl = error.config?.url || '';
+
+    // 对于登录接口的错误，不在全局拦截器中显示提示，让页面自己处理
+    const isLoginRequest = requestUrl.includes('/UserInfo/login');
 
     if (status === 404) {
       notifyError('请求地址不存在，请检查接口路径');
-    } else if (status !== 401) {
+    } else if (status !== 401 && !isLoginRequest) {
       notifyError(errorMessage);
     }
 
