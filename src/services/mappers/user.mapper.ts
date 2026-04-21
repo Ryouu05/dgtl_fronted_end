@@ -69,6 +69,7 @@ export const mapUserDto = (input: unknown): UserDto => {
     name: pickString(record, ['name', 'Name', 'baseEntity.name']),
     code: pickString(record, ['code', 'Code', 'username']),
     username: pickString(record, ['username', 'code', 'Code']),
+    avatarUrl: pickString(record, ['avatarUrl', 'AvatarUrl', 'avatar', 'wechatAvatar', 'wechat_avatar']),
     phone: pickString(record, ['phone', 'Phone']),
     email: pickString(record, ['email', 'Email']),
     role: pickNumber(record, ['role', 'Role'], 1),

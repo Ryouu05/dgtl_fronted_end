@@ -35,18 +35,20 @@ interface LibraryListProps {
   isAdmin: boolean;
   onManage: (library: BaseLibrary) => void;
   onEdit: (library: BaseLibrary) => void;
+  initialTab?: LibrarySource;
 }
 
 export default function LibraryList({
   libraryType,
   isAdmin,
   onManage,
-  onEdit
+  onEdit,
+  initialTab
 }: LibraryListProps) {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentTab, setCurrentTab] = useState<LibrarySource>(
-    isAdmin ? LibrarySource.SYSTEM : LibrarySource.SYSTEM
+    initialTab ?? (isAdmin ? LibrarySource.SYSTEM : LibrarySource.USER)
   );
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(10);

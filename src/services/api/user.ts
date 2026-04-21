@@ -88,6 +88,9 @@ export const SaveUser = (data: Params | SaveUserPayload) =>
 export const UpdateUser = (data: Params | UpdateUserPayload) =>
   post('/UserInfo/update', toUpdateUserPayload(data));
 
+export const UploadUserAvatar = (data: FormData) =>
+  post('/UserInfo/uploadAvatar', data);
+
 export const RemoveUser = (data: { id: string }) =>
   post('/UserInfo/remove', data);
 

@@ -4,6 +4,8 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
+import Pagination from '@/components/Pagination';
+import '@/components/Pagination/index.scss';
 import {
   deleteFigure,
   fetchFigureListViewData,
@@ -258,6 +260,18 @@ export default function FigureList() {
 
 
       </div>
+
+      {/* 分页组件 */}
+      {!loading && figureData.length > 0 && (
+        <div className="pagination-wrapper">
+          <Pagination
+            current={currentPage}
+            total={total}
+            pageSize={pageSize}
+            onChange={setCurrentPage}
+          />
+        </div>
+      )}
 
       <Confirm
         open={showDeleteModal}

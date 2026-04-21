@@ -1,6 +1,6 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useState } from 'react';
-import { isAdmin } from '@/utils/auth';
+import { getCurrentAvatarUrl, getCurrentDisplayName, getCurrentUsername, isAdmin } from '@/utils/auth';
 import './Sidebar.scss';
 
 interface MenuItem {
@@ -20,8 +20,17 @@ interface MenuGroup {
 
 export default function Sidebar() {
   const location = useLocation();
-  const [userName] = useState('管理员');
+  const [, setProfileVersion] = useState(0);
   const admin = isAdmin();
+  const userName = getCurrentDisplayName() || '用户';
+  const avatarSeed = encodeURIComponent(getCurrentUsername() || userName || 'user');
+  const avatarUrl = getCurrentAvatarUrl();
+
+  useEffect(() => {
+    const handleProfileUpdated = () => setProfileVersion((value) => value + 1);
+    window.addEventListener('auth:profile-updated', handleProfileUpdated);
+    return () => window.removeEventListener('auth:profile-updated', handleProfileUpdated);
+  }, []);
 
   const menuGroups: MenuGroup[] = [
     {
@@ -58,26 +67,23 @@ export default function Sidebar() {
 
   return (
     <aside className="sidebar">
-      {/* Logo区 */}
       <div className="sidebar-logo">
         <div className="logo-content">
           <span className="logo-icon">
             <img
-                src="./logo.svg"
-                alt="avatar"
-                className="user-avatar"
+              src="./logo.svg"
+              alt="avatar"
+              className="user-avatar"
             />
           </span>
           <div className="logo-text">
-            <div className="logo-title">琥珀AI数字人</div>
+            <div className="logo-title">琼钰AI数字人</div>
           </div>
         </div>
       </div>
 
-      {/* 导航菜单 */}
       <nav className="sidebar-nav">
         {menuGroups.map((group, groupIndex) => {
-          // 组级别权限过滤
           if (group.adminOnly && !admin) return null;
 
           const filteredItems = group.items.filter((item) => {
@@ -111,11 +117,10 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* 用户信息 */}
       <div className="sidebar-user">
-        <a href="/profile" className="user-info">
+        <a href="/#/profile" className="user-info">
           <div className="user-avatar">
-            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" alt="avatar" />
+            <img src={avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${avatarSeed}`} alt="avatar" />
             <div className="avatar-status"></div>
           </div>
           <div className="user-details">

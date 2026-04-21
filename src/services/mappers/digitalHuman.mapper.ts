@@ -1,10 +1,13 @@
-import { DIGITAL_HUMAN_CLIENT_BASE_URL } from '@/config';
+import {
+  DIGITAL_HUMAN_CLIENT_BASE_URL,
+  DIGITAL_HUMAN_PC_CLIENT_BASE_URL,
+} from '@/config';
 import type {
+  DigitalHumanClientConfig,
   DigitalHumanBackgroundOption,
   DigitalHumanDto,
   DigitalHumanFigureOption,
   DigitalHumanFormState,
-  DigitalHumanKnowledgeConfig,
   DigitalHumanKnowledgeOption,
   DigitalHumanListItem,
   DigitalHumanResourceOption,
@@ -16,6 +19,11 @@ type RecordLike = Record<string, unknown>;
 const DEFAULT_STATUS = 1;
 const DEFAULT_TERMINAL_VERSION = 'mobile';
 const DEFAULT_WORD_LIST = [''];
+
+export const getDefaultDigitalHumanClientConfig = (): DigitalHumanClientConfig => ({
+  mobileUrl: DIGITAL_HUMAN_CLIENT_BASE_URL,
+  pcUrl: DIGITAL_HUMAN_PC_CLIENT_BASE_URL,
+});
 
 const asRecord = (value: unknown): RecordLike => {
   if (typeof value === 'object' && value !== null) {
@@ -225,8 +233,31 @@ export const normalizeDigitalHumanAccessUrl = (value: string): string => {
   return accessUrl;
 };
 
+export const buildDigitalHumanAccessUrl = (
+  id: string,
+  terminalVersion: 'mobile' | 'pc' = DEFAULT_TERMINAL_VERSION,
+  clientConfig: DigitalHumanClientConfig = getDefaultDigitalHumanClientConfig(),
+): string => {
+  const normalizedId = id.trim();
+  if (!normalizedId) {
+    return '';
+  }
+
+  const mobileBaseUrl = clientConfig.mobileUrl.trim() || DIGITAL_HUMAN_CLIENT_BASE_URL;
+  const pcBaseUrl = clientConfig.pcUrl.trim() || DIGITAL_HUMAN_PC_CLIENT_BASE_URL;
+
+  if (terminalVersion === 'pc') {
+    return `${pcBaseUrl.replace(/\/$/, '')}/?digitalHumanId=${normalizedId}`;
+  }
+
+  return `${mobileBaseUrl.replace(/\/$/, '')}/?digitalHumanId=${normalizedId}`;
+};
+
 export const mapDigitalHumanDto = (input: unknown): DigitalHumanDto => {
   const record = asRecord(input);
+  const legacyConfig = parseDigitalHumanKnowledgeConfig(
+    pickString(record, ['knowledgeIds', 'KnowledgeIds']),
+  );
 
   return {
     id: pickString(record, ['id', 'Id', 'baseEntity.id']),
@@ -243,7 +274,43 @@ export const mapDigitalHumanDto = (input: unknown): DigitalHumanDto => {
     userId: pickString(record, ['userId', 'UserId', 'user_id']),
     voiceSpeed: pickNumber(record, ['voiceSpeed', 'VoiceSpeed'], 1),
     voicePitch: pickNumber(record, ['voicePitch', 'VoicePitch'], 1),
+    knowledgeBaseIds: pickString(
+      record,
+      ['knowledgeBaseIds', 'KnowledgeBaseIds'],
+      JSON.stringify(legacyConfig.knowledgeBaseIds),
+    ),
+    resourceLibraryIds: pickString(
+      record,
+      ['resourceLibraryIds', 'ResourceLibraryIds'],
+      JSON.stringify(legacyConfig.resourceLibraryIds),
+    ),
+    wakeWords: pickString(
+      record,
+      ['wakeWords', 'WakeWords'],
+      JSON.stringify(legacyConfig.wakeWords),
+    ),
+    wakeSensitivity: pickNumber(
+      record,
+      ['wakeSensitivity', 'WakeSensitivity'],
+      legacyConfig.wakeSensitivity,
+    ),
+    interruptWords: pickString(
+      record,
+      ['interruptWords', 'InterruptWords'],
+      JSON.stringify(legacyConfig.interruptWords),
+    ),
+    interruptSensitivity: pickNumber(
+      record,
+      ['interruptSensitivity', 'InterruptSensitivity'],
+      legacyConfig.interruptSensitivity,
+    ),
     knowledgeIds: pickString(record, ['knowledgeIds', 'KnowledgeIds']),
+    greetingsAudio: pickString(record, ['greetingsAudio', 'GreetingsAudio']),
+    greetingsConverting: Boolean(getByPath(record, 'greetingsConverting') ?? getByPath(record, 'GreetingsConverting')),
+    greetingsConvertError: pickString(record, ['greetingsConvertError', 'GreetingsConvertError']),
+    terminalVersion: pickString(record, ['terminalVersion', 'TerminalVersion']) === 'pc'
+      ? 'pc'
+      : legacyConfig.terminalVersion,
     greetings: pickString(record, ['greetings', 'Greetings']),
     waitWords: pickString(record, ['waitWords', 'WaitWords']),
     accessUrl: pickString(record, ['accessUrl', 'AccessUrl']),
@@ -258,7 +325,23 @@ export const isVisibleDigitalHuman = (digitalHuman: DigitalHumanDto): boolean =>
 export const mapDigitalHumanFormState = (
   digitalHuman: DigitalHumanDto,
 ): DigitalHumanFormState => {
-  const knowledgeConfig = parseDigitalHumanKnowledgeConfig(digitalHuman.knowledgeIds);
+  const legacyConfig = parseDigitalHumanKnowledgeConfig(digitalHuman.knowledgeIds);
+  const knowledgeBases = parseDigitalHumanStringArray(
+    digitalHuman.knowledgeBaseIds,
+    legacyConfig.knowledgeBaseIds,
+  );
+  const resourceLibraries = parseDigitalHumanStringArray(
+    digitalHuman.resourceLibraryIds,
+    legacyConfig.resourceLibraryIds,
+  );
+  const wakeWords = parseDigitalHumanStringArray(
+    digitalHuman.wakeWords,
+    legacyConfig.wakeWords,
+  );
+  const interruptWords = parseDigitalHumanStringArray(
+    digitalHuman.interruptWords,
+    legacyConfig.interruptWords,
+  );
 
   return {
     ...createDefaultDigitalHumanFormState(),
@@ -271,13 +354,13 @@ export const mapDigitalHumanFormState = (
     voice: digitalHuman.voiceId,
     voiceSpeed: digitalHuman.voiceSpeed || 1,
     voicePitch: digitalHuman.voicePitch || 1,
-    knowledgeBases: knowledgeConfig.knowledgeBaseIds,
-    resourceLibraries: knowledgeConfig.resourceLibraryIds,
-    terminalVersion: knowledgeConfig.terminalVersion,
-    wakeWords: knowledgeConfig.wakeWords,
-    wakeSensitivity: knowledgeConfig.wakeSensitivity,
-    interruptWords: knowledgeConfig.interruptWords,
-    interruptSensitivity: knowledgeConfig.interruptSensitivity,
+    knowledgeBases,
+    resourceLibraries,
+    terminalVersion: digitalHuman.terminalVersion,
+    wakeWords,
+    wakeSensitivity: digitalHuman.wakeSensitivity || legacyConfig.wakeSensitivity,
+    interruptWords,
+    interruptSensitivity: digitalHuman.interruptSensitivity || legacyConfig.interruptSensitivity,
     openingWords: parseDigitalHumanStringArray(digitalHuman.greetings),
     waitingWords: parseDigitalHumanStringArray(digitalHuman.waitWords),
     enabled: digitalHuman.status === 1,
@@ -360,6 +443,7 @@ export const mapDigitalHumanKnowledgeOption = (
       type === 'doc' ? ['fileCount', 'FileCount'] : ['qaCount', 'QaCount'],
     ),
     status: pickNumber(record, ['status', 'Status'], DEFAULT_STATUS),
+    userId: pickString(record, ['userId', 'UserId', 'baseEntity.userId']),
     updatedAt: pickNumber(
       record,
       ['updateTime', 'updatedAt', 'createTime'],
@@ -380,6 +464,7 @@ export const mapDigitalHumanResourceOption = (
     type,
     fileCount: pickNumber(record, ['fileCount', 'FileCount']),
     status: pickNumber(record, ['status', 'Status'], DEFAULT_STATUS),
+    userId: pickString(record, ['userId', 'UserId']),
     updatedAt: pickNumber(
       record,
       ['updateTime', 'updatedAt', 'createTime'],
@@ -410,17 +495,17 @@ const buildBaseDigitalHumanPayload = (input: RecordLike): RecordLike => {
   };
 
   const description = pickString(input, ['description']);
-  if (description) {
+  if (hasOwn(input, 'description')) {
     payload.description = description;
   }
 
   const setting = pickString(input, ['setting']);
-  if (setting) {
+  if (hasOwn(input, 'setting')) {
     payload.setting = setting;
   }
 
   const introduction = pickString(input, ['intro', 'introduction']);
-  if (introduction) {
+  if (hasOwn(input, 'intro') || hasOwn(input, 'introduction')) {
     payload.introduction = introduction;
   }
 
@@ -454,20 +539,17 @@ const buildBaseDigitalHumanPayload = (input: RecordLike): RecordLike => {
     )
     : [];
 
-  const knowledgeConfig: DigitalHumanKnowledgeConfig = {
-    knowledgeBaseIds: normalizeWordList(getByPath(input, 'knowledgeBases'), []),
-    resourceLibraryIds: normalizeWordList(
-      getByPath(input, 'resourceLibraries'),
-      [],
-    ),
-    terminalVersion,
-    wakeWords,
-    wakeSensitivity: pickNumber(input, ['wakeSensitivity'], 0.5),
-    interruptWords,
-    interruptSensitivity: pickNumber(input, ['interruptSensitivity'], 0.5),
-  };
-
-  payload.knowledgeIds = JSON.stringify(knowledgeConfig);
+  payload.knowledgeBaseIds = JSON.stringify(
+    normalizeWordList(getByPath(input, 'knowledgeBases'), []),
+  );
+  payload.resourceLibraryIds = JSON.stringify(
+    normalizeWordList(getByPath(input, 'resourceLibraries'), []),
+  );
+  payload.terminalVersion = terminalVersion;
+  payload.wakeWords = JSON.stringify(wakeWords);
+  payload.wakeSensitivity = pickNumber(input, ['wakeSensitivity'], 0.5);
+  payload.interruptWords = JSON.stringify(interruptWords);
+  payload.interruptSensitivity = pickNumber(input, ['interruptSensitivity'], 0.5);
 
   return payload;
 };

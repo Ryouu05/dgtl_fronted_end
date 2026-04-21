@@ -44,6 +44,18 @@
     &:last-child {
       margin-bottom: 0;
     }
+
+    .form-hint {
+      margin-top: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.48);
+
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.45);
+      }
+    }
   }
 
   .char-count {
@@ -250,6 +262,78 @@
     [data-theme="light"] & {
       border: 1px solid #e5e5e5;
     }
+  }
+
+  .selected-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .selected-summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .selected-summary-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.82);
+    }
+  }
+
+  .selected-summary-tip,
+  .selected-summary-empty {
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.5);
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  .selected-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(96, 93, 255, 0.26);
+    background: rgba(96, 93, 255, 0.1);
+    color: rgba(255, 255, 255, 0.88);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    [data-theme="light"] & {
+      color: rgba(0, 0, 0, 0.82);
+      background: rgba(96, 93, 255, 0.08);
+    }
+
+    &:hover {
+      border-color: rgba(96, 93, 255, 0.55);
+      background: rgba(96, 93, 255, 0.16);
+      transform: translateY(-1px);
+    }
+  }
+
+  .selected-chip-name {
+    font-size: 12px;
+    line-height: 1.4;
+    word-break: break-all;
   }
 
   .checkbox-item {

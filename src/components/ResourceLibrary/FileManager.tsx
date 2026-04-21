@@ -236,7 +236,8 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
       const pureName = fileName.split('?')[0];
       const ext = pureName.includes('.') ? pureName.substring(pureName.lastIndexOf('.') + 1) : '';
       if (ext && !inlinePreviewDocExts.includes(ext)) {
-        show(`当前 ${ext.toUpperCase()} 格式暂不支持在线预览，请使用下载按钮查看`, { type: 'info' });
+        show(`${ext.toUpperCase()} 格式不支持在线预览，正在下载文件...`, { type: 'info' });
+        handleDownload(file);
         return;
       }
 
@@ -271,8 +272,8 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
     try {
       const fileUrl = getFullImageUrl(file.fileUrl);
 
-      // 对于视频文件，使用 fetch 来确保下载而不是预览
       if (isVideo) {
+        // 视频文件用 fetch+blob 确保触发下载而非播放
         try {
           const response = await fetch(fileUrl);
           if (!response.ok) {
@@ -286,10 +287,8 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
           a.download = file.originalName || file.name;
           a.click();
 
-          // 清理 blob URL
           window.URL.revokeObjectURL(blobUrl);
         } catch (fetchError) {
-          // 如果 fetch 失败（比如 CORS 问题），回退到直接下载
           console.warn('fetch 下载失败，尝试直接下载:', fetchError);
           const a = document.createElement('a');
           a.href = fileUrl;
@@ -298,7 +297,8 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
           a.click();
         }
       } else {
-        // 对于文档文件，使用原来的方式
+        // 文档文件：后端已设置 Content-Disposition: attachment，直接打开链接即可触发下载
+        // 避免 fetch+blob 将整个文件载入浏览器内存（大文件会卡顿/OOM）
         const a = document.createElement('a');
         a.href = fileUrl;
         a.download = file.originalName || file.name;
@@ -321,8 +321,10 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
         await UpdateDocFile({ id: file.id, status: newStatus });
       }
       await loadFiles();
+      show(newStatus === LibraryStatus.ENABLED ? '已启用' : '已禁用', { type: 'success' });
     } catch (error) {
       console.error('切换状态失败', error);
+      show('操作失败，请重试', { type: 'error' });
     }
   };
 
@@ -396,7 +398,7 @@ export default function FileManager({ libraryId, libraryName, libraryType, isAdm
       <div className="upload-section">
         <FileUpload
           accept={isVideo ? 'video/mp4' : allowedDocAccept}
-          maxFiles={10}
+          maxFiles={1}
           maxSize={isVideo ? 500 * 1024 * 1024 : 200 * 1024 * 1024}
           files={uploadFiles}
           onFilesChange={handleFileUpload}

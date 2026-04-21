@@ -41,8 +41,16 @@ const filterVoiceItemsByTab = <T extends { userId: string }>(
 
 export const fetchVoiceListViewData = async (
   tab: VoiceTab,
+  query?: { page?: number; pageSize?: number; keyword?: string; status?: string },
 ): Promise<VoiceListViewData> => {
-  const response = await GetVoiceList({ tab });
+  const params: Record<string, unknown> = { tab };
+
+  if (query?.page) params.pageNum = query.page;
+  if (query?.pageSize) params.pageSize = query.pageSize;
+  if (query?.keyword) params.keyword = query.keyword;
+  if (query?.status) params.status = query.status;
+
+  const response = await GetVoiceList(params);
   const items = filterVoiceItemsByTab(
     (response?.result?.records ?? [])
       .filter(isVisibleVoice)
@@ -50,7 +58,12 @@ export const fetchVoiceListViewData = async (
     tab,
   );
 
-  return { items };
+  return {
+    items,
+    total: response?.result?.total ?? items.length,
+    page: response?.result?.page ?? query?.page ?? 1,
+    pageSize: response?.result?.pageSize ?? query?.pageSize ?? 10,
+  };
 };
 
 export const fetchVoiceFormData = async (
@@ -91,14 +104,15 @@ export const updateVoice = async (
   id: string,
   payload: UpdateVoicePayload & { previewImage?: File | null },
 ): Promise<void> => {
-  let previewUrl = payload.previewUrl;
-
-  if (payload.previewImage instanceof File) {
-    const formData = new FormData();
-    formData.append('file', payload.previewImage);
-    const uploadResponse = await UploadVoicePreview(formData);
-    previewUrl = uploadResponse?.result?.url || previewUrl;
-  }
+  // 只在上传新文件时发送 previewUrl，否则不发送让后端保留原值
+  const previewUrl = payload.previewImage instanceof File
+    ? await (async () => {
+        const formData = new FormData();
+        formData.append('file', payload.previewImage);
+        const uploadResponse = await UploadVoicePreview(formData);
+        return uploadResponse?.result?.url || undefined;
+      })()
+    : undefined;
 
   await UpdateVoice({
     id,
@@ -106,7 +120,7 @@ export const updateVoice = async (
     description: payload.description,
     controlCmd: payload.controlCmd,
     sampleText: payload.sampleText,
-    previewUrl,
+    ...(previewUrl !== undefined && { previewUrl }),
   });
 };
 

@@ -3,6 +3,7 @@ export interface UserDto {
   name: string;
   code: string;
   username: string;
+  avatarUrl: string;
   phone: string;
   email: string;
   role: number;

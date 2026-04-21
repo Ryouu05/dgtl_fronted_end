@@ -258,13 +258,21 @@ export const createDocKnowledge = async (
     throw new Error('请至少上传一个文件');
   }
 
+  // 如果没有提供名称，使用第一个文件的文件名（去掉扩展名）作为知识库名称
+  const knowledgeName = payload.name?.trim() || (() => {
+    const firstFileName = files[0].name;
+    // 去掉文件扩展名
+    const lastDotIndex = firstFileName.lastIndexOf('.');
+    return lastDotIndex > 0 ? firstFileName.slice(0, lastDotIndex) : firstFileName;
+  })();
+
   // 直接上传文件到 KB 服务，返回第一个文档的 ID 作为知识库标识
   let firstDocId = '';
   for (const file of files) {
     const formData = new FormData();
     formData.append('file', file);
     // name: 知识库名称，title: 原始文件名
-    formData.append('name', payload.name);  // 知识库名称
+    formData.append('name', knowledgeName);  // 知识库名称（使用文件名或用户输入）
     formData.append('title', file.name);    // 原始文件名
     const uploadResponse = await UploadDocKnowledgeFile(formData);
 

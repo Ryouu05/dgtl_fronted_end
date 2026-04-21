@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
+import EmptyState from '@/components/EmptyState';
 import { useToast } from '@/hooks/useToast';
 import {
   deleteQaKnowledge,
@@ -195,6 +196,12 @@ export default function QaKnowledge() {
           <div className="loading-spinner"></div>
           <p>加载中...</p>
         </div>
+      ) : getFilteredKnowledge().length === 0 ? (
+        <EmptyState
+          icon="comments"
+          text={searchKeyword || statusFilter ? '未找到匹配的问答知识库' : '暂无问答知识库'}
+          hint={searchKeyword || statusFilter ? '' : '点击上方"新增知识库"按钮创建第一个问答知识库'}
+        />
       ) : (
         <div className="kb-grid">
           {getFilteredKnowledge().map((kb) => {

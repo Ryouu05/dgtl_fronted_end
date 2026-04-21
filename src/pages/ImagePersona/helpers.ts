@@ -13,15 +13,17 @@ export function updateVideoFiles(
   uploadVideos: UploadVideosMap,
   actionType: ActionType,
   groupIndex: number,
-  files: FileInfo[]
+  files: FileInfo[],
+  defaultTriggers?: Record<string, string>
 ): UploadVideosMap {
   const groups = uploadVideos[actionType] || [];
 
   if (groups.length === 0) {
-    // 如果还没有分组，创建第一个分组
+    // 如果还没有分组，创建第一个分组，使用文案配置中的默认触发词
+    const defaultTrigger = defaultTriggers?.[actionType] || '';
     return {
       ...uploadVideos,
-      [actionType]: [{ files, triggers: '' }]
+      [actionType]: [{ files, triggers: defaultTrigger }]
     };
   }
 

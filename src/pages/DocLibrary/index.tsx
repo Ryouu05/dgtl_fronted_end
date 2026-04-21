@@ -6,7 +6,7 @@
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import LibraryList from '@/components/ResourceLibrary/LibraryList';
 import type { BaseLibrary } from '@/types/resourceLibrary';
-import { LibraryType } from '@/types/resourceLibrary';
+import { LibraryType, LibrarySource } from '@/types/resourceLibrary';
 import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
@@ -17,6 +17,20 @@ export default function DocLibraryList() {
   const fromParam = searchParams.get('from') || 'system';
 
   const isUserPage = path?.startsWith('user/');
+
+  // 根据from参数确定初始tab
+  const getInitialTab = (): LibrarySource => {
+    if (fromParam === 'mine' || fromParam === 'user') {
+      return LibrarySource.USER;
+    }
+    if (fromParam === 'system' || fromParam === 'sys') {
+      return LibrarySource.SYSTEM;
+    }
+    // 根据角色决定默认tab
+    return isAdmin() ? LibrarySource.SYSTEM : LibrarySource.USER;
+  };
+
+  const initialTab = getInitialTab();
 
   // 根据角色确定页面标题和副标题
   const pageTitle = isAdmin() ? '文档资源库管理' : '我的文档资源库';
@@ -52,7 +66,7 @@ export default function DocLibraryList() {
             <p className="page-subtitle">{pageSubtitle}</p>
           </div>
         </div>
-        <Link to={`/resource-library/add?type=doc&from=doc`} className="btn-primary">
+        <Link to={`/resource-library/add?type=doc&from=${fromParam}`} className="btn-primary">
           <i className="fas fa-plus"></i> 新增资源库
         </Link>
       </div>
@@ -62,6 +76,7 @@ export default function DocLibraryList() {
         isAdmin={isAdmin() && !isUserPage}
         onManage={handleManage}
         onEdit={handleEdit}
+        initialTab={initialTab}
       />
     </div>
   );

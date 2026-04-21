@@ -143,7 +143,7 @@ export const fetchFigureListViewData = async (
 
   return {
     items,
-    total: result?.total ?? items.length,
+    total: items.length, // 使用过滤后的实际数据量，避免统计幽灵数据
     page: result?.page ?? query.page,
     pageSize: result?.pageSize ?? query.pageSize,
   };

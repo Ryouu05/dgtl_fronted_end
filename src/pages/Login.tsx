@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Login as ApiLogin } from "@/api/auth";
-import { isAdmin } from "@/utils/auth";
+import { isAdmin, syncCurrentUserProfile } from "@/utils/auth";
 import { useToast } from "@/hooks/useToast";
 import "./Login.scss";
 
@@ -21,7 +21,8 @@ function saveLoginResult(result: Record<string, unknown>, remember: boolean) {
   const normalizedRole = rawRole === "0" || rawRole.toLowerCase() === "admin" ? "admin" : "user";
   const token = String(result.access_token ?? result.accessToken ?? "");
   const refreshToken = String(result.refresh_token ?? result.refreshToken ?? "");
-  const username = String(result.name ?? "");
+  const displayName = String(result.name ?? "");
+  const username = String(result.code ?? result.username ?? result.name ?? "");
   const userId = String(result.id ?? "");
 
   sessionStorage.removeItem("token");
@@ -45,12 +46,14 @@ function saveLoginResult(result: Record<string, unknown>, remember: boolean) {
   }
 
   // Keep profile info in both storages for compatibility with existing reads.
-  localStorage.setItem("username", username);
+  syncCurrentUserProfile({
+    userId,
+    username,
+    displayName,
+    avatarUrl: String(result.avatarUrl ?? result.avatar ?? ""),
+  });
   localStorage.setItem("userRole", normalizedRole);
-  localStorage.setItem("userId", userId);
-  sessionStorage.setItem("username", username);
   sessionStorage.setItem("userRole", normalizedRole);
-  sessionStorage.setItem("userId", userId);
 }
 
 function Login() {
@@ -64,6 +67,63 @@ function Login() {
   });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const getErrorMessage = (error: unknown): string => {
+    // 处理API响应错误
+    if (error && typeof error === 'object') {
+      const err = error as { code?: number; message?: string; response?: { data?: { code?: number; message?: string } } };
+
+      // 从响应中提取错误码和消息
+      const errorCode = err.code || err.response?.data?.code;
+      const errorMessage = err.message || err.response?.data?.message;
+
+      // 根据错误码返回具体的提示信息
+      if (errorCode === 211) {
+        return "账号已被禁用，请联系管理员";
+      }
+      if (errorCode === 201) {
+        return "账号或密码错误";
+      }
+      if (errorCode === 203) {
+        return "账号不存在，请检查后重新输入";
+      }
+
+      // 如果有具体的错误消息，优先使用
+      if (errorMessage && typeof errorMessage === 'string' && errorMessage.trim()) {
+        // 避免显示技术性的错误消息
+        const technicalErrorPatterns = [
+          /network/i, /timeout/i, /connection/i, /fetch/i,
+          /500/i, /502/i, /503/i, /504/i
+        ];
+        const isTechnicalError = technicalErrorPatterns.some(pattern =>
+          pattern.test(errorMessage)
+        );
+
+        if (!isTechnicalError) {
+          return errorMessage;
+        }
+      }
+    }
+
+    // 处理字符串类型的错误
+    if (typeof error === 'string' && error.trim()) {
+      const errorStr = error.trim();
+      const technicalErrorPatterns = [
+        /network/i, /timeout/i, /connection/i, /fetch/i,
+        /500/i, /502/i, /503/i, /504/i
+      ];
+      const isTechnicalError = technicalErrorPatterns.some(pattern =>
+        pattern.test(errorStr)
+      );
+
+      if (!isTechnicalError) {
+        return errorStr;
+      }
+    }
+
+    // 默认返回网络错误提示
+    return "网络连接失败，请检查网络设置";
+  };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,8 +149,7 @@ function Login() {
         show(res.message || "账号或密码错误", { type: "error" });
       }
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      show(e?.message || "网络错误，请检查连接", { type: "error" });
+      show(getErrorMessage(err), { type: "error" });
     } finally {
       setLoading(false);
     }

@@ -3,10 +3,10 @@
  * 用于显示视频/文档文件的卡片
  */
 
-import { useState } from 'react';
 import BaseImage from '@/components/BaseImage';
 import { getFullImageUrl } from '@/utils/image';
 import { getDocFileIconUrl } from '@/utils/fileIcon';
+import { getDeviceOptimalVideoUrl } from '@/utils/videoHelper';
 import type {
   VideoFile,
   DocFile,
@@ -42,8 +42,6 @@ export default function FileCard({
   onDelete,
   onConfig
 }: FileCardProps) {
-  const [isDragging, setIsDragging] = useState(false);
-
   // 格式化文件大小
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 B';
@@ -68,17 +66,12 @@ export default function FileCard({
   const docIconUrl = !isVideo ? getDocFileIconUrl(docFile?.originalName, docFile?.fileUrl) : '';
 
   return (
-    <div
-      className={`file-card ${isDragging ? 'dragging' : ''}`}
-      draggable
-      onDragStart={() => setIsDragging(true)}
-      onDragEnd={() => setIsDragging(false)}
-    >
+    <div className="file-card">
       {/* 预览图 */}
       <div className="file-preview">
         {isVideo && videoFile?.fileUrl ? (
           <video
-            src={getFullImageUrl(videoFile.fileUrl)}
+            src={getFullImageUrl(getDeviceOptimalVideoUrl(videoFile.fileUrl, (videoFile as any).movUrl))}
             className="preview-video"
             muted
             playsInline

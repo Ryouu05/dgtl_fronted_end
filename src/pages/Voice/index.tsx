@@ -4,6 +4,8 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import BaseImage from '@/components/BaseImage';
+import Pagination from '@/components/Pagination';
+import '@/components/Pagination/index.scss';
 import {
   deleteVoice,
   fetchPlayableVoiceUrl,
@@ -21,31 +23,15 @@ import './Voice.scss';
 
 type VoiceModalState = VoiceListItem & { audioUrl?: string };
 
-const voiceListRequestCache = new Map<VoiceTab, Promise<VoiceListItem[]>>();
-
-const runVoiceListRequest = (
-  tab: VoiceTab,
-  factory: () => Promise<VoiceListItem[]>,
-): Promise<VoiceListItem[]> => {
-  const currentRequest = voiceListRequestCache.get(tab);
-  if (currentRequest) {
-    return currentRequest;
-  }
-
-  const request = factory().finally(() => {
-    voiceListRequestCache.delete(tab);
-  });
-
-  voiceListRequestCache.set(tab, request);
-  return request;
-};
-
 export default function VoiceList() {
   const { show } = useToast();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTab, setCurrentTab] = useState<VoiceTab>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState<VoiceModalState | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -70,7 +56,7 @@ export default function VoiceList() {
   // 加载声音列表
   useEffect(() => {
     void fetchVoices(currentTab);
-  }, [currentTab]);
+  }, [currentTab, currentPage, pageSize, searchKeyword, statusFilter]);
 
   useEffect(() => {
     if (!showAudioModal || !selectedVoice?.audioUrl || !audioRef.current) {
@@ -87,19 +73,23 @@ export default function VoiceList() {
   const fetchVoices = async (tab: VoiceTab = currentTab) => {
     setLoading(true);
     try {
-      const items = await runVoiceListRequest(tab, async () => {
-        const data = await fetchVoiceListViewData(tab);
-        return data.items;
+      const data = await fetchVoiceListViewData(tab, {
+        page: currentPage,
+        pageSize,
+        keyword: searchKeyword,
+        status: statusFilter,
       });
-      setVoiceData(items);
+      setVoiceData(data.items);
+      setTotal(data.total);
       // 对所有克隆中或等待中的声音自动启动轮询
-      items.filter(v => v.taskStatus === 0 || v.taskStatus === 1).forEach(v => {
+      data.items.filter(v => v.taskStatus === 0 || v.taskStatus === 1).forEach(v => {
         if (!pollingIds.current.has(v.id)) {
           pollCloneStatus(v.id);
         }
       });
     } catch (error) {
       console.error('获取声音列表失败:', error);
+      show('获取声音列表失败，请重试', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -454,13 +444,13 @@ export default function VoiceList() {
       <div className="tab-container">
         <button
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('system')}
+          onClick={() => { setCurrentTab('system'); setCurrentPage(1); }}
         >
           {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('mine')}
+          onClick={() => { setCurrentTab('mine'); setCurrentPage(1); }}
         >
           {tabLabels.mine}
         </button>
@@ -473,14 +463,14 @@ export default function VoiceList() {
             type="text"
             placeholder="搜索声音..."
             value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
+            onChange={(e) => { setSearchKeyword(e.target.value); setCurrentPage(1); }}
             className="search-input"
           />
           {searchKeyword && (
             <button
               type="button"
               className="search-clear-btn"
-              onClick={() => setSearchKeyword('')}
+              onClick={() => { setSearchKeyword(''); setCurrentPage(1); }}
               aria-label="清空搜索"
               title="清空"
             >
@@ -493,7 +483,7 @@ export default function VoiceList() {
         </div>
         <FormSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
@@ -509,15 +499,7 @@ export default function VoiceList() {
             <i className="fas fa-spinner fa-spin"></i> 加载中...
           </div>
         ) : voiceData.length > 0 ? (
-          voiceData
-            .filter(voice => {
-              const matchKeyword = !searchKeyword ||
-                voice.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                (voice.description && voice.description.toLowerCase().includes(searchKeyword.toLowerCase()));
-              const matchStatus = !statusFilter || voice.status.toString() === statusFilter;
-              return matchKeyword && matchStatus;
-            })
-            .map(renderVoiceCard)
+          voiceData.map(renderVoiceCard)
         ) : (
           <EmptyState
             icon="microphone"
@@ -526,6 +508,18 @@ export default function VoiceList() {
           />
         )}
       </div>
+
+      {/* 分页组件 */}
+      {!loading && voiceData.length > 0 && (
+        <div className="pagination-wrapper">
+          <Pagination
+            current={currentPage}
+            total={total}
+            pageSize={pageSize}
+            onChange={setCurrentPage}
+          />
+        </div>
+      )}
 
       {/* 试听弹窗 */}
       {showAudioModal && selectedVoice && (

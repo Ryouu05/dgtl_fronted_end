@@ -12,6 +12,7 @@ import {
   fetchFigureEditViewData,
   fetchFigureTaskStatus,
 } from '@/services/figure.service';
+import { fetchScriptManagementData } from '@/services/copywriting.service';
 import { fetchUserSelectOptions } from '@/services/user.service';
 import type { FileInfo } from '@/components/FileUpload';
 import type {
@@ -121,6 +122,22 @@ export default function FigureAdd() {
   const [aiGeneratedResult, setAiGeneratedResult] = useState<FigureEditViewData | null>(null);
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
 
+  // 文案管理配置
+  const [scriptConfig, setScriptConfig] = useState({
+    avatarPrompts: {
+      idle: '专业主播风格，动作自然流畅，表情生动亲切',
+      greeting: '友好打招呼，表情热情自然，手势得体大方',
+      explaining: '专业讲解风格，条理清晰明了，手势配合讲解内容',
+      custom: '个性化动作设计，突出特色和亮点'
+    },
+    videoTriggers: {
+      idle: '',
+      greeting: '你好,打招呼,哈喽',
+      explaining: '讲解,介绍,说明',
+      custom: '跳个舞,来一段'
+    }
+  });
+
   const [formData, setFormData] = useState<FigureAddFormData>({
     name: '',
     gender: 'female',
@@ -204,6 +221,37 @@ export default function FigureAdd() {
 
     void loadUserList();
   }, [showUserSelector]);
+
+  // 加载文案管理配置
+  useEffect(() => {
+    const loadScriptConfig = async () => {
+      try {
+        const config = await fetchScriptManagementData();
+        setScriptConfig({
+          avatarPrompts: config.avatarPrompts,
+          videoTriggers: config.videoTriggers
+        });
+
+        // 如果AI提示词为空，使用文案管理的配置
+        if (!formData.aiPrompt || formData.aiPrompt.trim() === '') {
+          const defaultPrompt = [
+            config.avatarPrompts.idle,
+            config.avatarPrompts.greeting,
+            config.avatarPrompts.explaining,
+            config.avatarPrompts.custom
+          ].filter(Boolean).join('; ');
+
+          if (defaultPrompt) {
+            updateField('aiPrompt', defaultPrompt);
+          }
+        }
+      } catch (error) {
+        console.error('加载文案配置失败，使用默认值:', error);
+      }
+    };
+
+    void loadScriptConfig();
+  }, []);
 
   useEffect(() => {
     if (!showAIGenerationView || !isAiTaskActive) {
@@ -541,7 +589,7 @@ export default function FigureAdd() {
               <textarea
                 id="ai-prompt"
                 className="form-textarea"
-                placeholder="请输入 AI 提示词，例如：专业主播风格、动作自然、表达亲和。"
+                placeholder={`默认：待机动作"${scriptConfig.avatarPrompts.idle}"；打招呼"${scriptConfig.avatarPrompts.greeting}"；讲解"${scriptConfig.avatarPrompts.explaining}"；特定"${scriptConfig.avatarPrompts.custom}"`}
                 value={formData.aiPrompt}
                 onChange={(event) => updateField('aiPrompt', event.target.value)}
                 rows={3}
@@ -640,7 +688,7 @@ export default function FigureAdd() {
                           onFilesChange={(files) => {
                             setFormData((prev) => ({
                               ...prev,
-                              uploadVideos: updateVideoFiles(prev.uploadVideos, actionType, 0, files),
+                              uploadVideos: updateVideoFiles(prev.uploadVideos, actionType, 0, files, scriptConfig.videoTriggers),
                             }));
                           }}
                         />

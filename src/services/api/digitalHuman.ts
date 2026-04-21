@@ -6,6 +6,7 @@ import {
   toUpdateDigitalHumanPayload,
 } from '@/services/mappers/digitalHuman.mapper';
 import type {
+  DigitalHumanClientConfig,
   CreateDigitalHumanPayload,
   DigitalHumanDto,
   DigitalHumanListDto,
@@ -143,6 +144,22 @@ const normalizeAccessUrlResult = (
   };
 };
 
+const normalizeClientConfigResult = (
+  response: DigitalHumanEnvelope<unknown>,
+): DigitalHumanEnvelope<DigitalHumanClientConfig> => {
+  const resultRecord = asRecord(response?.result ?? response?.data);
+  const result: DigitalHumanClientConfig = {
+    mobileUrl: String(resultRecord.mobileUrl ?? resultRecord.MobileUrl ?? ''),
+    pcUrl: String(resultRecord.pcUrl ?? resultRecord.PCUrl ?? resultRecord.pcURL ?? ''),
+  };
+
+  return {
+    ...response,
+    result,
+    data: result,
+  };
+};
+
 export const GetDigitalHumanList = async (params?: Params) =>
   normalizeListResult(
     await get('/DigitalHuman/list', params) as DigitalHumanEnvelope<unknown>,
@@ -151,6 +168,11 @@ export const GetDigitalHumanList = async (params?: Params) =>
 export const GetDigitalHuman = async (params: { id: string }) =>
   normalizeDetailResult(
     await get('/DigitalHuman/get', params) as DigitalHumanEnvelope<unknown>,
+  );
+
+export const GetDigitalHumanClientConfig = async () =>
+  normalizeClientConfigResult(
+    await get('/DigitalHuman/clientConfig') as DigitalHumanEnvelope<unknown>,
   );
 
 export const GenerateDigitalHumanUrl = async (params: { id: string }) =>

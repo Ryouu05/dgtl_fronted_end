@@ -4,6 +4,8 @@ import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
 import ImageDisplay from '@/components/BaseImage';
+import Pagination from '@/components/Pagination';
+import '@/components/Pagination/index.scss';
 import {
   deleteBackground,
   fetchBackgroundListViewData,
@@ -18,25 +20,6 @@ import './Background.scss';
 
 type BackgroundModalState = BackgroundListItem;
 
-const backgroundListRequestCache = new Map<BackgroundTab, Promise<BackgroundListItem[]>>();
-
-const runBackgroundListRequest = (
-  tab: BackgroundTab,
-  factory: () => Promise<BackgroundListItem[]>,
-): Promise<BackgroundListItem[]> => {
-  const currentRequest = backgroundListRequestCache.get(tab);
-  if (currentRequest) {
-    return currentRequest;
-  }
-
-  const request = factory().finally(() => {
-    backgroundListRequestCache.delete(tab);
-  });
-
-  backgroundListRequestCache.set(tab, request);
-  return request;
-};
-
 export default function BackgroundList() {
   const { show } = useToast();
   const [currentTab, setCurrentTab] = useState<BackgroundTab>('system');
@@ -44,6 +27,9 @@ export default function BackgroundList() {
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [orientationFilter, setOrientationFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [total, setTotal] = useState(0);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState<BackgroundModalState | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -65,16 +51,19 @@ export default function BackgroundList() {
   // 加载背景列表
   useEffect(() => {
     void fetchBackgrounds(currentTab);
-  }, [currentTab]);
+  }, [currentTab, currentPage, pageSize, searchKeyword, statusFilter, orientationFilter]);
 
   const fetchBackgrounds = async (tab: BackgroundTab = currentTab) => {
     setLoading(true);
     try {
-      const items = await runBackgroundListRequest(tab, async () => {
-        const data = await fetchBackgroundListViewData(tab);
-        return data.items;
+      const data = await fetchBackgroundListViewData(tab, {
+        page: currentPage,
+        pageSize,
+        keyword: searchKeyword,
+        status: statusFilter,
       });
-      setBgData(items);
+      setBgData(data.items);
+      setTotal(data.total);
     } catch (error) {
       console.error('获取背景列表失败:', error);
       show('获取背景列表失败，请重试', { type: 'error' });
@@ -196,13 +185,13 @@ export default function BackgroundList() {
       <div className="tab-container">
         <button
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('system')}
+          onClick={() => { setCurrentTab('system'); setCurrentPage(1); }}
         >
           {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => setCurrentTab('mine')}
+          onClick={() => { setCurrentTab('mine'); setCurrentPage(1); }}
         >
           {tabLabels.mine}
         </button>
@@ -215,14 +204,14 @@ export default function BackgroundList() {
             type="text"
             placeholder="搜索背景..."
             value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
+            onChange={(e) => { setSearchKeyword(e.target.value); setCurrentPage(1); }}
             className="search-input"
           />
           {searchKeyword && (
             <button
               type="button"
               className="search-clear-btn"
-              onClick={() => setSearchKeyword('')}
+              onClick={() => { setSearchKeyword(''); setCurrentPage(1); }}
               aria-label="清空搜索"
               title="清空"
             >
@@ -244,7 +233,7 @@ export default function BackgroundList() {
         {/*</FormSelect>*/}
         <FormSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
           className="toolbar-filter-select"
         >
           <option value="">全部状态</option>
@@ -254,7 +243,7 @@ export default function BackgroundList() {
         {currentTab === 'system' && (
           <FormSelect
             value={orientationFilter}
-            onChange={(e) => setOrientationFilter(e.target.value)}
+            onChange={(e) => { setOrientationFilter(e.target.value); setCurrentPage(1); }}
             className="toolbar-filter-select"
           >
             <option value="">全部方向</option>
@@ -332,6 +321,18 @@ export default function BackgroundList() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 分页组件 */}
+      {!loading && bgData.length > 0 && (
+        <div className="pagination-wrapper">
+          <Pagination
+            current={currentPage}
+            total={total}
+            pageSize={pageSize}
+            onChange={setCurrentPage}
+          />
         </div>
       )}
 

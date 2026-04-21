@@ -40,6 +40,8 @@ const MODULE_MAP: Record<string, string> = {
   'DigitalHuman': '数字人管理',
   'DocKnowledge': '文档知识库',
   'QAKnowledge': '问答知识库',
+  'VideoLibrary': '视频资源库',
+  'DocLibrary': '文档资源库',
   'Application': '应用信息',
   'UserInfo': '用户管理',
 };
@@ -240,6 +242,8 @@ export default function OperationLog() {
           <option value="DigitalHuman">数字人管理</option>
           <option value="DocKnowledge">文档知识库</option>
           <option value="QAKnowledge">问答知识库</option>
+          <option value="VideoLibrary">视频资源库</option>
+          <option value="DocLibrary">文档资源库</option>
           <option value="Application">应用信息</option>
           <option value="UserInfo">用户管理</option>
         </FormSelect>

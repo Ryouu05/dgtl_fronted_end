@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import EmptyState from '@/components/EmptyState';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
 import {
   createDigitalHuman,
+  fetchDigitalHumanClientConfig,
   fetchDigitalHumanFormData,
   fetchDigitalHumanResourceViewData,
   getDefaultDigitalHumanFormState,
   updateDigitalHuman,
 } from '@/services/digitalHuman.service';
+import { buildDigitalHumanAccessUrl } from '@/services/mappers/digitalHuman.mapper';
 import { fetchUserSelectOptions } from '@/services/user.service';
 import type {
   DigitalHumanBackgroundOption,
+  DigitalHumanClientConfig,
   DigitalHumanFigureOption,
   DigitalHumanFormState,
   DigitalHumanKnowledgeOption,
@@ -38,6 +41,10 @@ export default function DigitalHumanAdd() {
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const [resourceTab, setResourceTab] = useState<DigitalHumanOwnerType>(isAdminUser ? 'system' : 'user');
   const [accessUrl, setAccessUrl] = useState('');
+  const [clientConfig, setClientConfig] = useState<DigitalHumanClientConfig>({
+    mobileUrl: '',
+    pcUrl: '',
+  });
 
   const [formData, setFormData] = useState<DigitalHumanFormState>(getDefaultDigitalHumanFormState());
   const [loading, setLoading] = useState(false);
@@ -48,6 +55,20 @@ export default function DigitalHumanAdd() {
   const [voices, setVoices] = useState<DigitalHumanVoiceOption[]>([]);
   const [knowledgeOptions, setKnowledgeOptions] = useState<DigitalHumanKnowledgeOption[]>([]);
   const [resourceOptions, setResourceOptions] = useState<DigitalHumanResourceOption[]>([]);
+  const selectedKnowledgeOptions = useMemo(
+    () => knowledgeOptions.filter((item) => formData.knowledgeBases.includes(item.id)),
+    [formData.knowledgeBases, knowledgeOptions],
+  );
+  const selectedResourceOptions = useMemo(
+    () => resourceOptions.filter((item) => formData.resourceLibraries.includes(item.id)),
+    [formData.resourceLibraries, resourceOptions],
+  );
+  const clientLink = useMemo(() => {
+    if (id) {
+      return buildDigitalHumanAccessUrl(id, formData.terminalVersion, clientConfig);
+    }
+    return accessUrl;
+  }, [accessUrl, clientConfig, formData.terminalVersion, id]);
 
   const formatTime = (timestamp?: number) => {
     if (!timestamp) {
@@ -63,6 +84,19 @@ export default function DigitalHumanAdd() {
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+
+  useEffect(() => {
+    const loadClientConfig = async () => {
+      try {
+        const nextConfig = await fetchDigitalHumanClientConfig();
+        setClientConfig(nextConfig);
+      } catch (error) {
+        console.error('load digital human client config failed', error);
+      }
+    };
+
+    void loadClientConfig();
+  }, []);
 
   useEffect(() => {
     if (!isAdminUser) {
@@ -86,12 +120,12 @@ export default function DigitalHumanAdd() {
       return;
     }
 
-    // 管理员新建时，资源归属切换会直接驱动可选资源 tab
+    // 绠＄悊鍛樻柊寤烘椂锛岃祫婧愬綊灞炲垏鎹細鐩存帴椹卞姩鍙€夎祫婧?tab
     setResourceTab(ownerType);
   }, [isAdminUser, isEdit, ownerType]);
 
   useEffect(() => {
-    // 合并页所需的全部候选资源一次性由 service 返回，页面只负责展示
+    // 鍚堝苟椤垫墍闇€鐨勫叏閮ㄥ€欓€夎祫婧愪竴娆℃€х敱 service 杩斿洖锛岄〉闈㈠彧璐熻矗灞曠ず
     const loadResources = async () => {
       try {
         const data = await fetchDigitalHumanResourceViewData(resourceTab, isAdminUser);
@@ -118,7 +152,7 @@ export default function DigitalHumanAdd() {
       return;
     }
 
-    // 编辑态初始化由 service 完成旧字段兼容和 accessUrl 归一化
+    // 缂栬緫鎬佸垵濮嬪寲鐢?service 瀹屾垚鏃у瓧娈靛吋瀹瑰拰 accessUrl 褰掍竴鍖?
     const loadDetail = async () => {
       setPageLoading(true);
 
@@ -190,7 +224,7 @@ export default function DigitalHumanAdd() {
     }
 
     if (!formData.figure || !formData.background || !formData.voice) {
-      show('请完整选择形象、背景和声音', { type: 'error' });
+      show('请选择完整的形象、背景和声音', { type: 'error' });
       return false;
     }
 
@@ -198,7 +232,7 @@ export default function DigitalHumanAdd() {
       trimWordList(formData.openingWords).length === 0 ||
       trimWordList(formData.waitingWords).length === 0
     ) {
-      show('请至少填写一条开场白和等待词', { type: 'error' });
+      show('请至少填写一条开场白和一条等待词', { type: 'error' });
       return false;
     }
 
@@ -207,7 +241,7 @@ export default function DigitalHumanAdd() {
         trimWordList(formData.wakeWords).length === 0 ||
         trimWordList(formData.interruptWords).length === 0
       ) {
-        show('PC端请至少填写一条唤醒词和打断词', { type: 'error' });
+        show('PC端请至少填写一条唤醒词和一条打断词', { type: 'error' });
         return false;
       }
     }
@@ -228,7 +262,7 @@ export default function DigitalHumanAdd() {
     setLoading(true);
 
     try {
-      // 新增与编辑复用同一页面结构，只在提交入口处分流
+      // 鏂板涓庣紪杈戝鐢ㄥ悓涓€椤甸潰缁撴瀯锛屽彧鍦ㄦ彁浜ゅ叆鍙ｅ鍒嗘祦
       if (isEdit && id) {
         await updateDigitalHuman({
           id,
@@ -260,7 +294,7 @@ export default function DigitalHumanAdd() {
     const owner = background.userId
       ? (isAdminUser ? '用户' : '我的')
       : (isAdminUser ? '系统' : '公共');
-    const tags = [orientation, owner].filter(Boolean).join(' · ');
+    const tags = [orientation, owner].filter(Boolean).join(' 路 ');
 
     return tags ? `${background.name}（${tags}）` : background.name;
   };
@@ -388,6 +422,38 @@ export default function DigitalHumanAdd() {
     </div>
   );
 
+  const renderSelectedSummary = (
+    items: Array<{ id: string; name: string; type: 'doc' | 'qa' | 'video' }>,
+    field: 'knowledgeBases' | 'resourceLibraries',
+    emptyText: string,
+  ) => (
+    <div className="selected-summary">
+      <div className="selected-summary-header">
+        <span className="selected-summary-title">当前已选 {items.length} 项</span>
+        <span className="selected-summary-tip">点击下方标签可直接取消关联</span>
+      </div>
+      {items.length > 0 ? (
+        <div className="selected-chip-list">
+          {items.map((item) => (
+            <button
+              key={`${field}-${item.id}`}
+              type="button"
+              className="selected-chip"
+              onClick={() => toggleItem(field, item.id)}
+              title={`取消关联：${item.name}`}
+            >
+              <span className={`type-tag ${item.type}`}>{item.type === 'qa' ? '问答' : item.type === 'video' ? '视频' : '文档'}</span>
+              <span className="selected-chip-name">{item.name}</span>
+              <i className="fas fa-times"></i>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="selected-summary-empty">{emptyText}</div>
+      )}
+    </div>
+  );
+
   if (pageLoading) {
     return (
       <div className="avatar-add-page">
@@ -406,7 +472,7 @@ export default function DigitalHumanAdd() {
           <Link to="/figure" className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
-          <h1 className="page-title">{isEdit ? '编辑数字人' : '新增数字人'}</h1>
+          <h1 className="page-title">{isEdit ? '编辑数字人' : '新建数字人'}</h1>
         </div>
       </div>
 
@@ -454,11 +520,17 @@ export default function DigitalHumanAdd() {
           </div>
           <div className="form-group">
             <label className="form-label">设定</label>
+            <div className="form-hint">
+              可在这里调整角色背景、表达风格和展示内容。即使修改或清空本项，系统的基础规则仍会继续生效。
+            </div>
             <textarea className="form-textarea" placeholder="请输入数字人设定（不超过2000字）" value={formData.setting} onChange={(e) => updateField('setting', e.target.value)} maxLength={2000} rows={6} />
             <div className="char-count">{formData.setting.length}/2000</div>
           </div>
           <div className="form-group">
             <label className="form-label">自我介绍</label>
+            <div className="form-hint">
+              可在这里填写角色的自我介绍内容，用户在需要了解角色时会优先参考这里的表述。系统的基础规则不会因本项修改而失效。
+            </div>
             <textarea className="form-textarea" placeholder="请输入自我介绍（不超过500字）" value={formData.intro} onChange={(e) => updateField('intro', e.target.value)} maxLength={500} rows={4} />
             <div className="char-count">{formData.intro.length}/500</div>
           </div>
@@ -486,6 +558,40 @@ export default function DigitalHumanAdd() {
               <option value="">请选择声音</option>
               {voices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
             </FormSelect>
+          </div>
+          <div className="form-group">
+            <label className="form-label">语速</label>
+            <input
+              type="range"
+              className="form-slider"
+              min="0.5"
+              max="2"
+              step="0.1"
+              value={formData.voiceSpeed}
+              onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
+            />
+            <div className="slider-labels">
+              <span>0.5</span>
+              <span className="slider-value">{formData.voiceSpeed.toFixed(1)}</span>
+              <span>2.0</span>
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">音高</label>
+            <input
+              type="range"
+              className="form-slider"
+              min="0.5"
+              max="2"
+              step="0.1"
+              value={formData.voicePitch}
+              onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
+            />
+            <div className="slider-labels">
+              <span>0.5</span>
+              <span className="slider-value">{formData.voicePitch.toFixed(1)}</span>
+              <span>2.0</span>
+            </div>
           </div>
         </div>
 
@@ -526,6 +632,7 @@ export default function DigitalHumanAdd() {
           <div className="form-group">
             <label className="form-label">关联知识库</label>
             <div className="checkbox-group">
+              {renderSelectedSummary(selectedKnowledgeOptions, 'knowledgeBases', '当前还没有关联知识库')}
               {renderKnowledgeSelector()}
             </div>
           </div>
@@ -533,6 +640,7 @@ export default function DigitalHumanAdd() {
           <div className="form-group">
             <label className="form-label">关联资源库</label>
             <div className="checkbox-group">
+              {renderSelectedSummary(selectedResourceOptions, 'resourceLibraries', '当前还没有关联资源库')}
               {renderResourceSelector()}
             </div>
           </div>
@@ -553,12 +661,12 @@ export default function DigitalHumanAdd() {
             <div className="section-title">客户端链接</div>
             <div className="client-link-card">
               <div className="client-link-row">
-                <input type="text" value={accessUrl} className="client-link-input" readOnly />
+                <input type="text" value={clientLink} className="client-link-input" readOnly />
                 <button
                   type="button"
                   className="client-link-btn primary"
                   onClick={() => {
-                    copyToClipboard(accessUrl).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
+                    copyToClipboard(clientLink).then((ok) => show(ok ? '链接已复制' : '复制失败', { type: ok ? 'success' : 'error' }));
                   }}
                 >
                   <i className="fas fa-copy"></i>复制
@@ -580,3 +688,4 @@ export default function DigitalHumanAdd() {
     </div>
   );
 }
+
