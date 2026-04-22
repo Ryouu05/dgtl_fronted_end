@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
@@ -22,7 +22,9 @@ type BackgroundModalState = BackgroundListItem;
 
 export default function BackgroundList() {
   const { show } = useToast();
-  const [currentTab, setCurrentTab] = useState<BackgroundTab>('system');
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') === 'mine' ? 'mine' : 'system') as BackgroundTab;
+  const [currentTab, setCurrentTab] = useState<BackgroundTab>(initialTab);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -149,7 +151,7 @@ export default function BackgroundList() {
               </button>
             )}
             {canManageBackground && (
-              <Link to={`/background/add/${bg.id}`} className="action-btn icon-btn" title="编辑">
+              <Link to={`/background/add/${bg.id}?from=${currentTab}`} className="action-btn icon-btn" title="编辑">
                 <i className="fas fa-edit"></i>
               </Link>
             )}
@@ -176,7 +178,7 @@ export default function BackgroundList() {
           <h1 className="page-title">{pageTitle}</h1>
           <p className="page-subtitle">{pageSubtitle}</p>
         </div>
-        <Link to="/background/add" className="btn-primary">
+        <Link to={`/background/add?from=${currentTab}`} className="btn-primary">
           <i className="fas fa-plus"></i> 新增背景
         </Link>
       </div>
@@ -276,17 +278,8 @@ export default function BackgroundList() {
             <i className="fas fa-spinner fa-spin"></i> 加载中...
           </div>
         ) : bgData.length > 0 ? (
-          bgData
-            .filter(bg => {
-              const matchKeyword = !searchKeyword ||
-                bg.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                (bg.description && bg.description.toLowerCase().includes(searchKeyword.toLowerCase()));
-              const matchType = !typeFilter || bg.type.toString() === typeFilter;
-              const matchStatus = !statusFilter || bg.status.toString() === statusFilter;
-              const matchOrientation = !orientationFilter || bg.orientation === orientationFilter;
-              return matchKeyword && matchType && matchStatus && matchOrientation;
-            })
-            .map(renderBgCard)
+          // 后端已经处理了所有筛选条件，前端无需再次过滤
+          bgData.map(renderBgCard)
         ) : (
           <EmptyState
             icon="image"

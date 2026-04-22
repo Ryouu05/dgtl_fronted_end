@@ -14,7 +14,6 @@ import {
 import {
   FIGURE_ACTION_TYPE_CODE_MAP,
   createEmptyFigureVideosMap,
-  isVisibleFigure,
   mapFigureDetailViewData,
   mapFigureFormState,
   mapFigureListItem,
@@ -53,7 +52,7 @@ const buildListParams = (query: FigureListQuery): Record<string, unknown> => {
   return params;
 };
 
-const uploadFigureImageAsset = async (
+export const uploadFigureImageAsset = async (
   file: File,
 ): Promise<string> => {
   const formData = new FormData();
@@ -107,6 +106,16 @@ const uploadCreateFigureVideos = async (
   }
 };
 
+const uploadCreateFigureVideosInBackground = (
+  avatarId: string,
+  uploadVideos: FigureUploadVideosMap,
+  removeBackground: boolean,
+): void => {
+  void uploadCreateFigureVideos(avatarId, uploadVideos, removeBackground).catch((error) => {
+    console.error('鏂板缓褰㈣薄鍚庡彴涓婁紶瑙嗛澶辫触:', error);
+  });
+};
+
 const syncFigureVideos = async (
   avatarId: string,
   videosMap: FigureVideosMap,
@@ -115,7 +124,9 @@ const syncFigureVideos = async (
     .flat()
     .map(async (video) => {
       const formData = new FormData();
-      formData.append('id', video.id);
+      if (video.id && !video.isPendingCreate) {
+        formData.append('id', video.id);
+      }
       formData.append('avatarId', video.avatarId || avatarId);
       formData.append('actionType', String(video.actionType));
       formData.append('sort', String(video.sort ?? 0));
@@ -132,18 +143,25 @@ const syncFigureVideos = async (
   await Promise.all(requests);
 };
 
+const syncFigureVideosInBackground = (
+  avatarId: string,
+  videosMap: FigureVideosMap,
+): void => {
+  void syncFigureVideos(avatarId, videosMap).catch((error) => {
+    console.error('褰㈣薄瑙嗛鍚庡彴鍚屾澶辫触:', error);
+  });
+};
+
 export const fetchFigureListViewData = async (
   query: FigureListQuery,
 ): Promise<FigureListViewData> => {
   const response = await GetFigureList(buildListParams(query));
   const result = response?.result;
-  const items = (result?.records ?? [])
-    .filter(isVisibleFigure)
-    .map(mapFigureListItem);
+  const items = (result?.records ?? []).map(mapFigureListItem);
 
   return {
     items,
-    total: items.length, // 使用过滤后的实际数据量，避免统计幽灵数据
+    total: result?.total ?? items.length, // 使用服务器返回的总数，确保分页正确
     page: result?.page ?? query.page,
     pageSize: result?.pageSize ?? query.pageSize,
   };
@@ -205,6 +223,9 @@ export const createFigure = async (
       : {}),
   };
 
+  console.log('[DEBUG] createFigure savePayload:', savePayload);
+  console.log('[DEBUG] removeBackground value:', savePayload.removeBackground);
+
   const response = payload.createType === CREATE_TYPE.AI
     ? await SaveFigureByAI({
       ...savePayload,
@@ -220,7 +241,7 @@ export const createFigure = async (
       throw new Error('创建成功，但未返回形象 ID');
     }
 
-    await uploadCreateFigureVideos(avatarId, payload.uploadVideos, payload.removeBackground);
+    uploadCreateFigureVideosInBackground(avatarId, payload.uploadVideos, payload.removeBackground);
   }
 
   return {
@@ -253,7 +274,7 @@ export const updateFigure = async (
       : {}),
   });
 
-  await syncFigureVideos(id, payload.videosMap);
+  syncFigureVideosInBackground(id, payload.videosMap);
 };
 
 export const replaceFigureImage = async (

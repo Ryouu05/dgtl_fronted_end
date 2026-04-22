@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FileUpload from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import MobileCirclePreview, {
@@ -11,6 +11,7 @@ import {
   createFigure,
   fetchFigureEditViewData,
   fetchFigureTaskStatus,
+  uploadFigureImageAsset,
 } from '@/services/figure.service';
 import { fetchScriptManagementData } from '@/services/copywriting.service';
 import { fetchUserSelectOptions } from '@/services/user.service';
@@ -110,17 +111,22 @@ export default function FigureAdd() {
   const toast = useToast();
   const isAdminUser = isAdmin();
   const { canCreateFigure, hasStorageSpace } = useQuotaCheck();
+  const [searchParams] = useSearchParams();
+  const from = searchParams.get('from') || 'system';
 
   const showUploadOption = isAdminUser;
   const showTriggerFields = isAdminUser;
   const showUserSelector = isAdminUser;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAiImageUploading, setIsAiImageUploading] = useState(false);
+  const [aiImageUploadUrl, setAiImageUploadUrl] = useState('');
   const [aiAvatarId, setAiAvatarId] = useState('');
   const [aiTaskStatus, setAiTaskStatus] = useState<number | null>(null);
   const [aiTaskError, setAiTaskError] = useState('');
   const [aiGeneratedResult, setAiGeneratedResult] = useState<FigureEditViewData | null>(null);
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
+  const aiImageUploadSeqRef = useRef(0);
 
   // 文案管理配置
   const [scriptConfig, setScriptConfig] = useState({
@@ -198,6 +204,31 @@ export default function FigureAdd() {
     setAiGeneratedResult(null);
   };
 
+  const preUploadAiImage = async (file: File) => {
+    const uploadSeq = aiImageUploadSeqRef.current + 1;
+    aiImageUploadSeqRef.current = uploadSeq;
+    setIsAiImageUploading(true);
+    setAiImageUploadUrl('');
+
+    try {
+      const uploadedUrl = await uploadFigureImageAsset(file);
+      if (aiImageUploadSeqRef.current !== uploadSeq) {
+        return;
+      }
+      setAiImageUploadUrl(uploadedUrl);
+    } catch (error) {
+      if (aiImageUploadSeqRef.current !== uploadSeq) {
+        return;
+      }
+      console.error('AI 形象图片预上传失败:', error);
+      toast.show('图片已选择，创建时将重新上传', 'info');
+    } finally {
+      if (aiImageUploadSeqRef.current === uploadSeq) {
+        setIsAiImageUploading(false);
+      }
+    }
+  };
+
   const updateField = <K extends keyof FigureAddFormData>(
     field: K,
     value: FigureAddFormData[K],
@@ -224,6 +255,10 @@ export default function FigureAdd() {
 
   // 加载文案管理配置
   useEffect(() => {
+    if (!isAdminUser) {
+      return;
+    }
+
     const loadScriptConfig = async () => {
       try {
         const config = await fetchScriptManagementData();
@@ -251,7 +286,7 @@ export default function FigureAdd() {
     };
 
     void loadScriptConfig();
-  }, []);
+  }, [isAdminUser]);
 
   useEffect(() => {
     if (!showAIGenerationView || !isAiTaskActive) {
@@ -369,7 +404,10 @@ export default function FigureAdd() {
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting || isAiTaskActive) {
+    if (isSubmitting || isAiTaskActive || isAiImageUploading) {
+      if (isAiImageUploading) {
+        toast.show('图片上传中，请稍后再创建', 'info');
+      }
       return;
     }
 
@@ -410,6 +448,7 @@ export default function FigureAdd() {
         description: formData.description,
         aiPrompt: formData.aiPrompt,
         imageFile: formData.imageFile,
+        imageUrl: formData.createType === CREATE_TYPE.AI ? aiImageUploadUrl : '',
         removeBackground: formData.removeBackground,
         createType: formData.createType,
         uploadVideos: formData.uploadVideos,
@@ -419,15 +458,16 @@ export default function FigureAdd() {
       });
 
       if (formData.createType === CREATE_TYPE.AI) {
-        setAiAvatarId(result.id);
-        setAiTaskStatus(result.taskStatus ?? AI_TASK_STATUS_PENDING);
-        toast.show('AI 生成任务已提交，请在当前页面查看进度。', 'success');
+        toast.show('AI 生成任务已提交，可在形象管理中查看进度', 'success');
+        window.setTimeout(() => {
+          navigate(`/avatar?tab=${from}&t=${Date.now()}`);
+        }, 800);
         return;
       }
 
       toast.show('形象创建成功', 'success');
       window.setTimeout(() => {
-        navigate(`/avatar?t=${Date.now()}`);
+        navigate(`/avatar?tab=${from}&t=${Date.now()}`);
       }, 1200);
     } catch (error: any) {
       console.error('保存形象异常:', error);
@@ -442,7 +482,12 @@ export default function FigureAdd() {
 
   const handleImageUpload = (files: FileInfo[]) => {
     if (files.length > 0) {
-      updateField('imageFile', files[0].file);
+      const file = files[0].file;
+      updateField('imageFile', file);
+      setAiImageUploadUrl('');
+      if (formData.createType === CREATE_TYPE.AI && file) {
+        void preUploadAiImage(file);
+      }
       if (!aiAvatarId) {
         return;
       }
@@ -450,6 +495,9 @@ export default function FigureAdd() {
       return;
     }
 
+    aiImageUploadSeqRef.current += 1;
+    setIsAiImageUploading(false);
+    setAiImageUploadUrl('');
     updateField('imageFile', null);
     if (aiAvatarId) {
       resetAIGenerationState();
@@ -462,7 +510,7 @@ export default function FigureAdd() {
     <div className="figure-add-page">
       <div className="page-header">
         <div className="header-left">
-          <Link to="/avatar" className="back-btn">
+          <Link to={`/avatar?tab=${from}`} className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <h1 className="page-title">新增形象</h1>
@@ -843,14 +891,14 @@ export default function FigureAdd() {
                   <button
                     type="button"
                     className="btn-submit"
-                    onClick={() => navigate(`/avatar/edit/${aiAvatarId}`)}
+                    onClick={() => navigate(`/avatar/edit/${aiAvatarId}?from=${from}`)}
                   >
                     继续完善形象
                   </button>
                   <button
                     type="button"
                     className="btn-cancel"
-                    onClick={() => navigate(`/avatar?t=${Date.now()}`)}
+                    onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
                   >
                     返回形象列表
                   </button>
@@ -870,7 +918,7 @@ export default function FigureAdd() {
                 <button
                   type="button"
                   className="btn-cancel"
-                  onClick={() => navigate(`/avatar?t=${Date.now()}`)}
+                  onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
                 >
                   返回形象列表
                 </button>
@@ -892,14 +940,22 @@ export default function FigureAdd() {
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn-submit" disabled={isSubmitting || isAiTaskActive}>
-            {isSubmitting ? '提交中...' : (isAiTaskActive ? '生成中...' : '创建')}
+          <button
+            type="submit"
+            className="btn-submit"
+            disabled={isSubmitting || isAiTaskActive || isAiImageUploading}
+          >
+            {isSubmitting
+              ? '提交中...'
+              : (isAiImageUploading
+                ? '图片上传中...'
+                : (isAiTaskActive ? '生成中...' : '创建'))}
           </button>
           <button
             type="button"
             className="btn-cancel"
-            onClick={() => navigate('/avatar')}
-            disabled={isSubmitting}
+            onClick={() => navigate(`/avatar?tab=${from}`)}
+            disabled={isSubmitting || isAiImageUploading}
           >
             取消
           </button>

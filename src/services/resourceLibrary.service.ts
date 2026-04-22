@@ -49,7 +49,8 @@ export const createResourceLibrary = async (
     name: payload.name.trim(),
     description: payload.description.trim(),
     type: payload.type,
-    ...(userId ? { userId } : {}),
+    // 空字符串表示公共资源库，需要明确传递给后端
+    ...(userId !== undefined ? { userId } : {}),
   });
 };
 

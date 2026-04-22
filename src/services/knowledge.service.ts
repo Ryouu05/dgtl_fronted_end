@@ -44,6 +44,19 @@ import type {
   UpdateQaKnowledgeItemPayload,
 } from '@/types/knowledge.types';
 
+const MAX_DOC_KNOWLEDGE_FILE_SIZE = 15 * 1024 * 1024;
+const DOC_KNOWLEDGE_ALLOWED_EXTS = new Set(['pdf', 'doc', 'docx', 'txt', 'md']);
+
+const validateDocKnowledgeFile = (file: File): void => {
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (!DOC_KNOWLEDGE_ALLOWED_EXTS.has(ext)) {
+    throw new Error(`文件格式不支持：${file.name}`);
+  }
+  if (file.size > MAX_DOC_KNOWLEDGE_FILE_SIZE) {
+    throw new Error(`文件不能超过15MB：${file.name}`);
+  }
+};
+
 const filterKnowledgeItemsByTab = <T extends { isPublic: boolean }>(
   items: T[],
   tab: KnowledgeTab,
@@ -269,6 +282,7 @@ export const createDocKnowledge = async (
   // 直接上传文件到 KB 服务，返回第一个文档的 ID 作为知识库标识
   let firstDocId = '';
   for (const file of files) {
+    validateDocKnowledgeFile(file);
     const formData = new FormData();
     formData.append('file', file);
     // name: 知识库名称，title: 原始文件名
@@ -377,6 +391,7 @@ export const uploadDocKnowledgeFile = async (
   file: File,
   onUploadProgress?: (e: ProgressEvent) => void,
 ): Promise<void> => {
+  validateDocKnowledgeFile(file);
   const formData = new FormData();
   formData.append('file', file);
   formData.append('title', file.name);

@@ -1,15 +1,15 @@
-import type { ChangeEvent, FormEvent } from 'react';
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+﻿import type { ChangeEvent, FormEvent } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom';
 import BaseImage from '@/components/BaseImage';
 
 import {
   createEmptyFigureVideosMap,
   fetchFigureEditViewData,
+  fetchFigureTaskStatus,
   fetchFigureVideosMap,
   replaceFigureImage,
   updateFigure,
-  uploadFigureActionVideo,
 } from '@/services/figure.service';
 import {
   FIGURE_ACTION_TYPE_CODE_MAP,
@@ -32,11 +32,12 @@ export default function FigureEdit() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { show } = useToast();
+  const [searchParams] = useSearchParams();
+  const from = searchParams.get('from') || 'system';
+  const aiPollingTimerRef = useRef<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [figureData, setFigureData] = useState<FigureDetailViewData | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [removeBackground, setRemoveBackground] = useState(false);
-  const [showReuploadModal, setShowReuploadModal] = useState(false);
   const [previewVideo, setPreviewVideo] = useState<FigureVideoItem | null>(null);
   const [formData, setFormData] = useState<FigureFormState>({
     name: '',
@@ -48,6 +49,36 @@ export default function FigureEdit() {
     createEmptyFigureVideosMap(),
   );
 
+  const mergeVideoDrafts = useCallback(
+    (nextMap: FigureVideosMap, currentMap: FigureVideosMap): FigureVideosMap => {
+      const mergedMap = createEmptyFigureVideosMap();
+
+      (Object.keys(nextMap) as ActionType[]).forEach((actionType) => {
+        const currentById = new Map(
+          currentMap[actionType].map((video) => [video.id, video]),
+        );
+
+        mergedMap[actionType] = nextMap[actionType].map((video) => {
+          const draft = currentById.get(video.id);
+          if (!draft) {
+            return video;
+          }
+
+          return {
+            ...video,
+            triggerWords: draft.triggerWords ?? video.triggerWords,
+            pendingFile: draft.pendingFile ?? undefined,
+            name: draft.pendingFile ? draft.name : video.name,
+            isPendingCreate: draft.isPendingCreate ?? false,
+          };
+        });
+      });
+
+      return mergedMap;
+    },
+    [],
+  );
+
   const loadFigureData = useCallback(async () => {
     if (!id) {
       return;
@@ -57,12 +88,12 @@ export default function FigureEdit() {
       const data = await fetchFigureEditViewData(id);
       setFigureData(data.figure);
       setFormData(data.formData);
-      setVideosMap(data.videosMap);
+      setVideosMap((prev) => mergeVideoDrafts(data.videosMap, prev));
     } catch (error) {
-      console.error('加载形象数据失败:', error);
-      show('加载形象数据失败', { type: 'error' });
+      console.error('鍔犺浇褰㈣薄鏁版嵁澶辫触:', error);
+      show('鍔犺浇褰㈣薄鏁版嵁澶辫触', { type: 'error' });
     }
-  }, [id, show]);
+  }, [id, mergeVideoDrafts, show]);
 
   const loadVideoList = useCallback(async () => {
     if (!id) {
@@ -71,21 +102,79 @@ export default function FigureEdit() {
 
     try {
       const nextVideosMap = await fetchFigureVideosMap(id);
-      setVideosMap(nextVideosMap);
+      setVideosMap((prev) => mergeVideoDrafts(nextVideosMap, prev));
     } catch (error) {
-      console.error('加载视频列表失败:', error);
+      console.error('鍔犺浇瑙嗛鍒楄〃澶辫触:', error);
     }
-  }, [id]);
+  }, [id, mergeVideoDrafts]);
 
   useEffect(() => {
     void loadFigureData();
   }, [loadFigureData]);
 
+  useEffect(() => {
+    if (!id || figureData?.createType !== CREATE_TYPE.AI) {
+      return;
+    }
+
+    let cancelled = false;
+    let attempts = 0;
+    const maxAttempts = 40;
+
+    const syncAIGenerationResult = async () => {
+      try {
+        const nextStatus = await fetchFigureTaskStatus(id);
+        if (cancelled) {
+          return;
+        }
+        if (nextStatus === 2 || nextStatus === 3) {
+          const data = await fetchFigureEditViewData(id);
+          if (cancelled) {
+            return;
+          }
+          setFigureData(data.figure);
+          setFormData(data.formData);
+          setVideosMap((prev) => mergeVideoDrafts(data.videosMap, prev));
+          if (aiPollingTimerRef.current !== null) {
+            window.clearInterval(aiPollingTimerRef.current);
+            aiPollingTimerRef.current = null;
+          }
+          return;
+        }
+
+        attempts += 1;
+        if (attempts >= maxAttempts) {
+          if (aiPollingTimerRef.current !== null) {
+            window.clearInterval(aiPollingTimerRef.current);
+            aiPollingTimerRef.current = null;
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('AI 褰㈣薄缁撴灉鑷姩鍒锋柊澶辫触:', error);
+        }
+      }
+    };
+
+    void syncAIGenerationResult();
+    aiPollingTimerRef.current = window.setInterval(() => {
+      void syncAIGenerationResult();
+    }, 5000);
+
+    return () => {
+      cancelled = true;
+      if (aiPollingTimerRef.current !== null) {
+        window.clearInterval(aiPollingTimerRef.current);
+        aiPollingTimerRef.current = null;
+      }
+    };
+  }, [figureData?.createType, id, mergeVideoDrafts]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (!id) {
-      show('缺少形象 ID', { type: 'error' });
+      show('缂哄皯褰㈣薄 ID', { type: 'error' });
       return;
     }
 
@@ -100,13 +189,13 @@ export default function FigureEdit() {
         videosMap,
       });
 
-      show('保存成功', { type: 'success' });
+      show('淇濆瓨鎴愬姛', { type: 'success' });
       setTimeout(() => {
-        navigate('/avatar');
+        navigate(`/avatar?tab=${from}&t=` + Date.now());
       }, 1500);
     } catch (error: any) {
-      console.error('保存形象失败:', error);
-      show(error?.message || '保存失败，请稍后重试', { type: 'error' });
+      console.error('淇濆瓨褰㈣薄澶辫触:', error);
+      show(error?.message || '淇濆瓨澶辫触锛岃绋嶅悗閲嶈瘯', { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -130,40 +219,18 @@ export default function FigureEdit() {
     });
   };
 
-  const uploadVideoFile = async (
-    file: File,
-    actionType: ActionType,
-    sort = 1,
-  ): Promise<boolean> => {
-    if (!id) {
-      show('缺少形象 ID', { type: 'error' });
-      return false;
-    }
-
+  const validateVideoFile = (file: File): boolean => {
     if (!file.type.includes('webm')) {
-      show('仅支持 WebM 格式', { type: 'error' });
+      show('浠呮敮鎸?WebM 鏍煎紡', { type: 'error' });
       return false;
     }
 
     if (file.size > 30 * 1024 * 1024) {
-      show('视频大小不能超过 30MB', { type: 'error' });
+      show('瑙嗛澶у皬涓嶈兘瓒呰繃 30MB', { type: 'error' });
       return false;
     }
 
-    try {
-      await uploadFigureActionVideo(
-        id,
-        FIGURE_ACTION_TYPE_CODE_MAP[actionType],
-        file,
-        sort,
-      );
-      await loadVideoList();
-      return true;
-    } catch (error) {
-      console.error('上传视频失败:', error);
-      show('视频上传失败', { type: 'error' });
-      return false;
-    }
+    return true;
   };
 
   const handleReUploadVideo = async (
@@ -171,18 +238,8 @@ export default function FigureEdit() {
     e: ChangeEvent<HTMLInputElement>,
   ) => {
     const file = e.target.files?.[0];
-    if (!file) {
-      return;
-    }
 
-    if (!file.type.includes('webm')) {
-      show('仅支持 WebM 格式', { type: 'error' });
-      e.target.value = '';
-      return;
-    }
-
-    if (file.size > 30 * 1024 * 1024) {
-      show('视频大小不能超过 30MB', { type: 'error' });
+    if (!validateVideoFile(file)) {
       e.target.value = '';
       return;
     }
@@ -200,47 +257,70 @@ export default function FigureEdit() {
       return next;
     });
 
-    show('已暂存新视频，保存修改后生效', { type: 'success' });
+    show('宸叉殏瀛樻柊瑙嗛锛屼繚瀛樹慨鏀瑰悗鐢熸晥', { type: 'success' });
     e.target.value = '';
   };
 
-  const handleUploadVideo = async (
+  const handleUploadVideo = (
     actionType: ActionType,
     e: ChangeEvent<HTMLInputElement>,
   ) => {
     const file = e.target.files?.[0];
-    if (!file) {
+
+    if (!id) {
+      show('缂哄皯褰㈣薄 ID', { type: 'error' });
+      e.target.value = '';
       return;
     }
 
-    const success = await uploadVideoFile(file, actionType, 1);
-    if (success) {
-      show('视频上传成功', { type: 'success' });
+    if (!validateVideoFile(file)) {
+      e.target.value = '';
+      return;
     }
+
+    setVideosMap((prev) => ({
+      ...prev,
+      [actionType]: [
+        {
+          id: `pending-${actionType}`,
+          avatarId: id,
+          actionType: FIGURE_ACTION_TYPE_CODE_MAP[actionType],
+          name: file.name,
+          videoUrl: '',
+          movUrl: '',
+          zipUrl: '',
+          sort: 1,
+          triggerWords: '',
+          pendingFile: file,
+          isPendingCreate: true,
+        },
+      ],
+    }));
+
+    show('\u5df2\u6682\u5b58\u65b0\u89c6\u9891\uff0c\u4fdd\u5b58\u540e\u5f00\u59cb\u4e0a\u4f20\u5904\u7406', { type: 'success' });
     e.target.value = '';
   };
 
   const handleReUploadImage = async (file: File) => {
     if (!id) {
-      show('缺少形象 ID', { type: 'error' });
+      show('缂哄皯褰㈣薄 ID', { type: 'error' });
       return;
     }
 
     if (!file.type.startsWith('image/')) {
-      show('仅支持图片格式', { type: 'error' });
+      show('\u4ec5\u652f\u6301\u56fe\u7247\u683c\u5f0f', { type: 'error' });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      show('图片大小不能超过 5MB', { type: 'error' });
+      show('鍥剧墖澶у皬涓嶈兘瓒呰繃 5MB', { type: 'error' });
       return;
     }
 
     setUploadingImage(true);
-    setShowReuploadModal(false);
 
     try {
-      const imageUrl = await replaceFigureImage(id, file, removeBackground);
+      const imageUrl = await replaceFigureImage(id, file, false);
 
       setFigureData((prev) => (
         prev
@@ -248,13 +328,19 @@ export default function FigureEdit() {
           : prev
       ));
 
-      show('形象图片重新上传成功', { type: 'success' });
+      // 瀵逛簬AI鐢熸垚鐨勫舰璞★紝閲嶆柊涓婁紶鍥剧墖鍚庡仠姝㈣疆璇㈢敓鎴愮姸鎬侊紝闃叉閲嶆柊瑙﹀彂鐢熸垚浠诲姟
+      if (figureData?.createType === CREATE_TYPE.AI && aiPollingTimerRef.current !== null) {
+        window.clearInterval(aiPollingTimerRef.current);
+        aiPollingTimerRef.current = null;
+        console.log('[AI Generation] 鍥剧墖閲嶆柊涓婁紶鍚庡凡鍋滄鐢熸垚鐘舵€佽疆璇紝闃叉閲嶆柊瑙﹀彂AI鐢熸垚浠诲姟');
+      }
+
+      show('\u5f62\u8c61\u56fe\u7247\u91cd\u65b0\u4e0a\u4f20\u6210\u529f\uff0c\u0041\u0049\u751f\u6210\u5f62\u8c61\u7684\u56fe\u7247\u5df2\u66f4\u65b0\u3002\u6ce8\u610f\uff1a\u91cd\u65b0\u4e0a\u4f20\u56fe\u7247\u540e\u4e0d\u4f1a\u518d\u89e6\u53d1\u0041\u0049\u751f\u6210\u4efb\u52a1\uff0c\u89c6\u9891\u9700\u8981\u624b\u52a8\u4e0a\u4f20', { type: 'success' });
     } catch (error) {
-      console.error('重新上传图片失败:', error);
-      show('图片上传失败', { type: 'error' });
+      console.error('閲嶆柊涓婁紶鍥剧墖澶辫触:', error);
+      show('鍥剧墖涓婁紶澶辫触', { type: 'error' });
     } finally {
       setUploadingImage(false);
-      setRemoveBackground(false);
     }
   };
 
@@ -264,46 +350,34 @@ export default function FigureEdit() {
       return;
     }
 
-    setShowReuploadModal(true);
-    (e.target as HTMLInputElement & { tempFile?: File }).tempFile = file;
-  };
-
-  const confirmReupload = () => {
-    const input = document.querySelector(
-      '.btn-reupload-image input[type="file"]',
-    ) as (HTMLInputElement & { tempFile?: File }) | null;
-
-    const file = input?.tempFile;
-    if (!file) {
-      return;
+    if (figureData?.createType === CREATE_TYPE.AI) {
+      show('\u0041\u0049\u751f\u6210\u5f62\u8c61\u91cd\u65b0\u4e0a\u4f20\u56fe\u7247\u540e\u4e0d\u4f1a\u518d\u6b21\u89e6\u53d1\u751f\u6210\u4efb\u52a1\uff0c\u60a8\u9700\u8981\u624b\u52a8\u4e0a\u4f20\u89c6\u9891\u6587\u4ef6', { type: 'info' });
     }
 
     void handleReUploadImage(file);
-    input.value = '';
-    input.tempFile = undefined;
+    e.target.value = '';
   };
-
   return (
     <div className="figure-edit-page">
-      {/* 页面标题 */}
+      {/* 椤甸潰鏍囬 */}
       <div className="figure-edit-header">
-        <Link to="/avatar" className="back-button">
+        <Link to={`/avatar?tab=${from}`} className="back-button">
           <i className="fas fa-arrow-left"></i>
         </Link>
-        <h1 className="figure-edit-title">编辑形象</h1>
+        <h1 className="figure-edit-title">缂栬緫褰㈣薄</h1>
       </div>
 
       <div className="figure-edit-content">
-        {/* 左侧预览 */}
+        {/* 宸︿晶棰勮 */}
         <div className="figure-edit-sidebar">
           <div className="preview-card">
             <div className="preview-card-header">
-              <h3 className="preview-card-title">形象预览</h3>
-              {/* AI生成方式的形象显示重新上传按钮 - 仅管理员可见 */}
-              {isAdmin() && figureData?.createType === CREATE_TYPE.AI && (
-                <label className="btn-reupload-image" title="重新上传形象图片">
+              <h3 className="preview-card-title">褰㈣薄棰勮</h3>
+              {/* 鎵€鏈夊舰璞￠兘鍙互閲嶆柊涓婁紶鍥剧墖 - 浠呯鐞嗗憳鍙 */}
+              {isAdmin() && (
+                <label className="btn-reupload-image" title="閲嶆柊涓婁紶褰㈣薄鍥剧墖">
                   <i className={`fas ${uploadingImage ? 'fa-spinner fa-spin' : 'fa-upload'}`}></i>
-                  {uploadingImage ? '上传中...' : '重新上传'}
+                  {uploadingImage ? '涓婁紶涓?..' : '閲嶆柊涓婁紶'}
                   <input
                     type="file"
                     accept="image/*"
@@ -315,10 +389,10 @@ export default function FigureEdit() {
               )}
             </div>
             <div className="preview-image">
-              {figureData?.previewUrl ? (
+              {figureData?.previewUrl || figureData?.sourceImageUrl ? (
                 <BaseImage
-                  src={figureData.previewUrl}
-                  alt="形象预览"
+                  src={figureData.previewUrl || figureData.sourceImageUrl}
+                  alt="褰㈣薄棰勮"
                   className="preview-img"
                   containerClassName="preview-img-container"
                   placeholderIcon="fas fa-user preview-icon"
@@ -326,32 +400,32 @@ export default function FigureEdit() {
               ) : (
                 <i className="fas fa-user preview-icon"></i>
               )}
-              {!figureData?.previewUrl && <i className="fas fa-user preview-icon"></i>}
+              {!figureData?.previewUrl && !figureData?.sourceImageUrl && <i className="fas fa-user preview-icon"></i>}
             </div>
             <div className="preview-info">
               <div className="preview-info-item">
-                <span className="info-label">名称：</span>
+                <span className="info-label">{'\u540d\u79f0\uff1a'}</span>
                 <span className="info-value">{formData.name}</span>
               </div>
               <div className="preview-info-item">
-                <span className="info-label">状态：</span>
+                <span className="info-label">鐘舵€侊細</span>
                 <span className={`status-badge ${formData.status ? 'status-enabled' : 'status-disabled'}`}>
-                  {formData.status ? '启用' : '禁用'}
+                  {formData.status ? '鍚敤' : '绂佺敤'}
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 右侧编辑 */}
+        {/* 鍙充晶缂栬緫 */}
         <div className="figure-edit-main">
           <form onSubmit={handleSubmit}>
-            {/* 基本信息 */}
+            {/* 鍩烘湰淇℃伅 */}
             <div className="edit-card">
-              <h2 className="edit-card-title">基本信息</h2>
+              <h2 className="edit-card-title">鍩烘湰淇℃伅</h2>
               <div className="edit-card-body">
                 <div className="form-group">
-                  <label className="form-label">名称</label>
+                  <label className="form-label">鍚嶇О</label>
                   <input
                     type="text"
                     value={formData.name}
@@ -360,7 +434,7 @@ export default function FigureEdit() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">描述</label>
+                  <label className="form-label">鎻忚堪</label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -371,9 +445,15 @@ export default function FigureEdit() {
               </div>
             </div>
 
-            {/* 动作视频管理 */}
+            {/* 鍔ㄤ綔瑙嗛绠＄悊 */}
             <div className="edit-card">
-              <h2 className="edit-card-title">动作视频管理</h2>
+              <h2 className="edit-card-title">鍔ㄤ綔瑙嗛绠＄悊</h2>
+              {figureData?.createType === CREATE_TYPE.AI && (
+                <div className="edit-card-hint">
+                  <i className="fas fa-info-circle"></i>
+                  AI鐢熸垚褰㈣薄鐨勮棰戝彧鑳介€氳繃鏈湴涓婁紶淇敼锛屼笉鏀寔閲嶆柊AI鐢熸垚銆傛偍鍙互淇敼瑙﹀彂璇嶏紝鎴栭噸鏂颁笂浼犳柊鐨勮棰戞枃浠躲€?
+                </div>
+              )}
               <div className="edit-card-body">
                 {[ACTION_TYPE.IDLE, ACTION_TYPE.GREETING, ACTION_TYPE.EXPLAINING, ACTION_TYPE.CUSTOM].map(actionType => {
                   const videos = videosMap[actionType];
@@ -384,24 +464,42 @@ export default function FigureEdit() {
                         videos.map(video => (
                           <div key={video.id} className="video-item-expanded">
                             <div className="video-header">
-                              <div className="video-thumbnail video-thumbnail-clickable" onClick={() => setPreviewVideo(video)}>
-                                <video
-                                  src={getFullImageUrl(getDeviceOptimalVideoUrl(video.videoUrl, video.movUrl))}
-                                  className="video-thumb-player"
-                                  muted
-                                  playsInline
-                                  webkit-playsinline="true"
-                                  preload="metadata"
-                                />
-                                <i className="fas fa-play video-icon"></i>
+                              <div
+                                className="video-thumbnail video-thumbnail-clickable"
+                                onClick={() => {
+                                  if (video.videoUrl || video.movUrl) {
+                                    setPreviewVideo(video);
+                                  }
+                                }}
+                              >
+                                {video.videoUrl || video.movUrl ? (
+                                  <>
+                                    <video
+                                      src={getFullImageUrl(getDeviceOptimalVideoUrl(video.videoUrl, video.movUrl))}
+                                      className="video-thumb-player"
+                                      muted
+                                      playsInline
+                                      webkit-playsinline="true"
+                                      preload="metadata"
+                                    />
+                                    <i className="fas fa-play video-icon"></i>
+                                  </>
+                                ) : (
+                                  <div className="video-thumb-placeholder">
+                                    <i className="fas fa-film"></i>
+                                    <span>{'\u5f85\u4fdd\u5b58'}</span>
+                                  </div>
+                                )}
                               </div>
                               <div className="video-info">
                                 <div className="video-name">{getFigureVideoDisplayName(video)}</div>
                               </div>
-                              <span className="video-status-badge status-completed">已生成</span>
-                              <label className="btn-reupload-video" title="重新上传">
+                              <span className={`video-status-badge ${video.pendingFile ? 'status-pending' : 'status-completed'}`}>
+                                {video.pendingFile ? '\u5f85\u4fdd\u5b58' : '\u5df2\u751f\u6210'}
+                              </span>
+                              <label className="btn-reupload-video" title="閲嶆柊涓婁紶">
                                 <i className="fas fa-sync-alt"></i>
-                                重新上传
+                                閲嶆柊涓婁紶
                                 <input
                                   type="file"
                                   accept="video/webm"
@@ -411,24 +509,27 @@ export default function FigureEdit() {
                               </label>
                             </div>
                             <div className="video-trigger-section">
-                              <label className="form-label">触发词</label>
+                              <label className="form-label">{'\u89e6\u53d1\u8bcd'}</label>
                               <input
                                 type="text"
                                 className="form-input"
-                                placeholder="多个触发词用逗号分隔，如：你好,打个招呼,哈喽"
+                                placeholder="澶氫釜瑙﹀彂璇嶇敤閫楀彿鍒嗛殧锛屼緥濡傦細浣犲ソ,鎵撲釜鎷涘懠,鍝堝柦"
                                 value={video.triggerWords || ''}
                                 onChange={(e) => updateVideoTriggers(video.id, e.target.value)}
                               />
-                              <span className="form-hint">输入触发后播放此视频的关键词，多个用逗号分隔</span>
+                              <span className="form-hint">杈撳叆瑙﹀彂鍚庢挱鏀炬瑙嗛鐨勫叧閿瘝锛屽涓敤閫楀彿鍒嗛殧</span>
                             </div>
                           </div>
                         ))
                       ) : (
                         <div className="video-item-empty">
-                          <div className="empty-video-text">暂无{ACTION_TYPE_LABELS[actionType]}视频</div>
-                          <label className="btn-reupload-video" title={`上传${ACTION_TYPE_LABELS[actionType]}视频`}>
+                          <div className="empty-video-text">鏆傛棤{ACTION_TYPE_LABELS[actionType]}瑙嗛</div>
+                          <label
+                            className="btn-reupload-video"
+                            title={`涓婁紶${ACTION_TYPE_LABELS[actionType]}瑙嗛`}
+                          >
                             <i className="fas fa-upload"></i>
-                            上传视频
+                            涓婁紶瑙嗛
                             <input
                               type="file"
                               accept="video/webm"
@@ -442,90 +543,32 @@ export default function FigureEdit() {
                   );
                 })}
                 {Object.values(videosMap).every(v => v.length === 0) && (
-                  <div className="empty-videos">暂无动作视频，您可以按动作类型上传</div>
+                  <div className="empty-videos">{'\u6682\u65e0\u52a8\u4f5c\u89c6\u9891\uff0c\u60a8\u53ef\u4ee5\u6309\u52a8\u4f5c\u7c7b\u578b\u4e0a\u4f20'}</div>
                 )}
               </div>
             </div>
 
-            {/* 操作按钮 */}
+            {/* 鎿嶄綔鎸夐挳 */}
             <div className="edit-actions">
               <button type="submit" className="btn-save" disabled={loading}>
                 {loading ? (
                   <>
-                    <i className="fas fa-spinner fa-spin"></i> 保存中...
+                    <i className="fas fa-spinner fa-spin"></i> 淇濆瓨涓?..
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-save"></i> 保存修改
+                    <i className="fas fa-save"></i> 淇濆瓨淇敼
                   </>
                 )}
               </button>
-              <Link to="/avatar" className="btn-cancel">
-                取消
+              <Link to={`/avatar?tab=${from}`} className="btn-cancel">
+                鍙栨秷
               </Link>
             </div>
           </form>
         </div>
       </div>
-
-      {/* 重新上传弹窗 */}
-      {showReuploadModal && (
-        <div className="modal-backdrop" onClick={() => setShowReuploadModal(false)}>
-          <div className="modal-box reupload-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="modal-title">重新上传形象图片</h3>
-              <button onClick={() => setShowReuploadModal(false)} className="modal-close">
-                <i className="fas fa-times"></i>
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="form-group">
-                <label className="form-label">去除背景</label>
-                <div className="remove-background-options">
-                  <label className={`radio-option ${!removeBackground ? 'active' : ''}`}>
-                    <input
-                      type="radio"
-                      name="removeBackground"
-                      checked={!removeBackground}
-                      onChange={() => setRemoveBackground(false)}
-                    />
-                    <span className="radio-label">否</span>
-                    <span className="radio-desc">数字人使用原图背景，更换背景功能受限</span>
-                  </label>
-                  <label className={`radio-option ${removeBackground ? 'active' : ''}`}>
-                    <input
-                      type="radio"
-                      name="removeBackground"
-                      checked={removeBackground}
-                      onChange={() => setRemoveBackground(true)}
-                    />
-                    <span className="radio-label">是</span>
-                    <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button onClick={() => setShowReuploadModal(false)} className="btn-cancel">
-                取消
-              </button>
-              <button onClick={confirmReupload} className="btn-primary" disabled={uploadingImage}>
-                {uploadingImage ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i> 上传中...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-upload"></i> 确认上传
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 视频预览弹窗 */}
+      {/* 瑙嗛棰勮寮圭獥 */}
       {previewVideo && (
         <div className="video-preview-backdrop" onClick={() => setPreviewVideo(null)}>
           <div className="video-preview-modal" onClick={(e) => e.stopPropagation()}>
@@ -550,3 +593,5 @@ export default function FigureEdit() {
     </div>
   );
 }
+
+

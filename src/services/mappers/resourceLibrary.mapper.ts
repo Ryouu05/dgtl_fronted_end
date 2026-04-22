@@ -248,9 +248,8 @@ export const toCreateResourceLibraryPayload = (
 
   if (hasOwn(record, 'userId')) {
     const userId = pickString(record, ['userId']).trim();
-    if (userId) {
-      payload.userId = userId;
-    }
+    // 空字符串表示公共资源库，需要明确传递给后端
+    payload.userId = userId;
   }
 
   return payload;

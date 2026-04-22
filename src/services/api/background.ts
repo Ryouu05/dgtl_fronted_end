@@ -144,10 +144,12 @@ export const GetBackgroundList = async (params?: Params) =>
     await get('/Background/list', params) as BackgroundEnvelope<unknown>,
   );
 
-export const GetBackground = async (params: { id: string }) =>
-  normalizeDetailResult(
-    await get('/Background/get', params) as BackgroundEnvelope<unknown>,
-  );
+export const GetBackground = async (params: { id: string }) => {
+  console.log('[DEBUG] GetBackground API called with params:', params);
+  const result = await get('/Background/get', params) as BackgroundEnvelope<unknown>;
+  console.log('[DEBUG] GetBackground API response:', result);
+  return normalizeDetailResult(result);
+};
 
 export const SaveBackground = (data: Params | CreateBackgroundPayload) =>
   post('/Background/save', toCreateBackgroundPayload(data));

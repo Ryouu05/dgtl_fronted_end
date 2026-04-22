@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import {
   fetchDocKnowledgeDetailViewData,
@@ -12,11 +12,14 @@ import './DocDetail.scss';
 
 export default function DocDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const [kb, setKb] = useState<DocKnowledgeDetailItem | null>(null);
   const [docs, setDocs] = useState<DocKnowledgeFileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [expandedChunks, setExpandedChunks] = useState<Set<string>>(new Set());
+  const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
+  const backToList = `/knowledge/doc?from=${fromParam}`;
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -96,7 +99,7 @@ export default function DocDetail() {
     return (
       <div className="doc-detail-page">
         <div className="page-header">
-          <Link to="/knowledge/doc" className="back-link">
+          <Link to={backToList} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>
@@ -112,7 +115,7 @@ export default function DocDetail() {
     <div className="doc-detail-page">
       <div className="page-header">
         <div className="header-left">
-          <Link to="/knowledge/doc" className="back-link">
+          <Link to={backToList} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>

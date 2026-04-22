@@ -93,6 +93,7 @@ export interface FigureFormState {
 export interface FigureDetailViewData {
   id: string;
   previewUrl: string;
+  sourceImageUrl: string;
   createType: CreateType;
 }
 
@@ -107,6 +108,7 @@ export interface FigureVideoItem {
   sort: number;
   triggerWords: string;
   pendingFile?: File | null;
+  isPendingCreate?: boolean;
 }
 
 export type FigureVideosMap = Record<ActionType, FigureVideoItem[]>;
@@ -132,6 +134,7 @@ export interface CreateFigurePayload {
   description: string;
   aiPrompt: string;
   imageFile: File | null;
+  imageUrl?: string;
   removeBackground: boolean;
   createType: CreateType;
   uploadVideos: FigureUploadVideosMap;

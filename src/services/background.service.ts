@@ -57,12 +57,10 @@ export const fetchBackgroundListViewData = async (
   if (query?.status) params.status = query.status;
 
   const response = await GetBackgroundList(params);
-  const items = filterBackgroundItemsByTab(
-    (response?.result?.records ?? [])
-      .filter(isVisibleBackground)
-      .map(mapBackgroundListItem),
-    tab,
-  );
+  // 后端已经按 tab 正确筛选数据，前端无需再次过滤
+  const items = (response?.result?.records ?? [])
+    .filter(isVisibleBackground)
+    .map(mapBackgroundListItem);
 
   return {
     items,
@@ -75,13 +73,18 @@ export const fetchBackgroundListViewData = async (
 export const fetchBackgroundFormData = async (
   id: string,
 ): Promise<BackgroundFormViewData> => {
+  console.log('[DEBUG] fetchBackgroundFormData called with ID:', id);
   const response = await GetBackground({ id });
 
+  console.log('[DEBUG] GetBackground response:', response);
+
   if (!response?.result) {
+    console.error('[DEBUG] No result in response:', response);
     throw new Error('未找到背景数据');
   }
 
   const background = response.result;
+  console.log('[DEBUG] Background data:', background);
   const previewImageUrl = background.previewUrl || background.assetUrl;
 
   return {
@@ -106,7 +109,7 @@ export const createBackground = async (
     throw new Error('请上传背景图片');
   }
 
-  await SaveBackground({
+  const savePayload = {
     name: payload.name,
     description: payload.description,
     type: payload.type,
@@ -114,7 +117,12 @@ export const createBackground = async (
     ...(payload.orientation ? { orientation: payload.orientation } : {}),
     ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
     imageUrl,
-  });
+  };
+
+  console.log('[DEBUG] createBackground savePayload:', savePayload);
+  console.log('[DEBUG] createBackground userId:', savePayload.userId);
+
+  await SaveBackground(savePayload);
 };
 
 export const updateBackground = async (

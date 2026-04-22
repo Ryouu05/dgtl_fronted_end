@@ -41,6 +41,7 @@ export default function DocKnowledge() {
   const [deleteKbId, setDeleteKbId] = useState<string | null>(null);
 
   const labels = tabLabels(admin);
+  const backToOverview = `/knowledge?from=${currentTab}`;
   const pageTitle = admin
     ? '文档知识库管理'
     : currentTab === 'system'
@@ -122,7 +123,7 @@ export default function DocKnowledge() {
     <div className="doc-kb-page">
       <div className="page-header">
         <div className="header-left">
-          <Link to="/knowledge" className="back-link">
+          <Link to={backToOverview} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>
@@ -249,7 +250,10 @@ export default function DocKnowledge() {
                   </div>
                 </div>
                 <div className="kb-card-actions">
-                  <Link to={`/knowledge/doc/${kb.id}`} className="action-btn view-btn">
+                  <Link
+                    to={`/knowledge/doc/${kb.id}?from=${currentTab}`}
+                    className="action-btn view-btn"
+                  >
                     <i className="fas fa-folder-open"></i> 查看文档
                   </Link>
                   {canManageKnowledge && (

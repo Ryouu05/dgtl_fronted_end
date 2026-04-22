@@ -159,13 +159,13 @@ export const createEmptyFigureVideosMap = (): FigureVideosMap => ({
 
 export const mapFigureDto = (input: unknown): FigureDto => {
   const record = asRecord(input);
-  const previewUrl = pickString(record, [
+  const rawPreviewUrl = pickString(record, [
     'previewUrl',
     'PreviewUrl',
     'imageUrl',
     'ImageUrl',
   ]);
-  const sourceImageUrl = pickString(record, [
+  const rawSourceImageUrl = pickString(record, [
     'sourceImageUrl',
     'SourceImageUrl',
     'originImageUrl',
@@ -175,6 +175,8 @@ export const mapFigureDto = (input: unknown): FigureDto => {
     'imageUrl',
     'ImageUrl',
   ]);
+  const previewUrl = rawPreviewUrl || rawSourceImageUrl;
+  const sourceImageUrl = rawSourceImageUrl || rawPreviewUrl;
 
   return {
     id: pickString(record, ['id', 'Id', 'baseEntity.id']),
@@ -238,13 +240,9 @@ export const mapFigureVideoDto = (input: unknown): FigureVideoDto => {
   };
 };
 
-export const isVisibleFigure = (figure: FigureDto): boolean => {
-  return figure.id.trim() !== '' && figure.name.trim() !== '';
-};
-
 export const mapFigureListItem = (figure: FigureDto): FigureListItem => ({
   id: figure.id,
-  name: figure.name,
+  name: figure.name.trim() || '未命名形象',
   gender: figure.gender,
   description: figure.description,
   status: figure.status,
@@ -268,6 +266,7 @@ export const mapFigureDetailViewData = (
 ): FigureDetailViewData => ({
   id: figure.id,
   previewUrl: figure.previewUrl || figure.sourceImageUrl,
+  sourceImageUrl: figure.sourceImageUrl,
   createType: normalizeFigureCreateType(figure.createType),
 });
 
@@ -350,20 +349,27 @@ export const toSaveFigurePayload = (input: RecordLike): RecordLike => {
     payload.mobileCirclePosition = circlePos;
   }
 
+  // 去除背景参数透传
+  const removeBackground = getByPath(input, 'removeBackground');
+  console.log('[DEBUG] toSaveFigurePayload input.removeBackground:', removeBackground);
+  if (removeBackground !== undefined) {
+    payload.removeBackground = Boolean(removeBackground);
+    console.log('[DEBUG] toSaveFigurePayload payload.removeBackground:', payload.removeBackground);
+  } else {
+    console.log('[DEBUG] toSaveFigurePayload removeBackground is undefined');
+  }
+
+  console.log('[DEBUG] toSaveFigurePayload final payload:', payload);
+
   return payload;
 };
 
 export const toSaveFigureByAiPayload = (input: RecordLike): RecordLike => {
   const payload = toSaveFigurePayload(input);
   const prompt = pickString(input, ['aiPrompt', 'prompt']);
-  const removeBackground = getByPath(input, 'removeBackground');
 
   if (prompt) {
     payload.aiPrompt = prompt;
-  }
-
-  if (removeBackground !== undefined) {
-    payload.removeBackground = Boolean(removeBackground);
   }
 
   return payload;
@@ -372,16 +378,28 @@ export const toSaveFigureByAiPayload = (input: RecordLike): RecordLike => {
 export const toUpdateFigurePayload = (input: RecordLike): RecordLike => {
   const payload: RecordLike = {
     id: pickString(input, ['id']),
-    name: pickString(input, ['name']),
-    gender: normalizeFigureGenderCode(getByPath(input, 'gender')),
-    sex: normalizeFigureGenderCode(getByPath(input, 'gender')),
-    genderStr: normalizeFigureGenderLabel(getByPath(input, 'gender')),
-    sexStr: normalizeFigureGenderLabel(getByPath(input, 'gender')),
-    description: pickString(input, ['description']),
-    status: normalizeFigureStatusCode(
-      getByPath(input, 'status') ?? getByPath(input, 'enabled'),
-    ),
   };
+
+  if (hasOwn(input, 'name')) {
+    payload.name = pickString(input, ['name']);
+  }
+
+  if (hasOwn(input, 'gender')) {
+    payload.gender = normalizeFigureGenderCode(getByPath(input, 'gender'));
+    payload.sex = normalizeFigureGenderCode(getByPath(input, 'gender'));
+    payload.genderStr = normalizeFigureGenderLabel(getByPath(input, 'gender'));
+    payload.sexStr = normalizeFigureGenderLabel(getByPath(input, 'gender'));
+  }
+
+  if (hasOwn(input, 'description')) {
+    payload.description = pickString(input, ['description']);
+  }
+
+  if (hasOwn(input, 'status') || hasOwn(input, 'enabled')) {
+    payload.status = normalizeFigureStatusCode(
+      getByPath(input, 'status') ?? getByPath(input, 'enabled'),
+    );
+  }
 
   const imageUrl = pickString(input, ['imageUrl', 'previewUrl', 'sourceImageUrl']);
   if (imageUrl) {

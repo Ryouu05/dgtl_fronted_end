@@ -13,11 +13,15 @@ import type {
 } from '@/types/knowledge.types';
 import type { UserSelectOption } from '@/types/user.types';
 import { useToast } from '@/hooks/useToast';
+import { extractErrorMessage } from '@/utils/error';
 import * as XLSX from 'xlsx';
 import './Add.scss';
 
 type KbType = 'doc' | 'qa';
 type QaInputType = KnowledgeQaInputType;
+
+const MAX_DOC_FILE_SIZE = 15 * 1024 * 1024;
+const DOC_ALLOWED_EXTS = new Set(['pdf', 'doc', 'docx', 'txt', 'md']);
 
 const parseKnowledgeType = (value: string | null): KbType | null => {
   if (value === 'doc' || value === 'qa') {
@@ -35,6 +39,7 @@ export default function KnowledgeAdd() {
   const currentUserId = getCurrentUserId();
   const typeParam = parseKnowledgeType(searchParams.get('type'));
   const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
+  const backToOverview = `/knowledge?from=${fromParam}`;
   const [kbType, setKbType] = useState<KbType>(typeParam || 'doc');
   const [qaInputType, setQaInputType] = useState<QaInputType>('upload');
   const [qaFiles, setQaFiles] = useState<File[]>([]);
@@ -141,9 +146,9 @@ export default function KnowledgeAdd() {
           ? `/knowledge/doc?from=${fromParam}`
           : `/knowledge/qa?from=${fromParam}`,
       );
-    } catch (error: any) {
+    } catch (error) {
       console.error('保存失败:', error);
-      show(error.message || '保存失败，请稍后重试', { type: 'error' });
+      show(extractErrorMessage(error, '保存失败，请稍后重试'), { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -155,7 +160,23 @@ export default function KnowledgeAdd() {
 
   const handleFileUpload = (files: FileList | null) => {
     if (files) {
-      setFormData(prev => ({ ...prev, files: [...prev.files, ...Array.from(files)] }));
+      const acceptedFiles: File[] = [];
+      Array.from(files).forEach((file) => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        if (!DOC_ALLOWED_EXTS.has(ext)) {
+          show(`不支持的文件格式：${file.name}`, { type: 'error' });
+          return;
+        }
+        if (file.size > MAX_DOC_FILE_SIZE) {
+          show(`文件不能超过15MB：${file.name}`, { type: 'error' });
+          return;
+        }
+        acceptedFiles.push(file);
+      });
+
+      if (acceptedFiles.length > 0) {
+        setFormData(prev => ({ ...prev, files: [...prev.files, ...acceptedFiles] }));
+      }
     }
   };
 
@@ -265,7 +286,7 @@ export default function KnowledgeAdd() {
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to="/knowledge" className="back-btn">
+          <Link to={backToOverview} className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
           <h1 className="page-title">新增知识库</h1>
@@ -403,7 +424,7 @@ export default function KnowledgeAdd() {
                 <i className="fas fa-cloud-upload-alt"></i>
               </div>
               <p className="upload-text">拖拽文件到此处或点击上传</p>
-              <p className="upload-hint">支持 PDF、DOC、DOCX、TXT、MD 格式，单个文件不超过10MB</p>
+              <p className="upload-hint">支持 PDF、DOC、DOCX、TXT、MD 格式，单个文件不超过15MB</p>
               <input
                 type="file"
                 accept=".pdf,.doc,.docx,.txt,.md"
@@ -493,7 +514,7 @@ export default function KnowledgeAdd() {
                     <i className="fas fa-file-excel"></i>
                   </div>
                   <p className="upload-text">拖拽Excel文件到此处或点击上传</p>
-                  <p className="upload-hint">支持 .xlsx 格式，单个文件不超过10MB</p>
+                  <p className="upload-hint">支持 .xlsx 格式，单个文件不超过15MB</p>
                   <p className="upload-tips">
                     <i className="fas fa-lightbulb"></i>
                     请先下载模板，按模板格式填写后上传
@@ -597,7 +618,7 @@ export default function KnowledgeAdd() {
               </>
             )}
           </button>
-          <Link to="/knowledge" className="btn-cancel">
+          <Link to={backToOverview} className="btn-cancel">
             取消
           </Link>
         </div>

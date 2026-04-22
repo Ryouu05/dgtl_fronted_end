@@ -4,6 +4,7 @@
  */
 
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
+import { useCallback, useMemo } from 'react';
 import LibraryList from '@/components/ResourceLibrary/LibraryList';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType, LibrarySource } from '@/types/resourceLibrary';
@@ -19,7 +20,7 @@ export default function DocLibraryList() {
   const isUserPage = path?.startsWith('user/');
 
   // 根据from参数确定初始tab
-  const getInitialTab = (): LibrarySource => {
+  const initialTab = useMemo((): LibrarySource => {
     if (fromParam === 'mine' || fromParam === 'user') {
       return LibrarySource.USER;
     }
@@ -28,36 +29,36 @@ export default function DocLibraryList() {
     }
     // 根据角色决定默认tab
     return isAdmin() ? LibrarySource.SYSTEM : LibrarySource.USER;
-  };
-
-  const initialTab = getInitialTab();
+  }, [fromParam]);
 
   // 根据角色确定页面标题和副标题
-  const pageTitle = isAdmin() ? '文档资源库管理' : '我的文档资源库';
-  const pageSubtitle = isAdmin()
-    ? '管理系统和用户创建的文档资源库'
-    : '管理我的文档资源库';
+  const pageTitle = useMemo(() => isAdmin() ? '文档资源库管理' : '我的文档资源库', []);
+  const pageSubtitle = useMemo(() =>
+    isAdmin()
+      ? '管理系统和用户创建的文档资源库'
+      : '管理我的文档资源库'
+  , []);
 
   // 处理管理文档
-  const handleManage = (library: BaseLibrary) => {
-    navigate(`/${isUserPage ? 'user/' : ''}resource-library/doc/manage/${library.id}`);
-  };
+  const handleManage = useCallback((library: BaseLibrary) => {
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/doc/manage/${library.id}?from=${fromParam}`);
+  }, [navigate, isUserPage, fromParam]);
 
   // 处理编辑
-  const handleEdit = (library: BaseLibrary) => {
+  const handleEdit = useCallback((library: BaseLibrary) => {
     // 系统资源库只有管理员可以编辑
     if (library.isSystem && !isAdmin()) {
       return;
     }
-    navigate(`/${isUserPage ? 'user/' : ''}resource-library/doc/edit/${library.id}`);
-  };
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/doc/edit/${library.id}?from=${fromParam}`);
+  }, [navigate, isUserPage, fromParam]);
 
   return (
     <div className="doc-library-page">
       {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
-          <Link to="/resource-library" className="back-link">
+          <Link to={`/resource-library?from=${fromParam}`} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>

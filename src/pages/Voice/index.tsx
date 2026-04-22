@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
@@ -26,7 +26,9 @@ type VoiceModalState = VoiceListItem & { audioUrl?: string };
 export default function VoiceList() {
   const { show } = useToast();
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [currentTab, setCurrentTab] = useState<VoiceTab>('system');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as VoiceTab) || 'system';
+  const [currentTab, setCurrentTab] = useState<VoiceTab>(initialTab);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,6 +42,14 @@ export default function VoiceList() {
   const [loading, setLoading] = useState(false);
   const [cloningVoices, setCloningVoices] = useState<Set<string>>(new Set()); // 正在克隆的声音ID集合
   const pollingIds = useRef<Set<string>>(new Set()); // 已启动轮询的ID，防止重复
+
+  // 监听URL参数变化
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as VoiceTab;
+    if (tabParam && (tabParam === 'system' || tabParam === 'mine')) {
+      setCurrentTab(tabParam);
+    }
+  }, [searchParams]);
 
   // 获取用户角色
   // 根据角色确定标签名称
@@ -407,7 +417,7 @@ export default function VoiceList() {
             )}
             {/* 编辑按钮：管理员可以编辑所有声音，普通用户只能编辑自己的声音 */}
             {canManageVoice && (
-              <Link to={`/voice/add/${voice.id}`} className="action-btn icon-btn">
+              <Link to={`/voice/add/${voice.id}?from=${currentTab}`} className="action-btn icon-btn">
                 <i className="fas fa-edit"></i>
               </Link>
             )}
@@ -444,13 +454,21 @@ export default function VoiceList() {
       <div className="tab-container">
         <button
           className={`tab-button ${currentTab === 'system' ? 'active' : ''}`}
-          onClick={() => { setCurrentTab('system'); setCurrentPage(1); }}
+          onClick={() => { 
+            setCurrentTab('system'); 
+            setCurrentPage(1);
+            setSearchParams({ tab: 'system' });
+          }}
         >
           {tabLabels.system}
         </button>
         <button
           className={`tab-button ${currentTab === 'mine' ? 'active' : ''}`}
-          onClick={() => { setCurrentTab('mine'); setCurrentPage(1); }}
+          onClick={() => { 
+            setCurrentTab('mine'); 
+            setCurrentPage(1);
+            setSearchParams({ tab: 'mine' });
+          }}
         >
           {tabLabels.mine}
         </button>
