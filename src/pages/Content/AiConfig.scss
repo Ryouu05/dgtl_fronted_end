@@ -44,11 +44,23 @@
 
     i {
       font-size: 16px;
-      margin-bottom: 0;
+    }
+
+    .fas {
+      margin-bottom: 34px;
+      margin-right: 10px;
     }
 
     .section-title {
       flex: 1;
+    }
+
+    .btn-add-inline {
+
+      i {
+        font-size: 11px;
+        margin-bottom: 0;
+      }
     }
   }
 
@@ -73,6 +85,7 @@
 
     i {
       font-size: 11px;
+      margin-bottom: 0;
     }
   }
 
