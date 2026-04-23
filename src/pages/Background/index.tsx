@@ -307,10 +307,6 @@ export default function BackgroundList() {
                   placeholderIcon="fas fa-image"
                   showLoading={true}
                 />
-                <span className={`preview-type-badge ${selectedBackground.type === 2 ? 'type-video' : 'type-image'}`}>
-                  <i className={`fas fa-${selectedBackground.type === 2 ? 'video' : 'image'}`}></i>
-                  {selectedBackground.type === 2 ? '视频' : '图片'}
-                </span>
               </div>
             </div>
           </div>

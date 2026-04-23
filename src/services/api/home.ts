@@ -95,22 +95,22 @@ export const GetHomeQuotaUsage = async (params?: Params) =>
   );
 
 export const GetHomeAvatarOptions = async (): Promise<HomeAvatarOptionDto[]> => {
-  const response = await GetDigitalHumanList(HOME_LIST_PARAMS);
+  const response = await GetDigitalHumanList({ ...HOME_LIST_PARAMS, tab: 'user' });
   return (response?.result?.records ?? []).map(mapHomeAvatarOptionDto);
 };
 
 export const GetHomeFigures = async (): Promise<HomeOwnedItemDto[]> => {
-  const response = await GetFigureList(HOME_LIST_PARAMS);
+  const response = await GetFigureList({ ...HOME_LIST_PARAMS, tab: 'user' });
   return (response?.result?.records ?? []).map(mapHomeOwnedItemDto);
 };
 
 export const GetHomeBackgrounds = async (): Promise<HomeOwnedItemDto[]> => {
-  const response = await GetBackgroundList(HOME_LIST_PARAMS);
+  const response = await GetBackgroundList({ ...HOME_LIST_PARAMS, tab: 'mine' });
   return (response?.result?.records ?? []).map(mapHomeOwnedItemDto);
 };
 
 export const GetHomeVoices = async (): Promise<HomeOwnedItemDto[]> => {
-  const response = await GetVoiceList(HOME_LIST_PARAMS);
+  const response = await GetVoiceList({ ...HOME_LIST_PARAMS, tab: 'user' });
   return (response?.result?.records ?? []).map(mapHomeOwnedItemDto);
 };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
@@ -15,10 +15,12 @@ import {
 import type { FigureListItem, FigureTab } from '@/types/figure.types';
 import { isAdmin } from '@/utils/auth';
 import { canManageResource } from '@/utils/resourcePermission';
+import { useToast } from '@/hooks/useToast';
 import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index';
 import './Figure.scss';
 
 export default function FigureList() {
+  const toast = useToast();
   const pollingIds = useRef<Set<string>>(new Set());
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') === 'user' ? 'user' : 'system') as FigureTab;
@@ -179,6 +181,15 @@ export default function FigureList() {
     return new Date(ts).toLocaleString('zh-CN');
   };
 
+  const handleAiEditingUnavailable = (taskStatus?: number) => {
+    if (taskStatus === 3) {
+      toast.show('AI 形象生成失败，请重新生成或更换素材后再试', 'error');
+      return;
+    }
+
+    toast.show('AI 形象仍在处理中，待机、打招呼、讲解、特定动作全部生成完成后才可编辑', 'info');
+  };
+
   const totalPages = Math.ceil(total / pageSize);
 
   return (
@@ -253,6 +264,7 @@ export default function FigureList() {
           <div className="card-grid">
             {figureData.map(figure => {
               const canManageFigure = canManageResource(figure.userId);
+              const aiReady = figure.createType !== CREATE_TYPE_VALUE.AI || figure.taskStatus === 2;
               return (
               <div className="figure-card" key={figure.id}>
                 {/* 形象预览区域 */}
@@ -278,7 +290,6 @@ export default function FigureList() {
                     {figure.description || '暂无描述'}
                   </p>
 
-                  {/* 形象元数据 */}
                   {figure.createType && (
                     <div className="figure-meta-info">
                       <span className={`create-type-badge ${figure.createType === CREATE_TYPE_VALUE.AI ? 'create-ai' : 'create-upload'}`}>
@@ -312,10 +323,20 @@ export default function FigureList() {
                         <i className={`fas fa-${figure.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
                       </button>
                     )}
-                    {canManageFigure && (
+                    {canManageFigure && aiReady && (
                       <Link to={`/avatar/edit/${figure.id}?from=${currentTab}`} className="action-btn icon-btn" title="编辑">
                         <i className="fas fa-edit"></i>
                       </Link>
+                    )}
+                    {canManageFigure && !aiReady && (
+                      <button
+                        type="button"
+                        className="action-btn icon-btn"
+                        title={figure.taskStatus === 3 ? 'AI 生成失败' : 'AI 处理中'}
+                        onClick={() => handleAiEditingUnavailable(figure.taskStatus)}
+                      >
+                        <i className={`fas fa-${figure.taskStatus === 3 ? 'triangle-exclamation' : 'clock'}`}></i>
+                      </button>
                     )}
                     {canManageFigure && (
                       <button
@@ -336,7 +357,7 @@ export default function FigureList() {
           <EmptyState
             icon="user-circle"
             text="暂无形象数据"
-            hint='点击右上角"新增形象"按钮创建第一个形象'
+            hint="点击右上角“新增形象”按钮创建第一个形象"
           />
         )}
 

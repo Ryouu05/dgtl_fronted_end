@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FileUpload from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
@@ -52,7 +52,7 @@ interface FigureAddFormData {
   targetUserType: 'system' | 'user';
   selectedUserId: string;
   enabled: boolean;
-  /** 移动端圆圈位置 */
+  /** 绉诲姩绔渾鍦堜綅缃?*/
   mobileCirclePosition: MobileCirclePosition;
 }
 
@@ -106,6 +106,19 @@ const AI_PROGRESS_STEPS = [
   },
 ] as const;
 
+const hasAllAiVideosReady = (result: FigureEditViewData | null): boolean => {
+  if (!result) {
+    return false;
+  }
+
+  return [
+    ACTION_TYPE.IDLE,
+    ACTION_TYPE.GREETING,
+    ACTION_TYPE.EXPLAINING,
+    ACTION_TYPE.CUSTOM,
+  ].every((actionType) => (result.videosMap[actionType] || []).length > 0);
+};
+
 export default function FigureAdd() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -128,7 +141,7 @@ export default function FigureAdd() {
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const aiImageUploadSeqRef = useRef(0);
 
-  // 文案管理配置
+  // 鏂囨绠＄悊閰嶇疆
   const [scriptConfig, setScriptConfig] = useState({
     avatarPrompts: {
       idle: '专业主播风格，动作自然流畅，表情生动亲切',
@@ -159,7 +172,7 @@ export default function FigureAdd() {
     mobileCirclePosition: { ...DEFAULT_MOBILE_CIRCLE_POSITION },
   });
 
-  // 图片预览 URL（避免在 JSX 中反复 createObjectURL 导致泄漏）
+  // 鍥剧墖棰勮 URL锛堥伩鍏嶅湪 JSX 涓弽澶?createObjectURL 瀵艰嚧娉勬紡锛?
   const imagePreviewUrl = useMemo(() => {
     if (!formData.imageFile) return '';
     return URL.createObjectURL(formData.imageFile);
@@ -191,11 +204,16 @@ export default function FigureAdd() {
       .flatMap(([actionType, videos]) =>
         videos.map((video) => ({
           id: video.id,
-          title: ACTION_TYPE_LABELS[actionType as ActionType] ?? video.name ?? '动作视频',
+          title: ACTION_TYPE_LABELS[actionType as ActionType] ?? video.name ?? '鍔ㄤ綔瑙嗛',
           triggerWords: video.triggerWords,
         })),
       );
   }, [aiGeneratedResult]);
+
+  const aiVideosReady = useMemo(
+    () => hasAllAiVideosReady(aiGeneratedResult),
+    [aiGeneratedResult],
+  );
 
   const resetAIGenerationState = () => {
     setAiAvatarId('');
@@ -220,7 +238,7 @@ export default function FigureAdd() {
       if (aiImageUploadSeqRef.current !== uploadSeq) {
         return;
       }
-      console.error('AI 形象图片预上传失败:', error);
+      console.error('AI 褰㈣薄鍥剧墖棰勪笂浼犲け璐?', error);
       toast.show('图片已选择，创建时将重新上传', 'info');
     } finally {
       if (aiImageUploadSeqRef.current === uploadSeq) {
@@ -246,14 +264,14 @@ export default function FigureAdd() {
         const users = await fetchUserSelectOptions('', 1000);
         setUserList(users);
       } catch (error) {
-        console.error('加载用户列表失败:', error);
+        console.error('鍔犺浇鐢ㄦ埛鍒楄〃澶辫触:', error);
       }
     };
 
     void loadUserList();
   }, [showUserSelector]);
 
-  // 加载文案管理配置
+  // 鍔犺浇鏂囨绠＄悊閰嶇疆
   useEffect(() => {
     if (!isAdminUser) {
       return;
@@ -267,7 +285,7 @@ export default function FigureAdd() {
           videoTriggers: config.videoTriggers
         });
 
-        // 如果AI提示词为空，使用文案管理的配置
+        // 濡傛灉AI鎻愮ず璇嶄负绌猴紝浣跨敤鏂囨绠＄悊鐨勯厤缃?
         if (!formData.aiPrompt || formData.aiPrompt.trim() === '') {
           const defaultPrompt = [
             config.avatarPrompts.idle,
@@ -281,7 +299,7 @@ export default function FigureAdd() {
           }
         }
       } catch (error) {
-        console.error('加载文案配置失败，使用默认值:', error);
+        console.error('鍔犺浇鏂囨閰嶇疆澶辫触锛屼娇鐢ㄩ粯璁ゅ€?', error);
       }
     };
 
@@ -322,7 +340,7 @@ export default function FigureAdd() {
   }, [aiAvatarId, isAiTaskActive, showAIGenerationView]);
 
   useEffect(() => {
-    if (!aiAvatarId || aiTaskStatus !== AI_TASK_STATUS_DONE || aiGeneratedResult) {
+    if (!aiAvatarId || aiTaskStatus !== AI_TASK_STATUS_DONE || aiVideosReady) {
       return;
     }
 
@@ -332,7 +350,13 @@ export default function FigureAdd() {
       try {
         const result = await fetchFigureEditViewData(aiAvatarId);
         if (!cancelled) {
-          setAiGeneratedResult(result);
+          if (hasAllAiVideosReady(result)) {
+            setAiGeneratedResult(result);
+            setAiTaskError('');
+          } else {
+            setAiGeneratedResult(null);
+            setAiTaskError('动作视频仍在处理中，四条动作视频全部就绪后才可进入编辑。');
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -347,7 +371,7 @@ export default function FigureAdd() {
     return () => {
       cancelled = true;
     };
-  }, [aiAvatarId, aiGeneratedResult, aiTaskStatus]);
+  }, [aiAvatarId, aiTaskStatus, aiVideosReady]);
 
   const validateAllFields = (): boolean => {
     if (showUserSelector && formData.targetUserType === 'user' && !formData.selectedUserId) {
@@ -470,9 +494,9 @@ export default function FigureAdd() {
         navigate(`/avatar?tab=${from}&t=${Date.now()}`);
       }, 1200);
     } catch (error: any) {
-      console.error('保存形象异常:', error);
+      console.error('淇濆瓨褰㈣薄寮傚父:', error);
       toast.show(
-        error.message || error.response?.data?.message || '保存失败，请稍后重试',
+        error.message || error.response?.data?.message || '淇濆瓨澶辫触锛岃绋嶅悗閲嶈瘯',
         'error',
       );
     } finally {
@@ -637,7 +661,7 @@ export default function FigureAdd() {
               <textarea
                 id="ai-prompt"
                 className="form-textarea"
-                placeholder={`默认：待机动作"${scriptConfig.avatarPrompts.idle}"；打招呼"${scriptConfig.avatarPrompts.greeting}"；讲解"${scriptConfig.avatarPrompts.explaining}"；特定"${scriptConfig.avatarPrompts.custom}"`}
+                placeholder={`默认：待机动作“${scriptConfig.avatarPrompts.idle}”；打招呼“${scriptConfig.avatarPrompts.greeting}”；讲解“${scriptConfig.avatarPrompts.explaining}”；特定动作“${scriptConfig.avatarPrompts.custom}”`}
                 value={formData.aiPrompt}
                 onChange={(event) => updateField('aiPrompt', event.target.value)}
                 rows={3}
@@ -698,7 +722,7 @@ export default function FigureAdd() {
             </div>
           )}
 
-          {/* 移动端圆圈定位预览 —— AI 生成模式上传图片后直接显示 */}
+          {/* 绉诲姩绔渾鍦堝畾浣嶉瑙?鈥斺€?AI 鐢熸垚妯″紡涓婁紶鍥剧墖鍚庣洿鎺ユ樉绀?*/}
           {formData.imageFile && formData.createType === CREATE_TYPE.AI && (
             <div className="form-group" style={{ marginTop: 16 }}>
               <MobileCirclePreview
@@ -831,7 +855,7 @@ export default function FigureAdd() {
 
             <div className="tasks-container" style={{ width: '100%', marginTop: 20 }}>
               {AI_PROGRESS_STEPS.map((step) => {
-                const stepStatus = step.resolveStatus(aiTaskStatus, Boolean(aiGeneratedResult));
+                const stepStatus = step.resolveStatus(aiTaskStatus, aiVideosReady);
                 return (
                   <div key={step.key} className={`task-progress-card ${getAiTaskCardClassName(stepStatus)}`}>
                     <div className="task-icon">
@@ -862,7 +886,7 @@ export default function FigureAdd() {
               </div>
             )}
 
-            {aiTaskStatus === AI_TASK_STATUS_DONE && aiGeneratedResult && (
+            {aiTaskStatus === AI_TASK_STATUS_DONE && aiVideosReady && aiGeneratedResult && (
               <div className="ai-triggers-config-view" style={{ width: '100%', marginTop: 24 }}>
                 <h3 className="config-view-title">生成结果</h3>
                 <div className="generated-videos-container">

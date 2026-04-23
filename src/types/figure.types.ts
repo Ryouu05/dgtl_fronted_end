@@ -109,6 +109,7 @@ export interface FigureVideoItem {
   triggerWords: string;
   pendingFile?: File | null;
   isPendingCreate?: boolean;
+  localPreviewUrl?: string | null;
 }
 
 export type FigureVideosMap = Record<ActionType, FigureVideoItem[]>;

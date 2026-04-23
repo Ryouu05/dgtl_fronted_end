@@ -82,15 +82,32 @@ const buildHomeStatsData = (params: {
   knowledges: HomeKnowledgeItemDto[];
   resources: HomeResourceItemDto[];
 }): StatsData => {
-  return mapHomeStatsViewData({
+  const ownedAvatars = filterUserOwnedItems(params.avatars);
+  const ownedFigures = filterUserOwnedItems(params.figures);
+  const ownedBackgrounds = filterUserOwnedItems(params.backgrounds);
+  const ownedVoices = filterUserOwnedItems(params.voices);
+  const ownedKnowledges = filterUserOwnedItems(params.knowledges);
+  const ownedResources = filterUserOwnedItems(params.resources);
+
+  const mapped = mapHomeStatsViewData({
     overview: params.overview,
-    avatars: filterUserOwnedItems(params.avatars),
-    figures: filterUserOwnedItems(params.figures),
-    backgrounds: filterUserOwnedItems(params.backgrounds),
-    voices: filterUserOwnedItems(params.voices),
-    knowledges: filterUserOwnedItems(params.knowledges),
-    resources: filterUserOwnedItems(params.resources),
+    avatars: ownedAvatars,
+    figures: ownedFigures,
+    backgrounds: ownedBackgrounds,
+    voices: ownedVoices,
+    knowledges: ownedKnowledges,
+    resources: ownedResources,
   });
+
+  return {
+    ...mapped,
+    avatarCount: ownedAvatars.length,
+    figureCount: ownedFigures.length,
+    backgroundCount: ownedBackgrounds.length,
+    voiceCount: ownedVoices.length,
+    knowledgeDetail: `文档${mapped.knowledgeDocCount} · 问答${mapped.knowledgeQaCount}`,
+    resourceDetail: `视频${mapped.resourceVideoCount} · 文档${mapped.resourceDocCount} · 3D${mapped.resourceModelCount}`,
+  };
 };
 
 const buildHomeQuotaData = (

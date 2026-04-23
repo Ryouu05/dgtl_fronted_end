@@ -199,13 +199,16 @@ export const createFigure = async (
   payload: CreateFigurePayload,
 ): Promise<CreateFigureResult> => {
   const imageFile = payload.imageFile;
-  if (!(imageFile instanceof File)) {
+  let imageUrl = (payload.imageUrl || '').trim();
+  if (!imageUrl && !(imageFile instanceof File)) {
     throw new Error('请上传形象图片');
   }
 
-  const imageUrl = await uploadFigureImageAsset(
-    imageFile,
-  );
+  if (!imageUrl) {
+    imageUrl = await uploadFigureImageAsset(
+      imageFile,
+    );
+  }
 
   const savePayload = {
     name: payload.name,

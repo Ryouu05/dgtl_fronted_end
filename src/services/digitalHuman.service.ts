@@ -247,8 +247,9 @@ export const fetchDigitalHumanResourceViewData = async (
   resourceTab: DigitalHumanOwnerType,
   isAdminUser: boolean,
 ): Promise<DigitalHumanResourceViewData> => {
-  // 普通用户需要同时看到公共资源和自己的资源，管理员只看当前tab
-  const tabsToFetch = isAdminUser ? [resourceTab] : ['system', 'user'] as const;
+  // 普通用户和管理员都需要同时看到公共资源和用户资源
+  // 这样在编辑用户数字人时，管理员可以选择公共资源进行关联
+  const tabsToFetch = ['system', 'user'] as const;
 
   // 为每个tab创建一组请求
   const allResults = await Promise.all(

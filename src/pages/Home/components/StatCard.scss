@@ -1,24 +1,15 @@
-/**
- * StatCard - 数据卡片组件样式
- *
- * @description 支持暗色/亮色主题切换
- * @author 浮浮酱
- * @date 2026-03-25
- */
-
 .stat-card {
   position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 160px;
   padding: 16px;
   border-radius: 12px;
   border: 1px solid transparent;
   background: var(--color-bg-secondary);
   transition: all 0.2s ease;
   cursor: default;
-  justify-content: space-between;
 
-  // 暗色主题悬停效果
   [data-theme="dark"] & {
     &:hover {
       transform: translateY(-2px);
@@ -27,7 +18,6 @@
     }
   }
 
-  // 亮色主题
   [data-theme="light"] & {
     background: #ffffff;
     border: 1px solid rgba(0, 0, 0, 0.08);
@@ -43,48 +33,62 @@
 .stat-card-label {
   font-size: 11px;
   font-weight: 500;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 
-  // 暗色主题
   [data-theme="dark"] & {
     color: rgba(255, 255, 255, 0.6);
   }
 
-  // 亮色主题
   [data-theme="light"] & {
     color: rgba(0, 0, 0, 0.6);
   }
+}
+
+.stat-card-value-row {
+  display: flex;
+  align-items: flex-end;
+  min-height: 72px;
 }
 
 .stat-card-value {
   font-size: 28px;
   font-weight: 700;
   line-height: 1;
-  margin-bottom: 4px;
   color: oklch(var(--bc));
+}
+
+.stat-card-footer {
+  margin-top: auto;
+  min-height: 20px;
+  display: flex;
+  align-items: flex-end;
 }
 
 .stat-card-description {
   font-size: 10px;
   margin-top: 4px;
 
-  // 暗色主题
   [data-theme="dark"] & {
     color: rgba(255, 255, 255, 0.4);
   }
 
-  // 亮色主题
   [data-theme="light"] & {
     color: rgba(0, 0, 0, 0.4);
   }
 }
 
-// ==================== 响应式设计 ====================
+.stat-card-description-placeholder {
+  visibility: hidden;
+}
 
-// 中屏（768px-1023px）
 @media (max-width: 1023px) {
   .stat-card {
+    min-height: 148px;
     padding: 14px;
+  }
+
+  .stat-card-value-row {
+    min-height: 64px;
   }
 
   .stat-card-value {
@@ -97,10 +101,14 @@
   }
 }
 
-// 小屏（<768px）
 @media (max-width: 767px) {
   .stat-card {
+    min-height: 132px;
     padding: 12px;
+  }
+
+  .stat-card-value-row {
+    min-height: 56px;
   }
 
   .stat-card-value {
