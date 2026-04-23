@@ -264,13 +264,6 @@ service.interceptors.request.use(
       fullUrl = url.toString();
     }
 
-    console.log('[API Request]', config.method?.toUpperCase(), config.url, {
-      data: config.data,
-      params: config.params,
-      baseURL: config.baseURL,
-      fullUrl: fullUrl
-    });
-
     return config;
   },
   (error) => {
@@ -287,12 +280,6 @@ service.interceptors.response.use(
     if (response.config.responseType !== 'blob') {
       response.data = normalizeUploadUrls(response.data);
     }
-
-    console.log('[API Response]', response.config.method?.toUpperCase(), response.config.url, {
-      status: response.status,
-      data: response.data,
-      headers: response.headers
-    });
 
     if (response.config.responseType === 'blob') {
       return response;
