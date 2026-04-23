@@ -288,6 +288,9 @@ export const createDocKnowledge = async (
     // name: 知识库名称，title: 原始文件名
     formData.append('name', knowledgeName);  // 知识库名称（使用文件名或用户输入）
     formData.append('title', file.name);    // 原始文件名
+    if (payload.userId !== undefined) {
+      formData.append('user_id', payload.userId);
+    }
     const uploadResponse = await UploadDocKnowledgeFile(formData);
 
     if (!firstDocId) {

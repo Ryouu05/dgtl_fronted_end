@@ -264,6 +264,9 @@ service.interceptors.request.use(
       fullUrl = url.toString();
     }
 
+    // 请求日志
+    console.log(`[API Request] ${config.method?.toUpperCase()} ${fullUrl}`);
+
     return config;
   },
   (error) => {
@@ -293,6 +296,9 @@ service.interceptors.response.use(
 
     const responseData = response.data;
     const requestUrl = response.config.url || '';
+
+    // 响应日志
+    console.log(`[API Response] ${response.config.method?.toUpperCase()} ${requestUrl}`, responseData);
 
     if (requestUrl.includes('security-uaa/oauth/token')) {
       return response;

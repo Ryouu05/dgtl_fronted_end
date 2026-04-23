@@ -35,6 +35,7 @@ import { updateVideoFiles, updateVideoTriggers, validateTriggers } from './helpe
 import './Add.scss';
 
 const AI_TASK_POLL_INTERVAL_MS = 15000;
+const UPLOAD_TASK_POLL_INTERVAL_MS = 5000;
 const AI_TASK_STATUS_PENDING = 0;
 const AI_TASK_STATUS_RUNNING = 1;
 const AI_TASK_STATUS_DONE = 2;
@@ -119,6 +120,36 @@ const hasAllAiVideosReady = (result: FigureEditViewData | null): boolean => {
   ].every((actionType) => (result.videosMap[actionType] || []).length > 0);
 };
 
+const getExpectedUploadVideoCount = (uploadVideos: FigureUploadVideosMap): number =>
+  Object.values(uploadVideos).reduce((total, groups) => (
+    total + (groups || []).reduce((sum, group) => sum + group.files.length, 0)
+  ), 0);
+
+const getProcessedUploadVideoCount = (result: FigureEditViewData | null): number => {
+  if (!result) {
+    return 0;
+  }
+
+  return Object.values(result.videosMap)
+    .flat()
+    .filter((video) => Boolean(video.movUrl?.trim() || video.zipUrl?.trim()))
+    .length;
+};
+
+const hasAllUploadedVideosReady = (
+  result: FigureEditViewData | null,
+  expectedCount: number,
+): boolean => {
+  if (!result || expectedCount <= 0) {
+    return false;
+  }
+
+  const totalCount = Object.values(result.videosMap).flat().length;
+  const processedCount = getProcessedUploadVideoCount(result);
+
+  return totalCount >= expectedCount && processedCount >= expectedCount;
+};
+
 export default function FigureAdd() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -138,6 +169,11 @@ export default function FigureAdd() {
   const [aiTaskStatus, setAiTaskStatus] = useState<number | null>(null);
   const [aiTaskError, setAiTaskError] = useState('');
   const [aiGeneratedResult, setAiGeneratedResult] = useState<FigureEditViewData | null>(null);
+  const [uploadAvatarId, setUploadAvatarId] = useState('');
+  const [uploadExpectedVideoCount, setUploadExpectedVideoCount] = useState(0);
+  const [uploadProcessedVideoCount, setUploadProcessedVideoCount] = useState(0);
+  const [uploadTaskActive, setUploadTaskActive] = useState(false);
+  const [uploadTaskError, setUploadTaskError] = useState('');
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const aiImageUploadSeqRef = useRef(0);
 
@@ -191,6 +227,11 @@ export default function FigureAdd() {
     aiAvatarId.trim() !== '' &&
     aiTaskStatus !== null;
 
+  const showUploadProcessingView =
+    formData.createType === CREATE_TYPE.UPLOAD &&
+    uploadAvatarId.trim() !== '' &&
+    uploadExpectedVideoCount > 0;
+
   const isAiTaskActive =
     showAIGenerationView &&
     (aiTaskStatus === AI_TASK_STATUS_PENDING || aiTaskStatus === AI_TASK_STATUS_RUNNING);
@@ -220,6 +261,14 @@ export default function FigureAdd() {
     setAiTaskStatus(null);
     setAiTaskError('');
     setAiGeneratedResult(null);
+  };
+
+  const resetUploadProcessingState = () => {
+    setUploadAvatarId('');
+    setUploadExpectedVideoCount(0);
+    setUploadProcessedVideoCount(0);
+    setUploadTaskActive(false);
+    setUploadTaskError('');
   };
 
   const preUploadAiImage = async (file: File) => {
@@ -373,6 +422,53 @@ export default function FigureAdd() {
     };
   }, [aiAvatarId, aiTaskStatus, aiVideosReady]);
 
+  useEffect(() => {
+    if (!uploadAvatarId || !uploadTaskActive || uploadExpectedVideoCount <= 0) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const syncUploadResult = async () => {
+      try {
+        const result = await fetchFigureEditViewData(uploadAvatarId);
+        if (cancelled) {
+          return;
+        }
+
+        const processedCount = getProcessedUploadVideoCount(result);
+        setUploadProcessedVideoCount(processedCount);
+
+        if (hasAllUploadedVideosReady(result, uploadExpectedVideoCount)) {
+          setUploadTaskActive(false);
+          setUploadTaskError('');
+          toast.show('形象视频处理完成，正在进入编辑页', 'success');
+          window.setTimeout(() => {
+            navigate(`/avatar/edit/${uploadAvatarId}?from=${from}`);
+          }, 500);
+          return;
+        }
+
+        setUploadTaskError(`动作视频处理中，当前已完成 ${processedCount}/${uploadExpectedVideoCount}`);
+      } catch (error) {
+        if (!cancelled) {
+          console.error('加载上传形象处理结果失败:', error);
+          setUploadTaskError('视频处理中，结果同步稍有延迟，请稍后自动进入编辑页。');
+        }
+      }
+    };
+
+    void syncUploadResult();
+    const timer = window.setInterval(() => {
+      void syncUploadResult();
+    }, UPLOAD_TASK_POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [from, navigate, toast, uploadAvatarId, uploadExpectedVideoCount, uploadTaskActive]);
+
   const validateAllFields = (): boolean => {
     if (showUserSelector && formData.targetUserType === 'user' && !formData.selectedUserId) {
       toast.show('请选择要创建形象的用户', 'error');
@@ -460,6 +556,7 @@ export default function FigureAdd() {
     setIsSubmitting(true);
     setAiTaskError('');
     setAiGeneratedResult(null);
+    resetUploadProcessingState();
 
     try {
       const resourceOwnerId = showUserSelector
@@ -489,10 +586,10 @@ export default function FigureAdd() {
         return;
       }
 
-      toast.show('形象创建成功', 'success');
+      toast.show('形象创建成功，动作视频正在后台处理中', 'success');
       window.setTimeout(() => {
         navigate(`/avatar?tab=${from}&t=${Date.now()}`);
-      }, 1200);
+      }, 800);
     } catch (error: any) {
       console.error('淇濆瓨褰㈣薄寮傚父:', error);
       toast.show(
@@ -632,10 +729,11 @@ export default function FigureAdd() {
             <button
               type="button"
               className={`tab-button ${formData.createType === CREATE_TYPE.AI ? 'active' : ''}`}
-              onClick={() => {
-                updateField('createType', CREATE_TYPE.AI);
-                resetAIGenerationState();
-              }}
+                onClick={() => {
+                  updateField('createType', CREATE_TYPE.AI);
+                  resetAIGenerationState();
+                  resetUploadProcessingState();
+                }}
             >
               <i className="fas fa-robot"></i>
               AI 生成
@@ -647,6 +745,7 @@ export default function FigureAdd() {
                 onClick={() => {
                   updateField('createType', CREATE_TYPE.UPLOAD);
                   resetAIGenerationState();
+                  resetUploadProcessingState();
                 }}
               >
                 <i className="fas fa-upload"></i>
@@ -948,6 +1047,56 @@ export default function FigureAdd() {
                 </button>
               </div>
             )}
+          </div>
+        )}
+
+        {showUploadProcessingView && (
+          <div className="form-section generation-progress-view">
+            <div className="section-title">上传处理进度</div>
+            <p className="summary-text">
+              <i className="fas fa-circle-notch"></i>
+              当前形象 ID：{uploadAvatarId}，已完成 {uploadProcessedVideoCount}/{uploadExpectedVideoCount} 个动作视频处理
+            </p>
+
+            <div className="tasks-container" style={{ width: '100%', marginTop: 20 }}>
+              <div className={`task-progress-card ${uploadTaskActive ? 'task-generating' : 'task-completed'}`}>
+                <div className="task-icon">
+                  <i className="fas fa-upload"></i>
+                </div>
+                <div className="task-info">
+                  <div className="task-name">上传视频处理</div>
+                  <div className="task-status">
+                    {uploadTaskActive ? '处理中' : '已完成'}
+                  </div>
+                </div>
+                <div className="task-progress-bar">
+                  <progress
+                    className="progress-bar"
+                    max={Math.max(uploadExpectedVideoCount, 1)}
+                    value={Math.min(uploadProcessedVideoCount, uploadExpectedVideoCount)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {uploadTaskError && (
+              <div className="config-summary" style={{ width: '100%', marginTop: 20 }}>
+                <p className="summary-text">
+                  <i className="fas fa-clock"></i>
+                  {uploadTaskError}
+                </p>
+              </div>
+            )}
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn-cancel"
+                onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
+              >
+                返回形象列表
+              </button>
+            </div>
           </div>
         )}
 

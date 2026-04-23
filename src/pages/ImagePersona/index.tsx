@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
@@ -8,6 +8,7 @@ import Pagination from '@/components/Pagination';
 import '@/components/Pagination/index.scss';
 import {
   deleteFigure,
+  fetchFigureEditViewData,
   fetchFigureListViewData,
   fetchFigureTaskStatus,
   toggleFigureEnabled,
@@ -21,6 +22,7 @@ import './Figure.scss';
 
 export default function FigureList() {
   const toast = useToast();
+  const navigate = useNavigate();
   const pollingIds = useRef<Set<string>>(new Set());
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') === 'user' ? 'user' : 'system') as FigureTab;
@@ -190,6 +192,33 @@ export default function FigureList() {
     toast.show('AI 形象仍在处理中，待机、打招呼、讲解、特定动作全部生成完成后才可编辑', 'info');
   };
 
+  const handleFigureEdit = async (figure: FigureListItem) => {
+    if (figure.createType === CREATE_TYPE_VALUE.AI) {
+      if (figure.taskStatus !== 2) {
+        handleAiEditingUnavailable(figure.taskStatus);
+        return;
+      }
+      navigate(`/avatar/edit/${figure.id}?from=${currentTab}`);
+      return;
+    }
+
+    try {
+      const detail = await fetchFigureEditViewData(figure.id);
+      const videos = Object.values(detail.videosMap).flat();
+      const hasUnprocessedVideo = videos.some((video) => !video.movUrl?.trim() && !video.zipUrl?.trim());
+
+      if (hasUnprocessedVideo) {
+        toast.show('动作视频仍在后台处理中，处理完成后才能进入编辑页面', 'info');
+        return;
+      }
+
+      navigate(`/avatar/edit/${figure.id}?from=${currentTab}`);
+    } catch (error) {
+      console.error('检查形象处理状态失败:', error);
+      toast.show('暂时无法确认视频处理状态，请稍后重试', 'error');
+    }
+  };
+
   const totalPages = Math.ceil(total / pageSize);
 
   return (
@@ -264,7 +293,6 @@ export default function FigureList() {
           <div className="card-grid">
             {figureData.map(figure => {
               const canManageFigure = canManageResource(figure.userId);
-              const aiReady = figure.createType !== CREATE_TYPE_VALUE.AI || figure.taskStatus === 2;
               return (
               <div className="figure-card" key={figure.id}>
                 {/* 形象预览区域 */}
@@ -323,19 +351,14 @@ export default function FigureList() {
                         <i className={`fas fa-${figure.status === 1 ? 'toggle-on' : 'toggle-off'}`}></i>
                       </button>
                     )}
-                    {canManageFigure && aiReady && (
-                      <Link to={`/avatar/edit/${figure.id}?from=${currentTab}`} className="action-btn icon-btn" title="编辑">
-                        <i className="fas fa-edit"></i>
-                      </Link>
-                    )}
-                    {canManageFigure && !aiReady && (
+                    {canManageFigure && (
                       <button
                         type="button"
                         className="action-btn icon-btn"
-                        title={figure.taskStatus === 3 ? 'AI 生成失败' : 'AI 处理中'}
-                        onClick={() => handleAiEditingUnavailable(figure.taskStatus)}
+                        title="编辑"
+                        onClick={() => void handleFigureEdit(figure)}
                       >
-                        <i className={`fas fa-${figure.taskStatus === 3 ? 'triangle-exclamation' : 'clock'}`}></i>
+                        <i className="fas fa-edit"></i>
                       </button>
                     )}
                     {canManageFigure && (
