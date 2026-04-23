@@ -27,6 +27,7 @@ import type {
   VoiceTab,
   VoiceTaskStatusParams,
 } from '@/types/voice.types';
+import { extractErrorMessage } from '@/utils/error';
 import { getFullImageUrl } from '@/utils/image';
 
 const filterVoiceItemsByTab = <T extends { userId: string }>(
@@ -51,12 +52,10 @@ export const fetchVoiceListViewData = async (
   if (query?.status) params.status = query.status;
 
   const response = await GetVoiceList(params);
-  const items = filterVoiceItemsByTab(
-    (response?.result?.records ?? [])
-      .filter(isVisibleVoice)
-      .map(mapVoiceListItem),
-    tab,
-  );
+  // 后端已经按 tab 正确筛选数据，前端无需再次过滤
+  const items = (response?.result?.records ?? [])
+    .filter(isVisibleVoice)
+    .map(mapVoiceListItem);
 
   return {
     items,
@@ -94,7 +93,7 @@ export const createVoice = async (
   const voiceId = response?.result;
 
   if (!voiceId) {
-    throw new Error('保存声音失败');
+    throw new Error(extractErrorMessage(response, '保存声音失败'));
   }
 
   return voiceId;

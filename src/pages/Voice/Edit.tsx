@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
@@ -15,6 +15,8 @@ import './Add.scss';
 export default function VoiceEdit() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const from = searchParams.get('from') || 'system'; // 获取来源tab
   const { show } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,8 @@ export default function VoiceEdit() {
         previewImage: uploadedFiles[0]?.file ?? null,
       });
       show('保存成功', { type: 'success' });
-      navigate('/voice?t=' + Date.now());
+      // 返回到来源tab
+      navigate(`/voice?tab=${from}&t=` + Date.now());
     } catch (error: any) {
       console.error('保存失败:', error);
       show(error.message || '保存失败', { type: 'error' });
@@ -152,7 +155,7 @@ export default function VoiceEdit() {
   return (
     <div className="voice-add-page">
       <div className="add-header">
-        <Link to="/voice" className="back-btn">
+        <Link to={`/voice?tab=${from}`} className="back-btn">
           <i className="fas fa-arrow-left"></i>
         </Link>
         <h1 className="page-title">编辑声音</h1>
@@ -274,7 +277,7 @@ export default function VoiceEdit() {
               </>
             )}
           </button>
-          <Link to="/voice" className="btn-cancel">
+          <Link to={`/voice?tab=${from}`} className="btn-cancel">
             取消
           </Link>
         </div>

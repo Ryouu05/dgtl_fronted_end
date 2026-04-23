@@ -74,7 +74,7 @@ export default function FileUpload({
   multiple = false,
   maxFiles = 10,
   maxImageCount = 10,
-  maxSize = 10 * 1024 * 1024, // 默认10MB
+  maxSize = 15 * 1024 * 1024, // 默认15MB
   files = [],
   onFilesChange,
   onFileDelete,

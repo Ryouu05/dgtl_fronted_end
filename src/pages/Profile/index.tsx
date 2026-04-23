@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreateExternalApp, GetExternalApps } from '@/services/api/apps';
 import {
-  GetUser,
+  GetCurrentUser,
   UpdatePasswordInLogin,
   UpdateUser,
   UploadUserAvatar,
@@ -82,13 +82,9 @@ export default function Profile() {
   }, [profileForm.account, profileForm.avatarUrl, profileForm.username]);
 
   const loadProfile = async () => {
-    if (!userId) {
-      return;
-    }
-
     setProfileLoading(true);
     try {
-      const response = await GetUser({ id: userId });
+      const response = await GetCurrentUser();
       const user = response?.result;
       if (!user) {
         throw new Error('未找到当前用户信息');

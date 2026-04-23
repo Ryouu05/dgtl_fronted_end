@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -17,6 +17,7 @@ import './QaDetail.scss';
 
 export default function QaDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const { show } = useToast();
   const [kb, setKb] = useState<QaKnowledgeDetailItem | null>(null);
   const [qaPairs, setQaPairs] = useState<QaKnowledgePairItem[]>([]);
@@ -32,6 +33,8 @@ export default function QaDetail() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
   const [isAllSelected, setIsAllSelected] = useState(false);
+  const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
+  const backToList = `/knowledge/qa?from=${fromParam}`;
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -229,7 +232,7 @@ export default function QaDetail() {
     return (
       <div className="qa-detail-page">
         <div className="page-header">
-          <Link to="/knowledge/qa" className="back-link">
+          <Link to={backToList} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>
@@ -247,7 +250,7 @@ export default function QaDetail() {
     <div className="qa-detail-page">
       <div className="page-header">
         <div className="header-left">
-          <Link to="/knowledge/qa" className="back-link">
+          <Link to={backToList} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>

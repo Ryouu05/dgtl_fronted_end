@@ -22,8 +22,12 @@ const buildCopywritingNameMap = (items: CopywritingDto[]): Map<string, Copywriti
 export { createDefaultScriptManagementData };
 
 export const fetchScriptManagementData = async (): Promise<ScriptManagementData> => {
-  const response = await GetCopywritingList(COPYWRITING_LIST_PARAMS);
-  return mapScriptManagementData(response?.result?.records ?? []);
+  try {
+    const response = await GetCopywritingList(COPYWRITING_LIST_PARAMS);
+    return mapScriptManagementData(response?.result?.records ?? []);
+  } catch {
+    return createDefaultScriptManagementData();
+  }
 };
 
 export const saveScriptManagementData = async (

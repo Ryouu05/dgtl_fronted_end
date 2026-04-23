@@ -199,8 +199,8 @@ export default function KnowledgeEdit() {
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      show('文件大小不能超过10MB', { type: 'error' });
+    if (file.size > 15 * 1024 * 1024) {
+      show('文件大小不能超过15MB', { type: 'error' });
       return;
     }
 
@@ -291,8 +291,8 @@ export default function KnowledgeEdit() {
         show(`不支持的格式: ${file.name}`, { type: 'error' });
         return;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        show(`文件超过10MB: ${file.name}`, { type: 'error' });
+      if (file.size > 15 * 1024 * 1024) {
+        show(`文件超过15MB: ${file.name}`, { type: 'error' });
         return;
       }
 

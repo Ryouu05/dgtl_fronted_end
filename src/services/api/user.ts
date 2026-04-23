@@ -77,6 +77,11 @@ export const GetUser = async (params: { id: string }) =>
     await get('/UserInfo/get', params) as UserEnvelope<unknown>,
   );
 
+export const GetCurrentUser = async () =>
+  normalizeDetailResult(
+    await get('/UserInfo/get') as UserEnvelope<unknown>,
+  );
+
 export const SearchUser = async (params: { keyword: string }) =>
   normalizeListResult(
     await get('/UserInfo/search', params) as UserEnvelope<unknown>,

@@ -32,6 +32,7 @@ export default function QaKnowledge() {
   const [deleteKbId, setDeleteKbId] = useState<string | null>(null);
   const [knowledgeList, setKnowledgeList] = useState<QaKnowledgeListItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const backToOverview = `/knowledge?from=${currentTab}`;
 
   const tabLabels = isAdmin()
     ? { system: '系统知识库', mine: '用户知识库' }
@@ -124,7 +125,7 @@ export default function QaKnowledge() {
     <div className="qa-kb-page">
       <div className="page-header">
         <div className="header-left">
-          <Link to="/knowledge" className="back-link">
+          <Link to={backToOverview} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>
@@ -249,7 +250,10 @@ export default function QaKnowledge() {
                   </div>
                 </div>
                 <div className="kb-card-actions">
-                  <Link to={`/knowledge/qa/${kb.id}`} className="action-btn view-btn">
+                  <Link
+                    to={`/knowledge/qa/${kb.id}?from=${currentTab}`}
+                    className="action-btn view-btn"
+                  >
                     <i className="fas fa-list-ul"></i> 查看问答
                   </Link>
                   <div className="action-group">

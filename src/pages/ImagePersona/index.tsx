@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import EmptyState from '@/components/EmptyState';
@@ -9,6 +9,7 @@ import '@/components/Pagination/index.scss';
 import {
   deleteFigure,
   fetchFigureListViewData,
+  fetchFigureTaskStatus,
   toggleFigureEnabled,
 } from '@/services/figure.service';
 import type { FigureListItem, FigureTab } from '@/types/figure.types';
@@ -18,7 +19,10 @@ import { CREATE_TYPE_VALUE, CREATE_TYPE_TEXT } from '@/config/index';
 import './Figure.scss';
 
 export default function FigureList() {
-  const [currentTab, setCurrentTab] = useState<FigureTab>('system');
+  const pollingIds = useRef<Set<string>>(new Set());
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') === 'user' ? 'user' : 'system') as FigureTab;
+  const [currentTab, setCurrentTab] = useState<FigureTab>(initialTab);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -66,6 +70,84 @@ export default function FigureList() {
     fetchFigures();
   }, [fetchFigures]);
 
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > maxPage) {
+      setCurrentPage(maxPage);
+    }
+  }, [currentPage, pageSize, total]);
+
+  const pollFigureTaskStatus = useCallback((figureId: string) => {
+    if (!figureId || pollingIds.current.has(figureId)) {
+      return;
+    }
+
+    pollingIds.current.add(figureId);
+    let stopped = false;
+
+    const stop = () => {
+      stopped = true;
+      pollingIds.current.delete(figureId);
+    };
+
+    const syncStatus = async () => {
+      try {
+        const nextStatus = await fetchFigureTaskStatus(figureId);
+        if (stopped) {
+          return;
+        }
+
+        setFigureData((prev) => {
+          let changed = false;
+          const next = prev.map((item) => {
+            if (item.id !== figureId) {
+              return item;
+            }
+            if (item.taskStatus === nextStatus) {
+              return item;
+            }
+            changed = true;
+            return {
+              ...item,
+              taskStatus: nextStatus,
+            };
+          });
+          return changed ? next : prev;
+        });
+
+        if (nextStatus === 2 || nextStatus === 3) {
+          stop();
+          void fetchFigures();
+        }
+      } catch (error) {
+        console.error('获取形象生成状态失败:', error);
+        stop();
+      }
+    };
+
+    void syncStatus();
+    const timer = window.setInterval(() => {
+      if (stopped) {
+        window.clearInterval(timer);
+        return;
+      }
+      void syncStatus();
+    }, 15000);
+
+    window.setTimeout(() => {
+      stop();
+      window.clearInterval(timer);
+    }, 5 * 60 * 1000);
+  }, [fetchFigures]);
+
+  useEffect(() => {
+    figureData.forEach((figure) => {
+      if (figure.createType === CREATE_TYPE_VALUE.AI && (figure.taskStatus === 0 || figure.taskStatus === 1)) {
+        pollFigureTaskStatus(figure.id);
+      }
+    });
+  }, [figureData, pollFigureTaskStatus]);
+
   const handleDelete = (id: string) => {
     setDeleteFigureId(id);
     setShowDeleteModal(true);
@@ -107,7 +189,7 @@ export default function FigureList() {
           <p className="page-subtitle">{pageSubtitle}</p>
         </div>
         <div className="header-actions">
-          <Link to="/avatar/add" className="btn-primary">
+          <Link to={`/avatar/add?from=${currentTab}`} className="btn-primary">
             <i className="fas fa-plus"></i> 新增形象
           </Link>
         </div>
@@ -231,7 +313,7 @@ export default function FigureList() {
                       </button>
                     )}
                     {canManageFigure && (
-                      <Link to={`/avatar/edit/${figure.id}`} className="action-btn icon-btn" title="编辑">
+                      <Link to={`/avatar/edit/${figure.id}?from=${currentTab}`} className="action-btn icon-btn" title="编辑">
                         <i className="fas fa-edit"></i>
                       </Link>
                     )}

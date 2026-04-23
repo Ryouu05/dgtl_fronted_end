@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import { fetchResourceLibraryOverviewViewData } from '@/services/resourceLibrary.service';
 import type {
@@ -10,7 +10,12 @@ import { isAdmin } from '@/utils/auth';
 import './index.scss';
 
 export default function ResourceLibraryList() {
-  const [currentTab, setCurrentTab] = useState<ResourceLibraryTab>('system');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = useMemo<ResourceLibraryTab>(() => {
+    const fromParam = searchParams.get('from');
+    return fromParam === 'mine' || fromParam === 'user' ? 'mine' : 'system';
+  }, [searchParams]);
+  const [currentTab, setCurrentTab] = useState<ResourceLibraryTab>(initialTab);
   const [resourceList, setResourceList] = useState<ResourceLibraryOverviewItem[]>(
     [],
   );
@@ -20,6 +25,21 @@ export default function ResourceLibraryList() {
   const tabLabels = isAdminUser
     ? { system: '系统资源库', mine: '用户资源库' }
     : { system: '公共资源库', mine: '我的资源库' };
+
+  useEffect(() => {
+    setCurrentTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    const nextFrom = currentTab === 'mine' ? 'mine' : 'system';
+    if (searchParams.get('from') === nextFrom) {
+      return;
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('from', nextFrom);
+    setSearchParams(nextParams, { replace: true });
+  }, [currentTab, searchParams, setSearchParams]);
 
   useEffect(() => {
     let mounted = true;

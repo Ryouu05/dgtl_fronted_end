@@ -4,8 +4,8 @@
  * 管理员端和用户端共用
  */
 
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
@@ -17,19 +17,15 @@ import './Edit.scss';
 export default function VideoLibraryEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { show } = useToast();
   const isEditMode = !!id;
   const [libraryData, setLibraryData] = useState<BaseLibrary | undefined>(undefined);
   const [loading, setLoading] = useState(false);
+  const fromParam = searchParams.get('from') || 'system';
 
   // 加载资源库详情（编辑模式）
-  useEffect(() => {
-    if (isEditMode && id) {
-      loadLibraryDetails();
-    }
-  }, [id, isEditMode]);
-
-  const loadLibraryDetails = async () => {
+  const loadLibraryDetails = useCallback(async () => {
     setLoading(true);
     try {
       const res = await GetLibraryList(
@@ -44,17 +40,23 @@ export default function VideoLibraryEdit() {
           setLibraryData(library);
         } else {
           show('未找到该资源库', { type: 'error' });
-          navigate('/resource-library/video');
+          navigate(`/resource-library/video?from=${fromParam}`);
         }
       }
     } catch (error) {
       console.error('加载资源库详情失败:', error);
       show('加载失败，请重试', { type: 'error' });
-      navigate('/resource-library/video');
+      navigate(`/resource-library/video?from=${fromParam}`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, fromParam, show, navigate]);
+
+  useEffect(() => {
+    if (isEditMode && id) {
+      loadLibraryDetails();
+    }
+  }, [id, isEditMode, loadLibraryDetails]);
 
   if (loading) {
     return (
@@ -71,6 +73,7 @@ export default function VideoLibraryEdit() {
         libraryType={LibraryType.VIDEO}
         initialData={libraryData}
         isAdmin={isAdmin()}
+        returnPath={`/resource-library/video?from=${fromParam}`}
       />
     </div>
   );

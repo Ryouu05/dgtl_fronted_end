@@ -19,6 +19,7 @@ import { fetchUserSelectOptions } from '@/services/user.service';
 import type { ResourceLibraryOwnerType } from '@/types/resourceLibrary.types';
 import type { UserSelectOption } from '@/types/user.types';
 import { getCurrentUserId } from '@/utils/resourcePermission';
+import { extractErrorMessage } from '@/utils/error';
 import './LibraryForm.scss';
 
 interface LibraryFormProps {
@@ -82,7 +83,8 @@ export default function LibraryForm({
   const resolveOwnerId = (): string | undefined => {
     if (isAdmin) {
       if (ownerType === 'system') {
-        return undefined;
+        // 公共资源库返回空字符串，后端会识别为公共资源库
+        return '';
       }
 
       const targetUserId = selectedUserId.trim();
@@ -130,6 +132,7 @@ export default function LibraryForm({
           description: formData.description,
           type: libraryType
         });
+        show('编辑成功', { type: 'success' });
       } else {
         const ownerId = resolveOwnerId();
 
@@ -137,18 +140,20 @@ export default function LibraryForm({
         await createResourceLibrary({
           name: formData.name,
           description: formData.description,
+          // 明确传递 userId 字段，空字符串表示公共资源库
           ...(ownerId !== undefined ? { userId: ownerId } : {}),
           type: libraryType
         });
+        show('新增成功', { type: 'success' });
       }
 
       // 返回列表页
       const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
       const listPath = returnPath || defaultPath;
       navigate(`${listPath}?t=${Date.now()}`);
-    } catch (error: any) {
+    } catch (error) {
       console.error('保存失败:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      show(extractErrorMessage(error, '保存失败'), { type: 'error' });
     } finally {
       setLoading(false);
     }

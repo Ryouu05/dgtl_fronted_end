@@ -43,13 +43,14 @@ import type {
   DigitalHumanVoiceOption,
   UpdateDigitalHumanPayload,
 } from '@/types/digitalHuman.types';
+import { extractErrorMessage } from '@/utils/error';
 
 const assertSuccess = (
-  response: { code?: number; message?: string } | undefined,
+  response: { code?: number; message?: string; msg?: string } | undefined,
   fallbackMessage: string,
 ): void => {
   if (response?.code !== 200) {
-    throw new Error(response?.message || fallbackMessage);
+    throw new Error(extractErrorMessage(response, fallbackMessage));
   }
 };
 
@@ -107,6 +108,8 @@ const isValidResourceOption = (item: DigitalHumanResourceOption): boolean => {
   return item.id.trim() !== '' && item.name.trim() !== '';
 };
 
+const DIGITAL_HUMAN_RESOURCE_PAGE_SIZE = 200;
+
 export const getDefaultDigitalHumanFormState = (): DigitalHumanFormState =>
   createDefaultDigitalHumanFormState();
 
@@ -136,11 +139,26 @@ export const fetchDigitalHumanListViewData = async (
   if (query?.keyword?.trim()) params.keyword = query.keyword.trim();
   if (query?.status?.trim()) params.status = query.status.trim();
 
+  // 获取数字人列表时，关联资源需要同时包含公共资源和用户资源
+  // 这样才能正确显示数字人的预览图和资源名称
+  const resourceResults = await Promise.allSettled([
+    GetFigureList({ tab: 'system', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+    GetBackgroundList({ tab: 'system', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+    GetVoiceList({ tab: 'system', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+  ]);
+
+  // 如果是用户tab，还需要获取用户资源
+  let userResourceResults: PromiseSettledResult<unknown>[] = [];
+  if (tab === 'user') {
+    userResourceResults = await Promise.allSettled([
+      GetFigureList({ tab: 'user', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+      GetBackgroundList({ tab: 'user', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+      GetVoiceList({ tab: 'user', pageNum: 1, pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE }),
+    ]);
+  }
+
   const results = await Promise.allSettled([
     GetDigitalHumanList(params),
-    GetFigureList({ tab }),
-    GetBackgroundList({ tab }),
-    GetVoiceList({ tab }),
   ]);
 
   const listResponse = readSettledValue(results[0]);
@@ -148,48 +166,56 @@ export const fetchDigitalHumanListViewData = async (
     throw new Error('获取数字人列表失败');
   }
 
-  const figures = filterItemsByOwner(
-    extractRecords(results[1].status === 'fulfilled' ? results[1].value : null)
+  // 合并system和user两个tab的资源数据，确保能正确匹配所有关联资源
+  const allFigures = [
+    ...extractRecords(resourceResults[0].status === 'fulfilled' ? resourceResults[0].value : null)
       .map((item) => mapDigitalHumanFigureOption(item))
       .filter(isValidFigureOption),
-    tab,
-  );
-  const backgrounds = filterItemsByOwner(
-    extractRecords(results[2].status === 'fulfilled' ? results[2].value : null)
+    ...(tab === 'user' ? extractRecords(userResourceResults[0].status === 'fulfilled' ? userResourceResults[0].value : null)
+      .map((item) => mapDigitalHumanFigureOption(item))
+      .filter(isValidFigureOption) : []),
+  ];
+
+  const allBackgrounds = [
+    ...extractRecords(resourceResults[1].status === 'fulfilled' ? resourceResults[1].value : null)
       .map((item) => mapDigitalHumanBackgroundOption(item))
       .filter(isValidBackgroundOption),
-    tab,
-  );
-  const voices = filterItemsByOwner(
-    extractRecords(results[3].status === 'fulfilled' ? results[3].value : null)
+    ...(tab === 'user' ? extractRecords(userResourceResults[1].status === 'fulfilled' ? userResourceResults[1].value : null)
+      .map((item) => mapDigitalHumanBackgroundOption(item))
+      .filter(isValidBackgroundOption) : []),
+  ];
+
+  const allVoices = [
+    ...extractRecords(resourceResults[2].status === 'fulfilled' ? resourceResults[2].value : null)
       .map((item) => mapDigitalHumanVoiceOption(item))
       .filter(isValidVoiceOption),
-    tab,
-  );
+    ...(tab === 'user' ? extractRecords(userResourceResults[2].status === 'fulfilled' ? userResourceResults[2].value : null)
+      .map((item) => mapDigitalHumanVoiceOption(item))
+      .filter(isValidVoiceOption) : []),
+  ];
 
-  const figureMap = new Map(figures.map((item) => [item.id, item]));
-  const backgroundMap = new Map(backgrounds.map((item) => [item.id, item]));
-  const voiceMap = new Map(voices.map((item) => [item.id, item]));
+  // 使用Map去重，避免重复资源
+  const figuresMap = new Map(allFigures.map(item => [item.id, item]));
+  const backgroundsMap = new Map(allBackgrounds.map(item => [item.id, item]));
+  const voicesMap = new Map(allVoices.map(item => [item.id, item]));
 
-  const items = filterItemsByOwner(
-    (listResponse.result.records ?? [])
-      .filter(isVisibleDigitalHuman)
-      .map((item) => {
-        const figure = figureMap.get(item.avatarId);
-        const background = backgroundMap.get(item.backgroundId);
-        const voice = voiceMap.get(item.voiceId);
-        const mapped = mapDigitalHumanListItem(item);
+  // 后端已经按 tab 正确筛选数据，前端无需再次过滤
+  const items = (listResponse.result.records ?? [])
+    .filter(isVisibleDigitalHuman)
+    .map((item) => {
+      const figure = figuresMap.get(item.avatarId);
+      const background = backgroundsMap.get(item.backgroundId);
+      const voice = voicesMap.get(item.voiceId);
+      const mapped = mapDigitalHumanListItem(item);
 
-        return {
-          ...mapped,
-          previewUrl: mapped.previewUrl || figure?.previewUrl || background?.previewUrl || '',
-          figureName: figure?.name || '-',
-          backgroundName: background?.name || '-',
-          voiceName: voice?.name || mapped.voiceId || '-',
-        } as DigitalHumanListItem;
-      }),
-    tab,
-  );
+      return {
+        ...mapped,
+        previewUrl: mapped.previewUrl || figure?.previewUrl || background?.previewUrl || '',
+        figureName: figure?.name || '-',
+        backgroundName: background?.name || '-',
+        voiceName: voice?.name || mapped.voiceId || '-',
+      } as DigitalHumanListItem;
+    });
 
   return {
     items,
@@ -221,61 +247,93 @@ export const fetchDigitalHumanResourceViewData = async (
   resourceTab: DigitalHumanOwnerType,
   isAdminUser: boolean,
 ): Promise<DigitalHumanResourceViewData> => {
-  // 合并页依赖的下拉选项和关联资源表格一次性加载，页面不再各自解析接口字段
-  const source = resourceTab === 'system' ? LibrarySource.SYSTEM : LibrarySource.USER;
-  const results = await Promise.allSettled([
-    GetFigureList({ tab: resourceTab }),
-    GetBackgroundList({ tab: resourceTab }),
-    GetVoiceList({ tab: resourceTab }),
-    GetDocKnowledgeList({ tab: resourceTab }),
-    GetQAKnowledgeList({ tab: resourceTab }),
-    GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.VIDEO, isAdminUser),
-    GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.DOC, isAdminUser),
-  ]);
+  // 普通用户需要同时看到公共资源和自己的资源，管理员只看当前tab
+  const tabsToFetch = isAdminUser ? [resourceTab] : ['system', 'user'] as const;
 
-  const figures = filterItemsByOwner(
+  // 为每个tab创建一组请求
+  const allResults = await Promise.all(
+    tabsToFetch.map(async (tab) => {
+      const source = tab === 'system' ? LibrarySource.SYSTEM : LibrarySource.USER;
+      return Promise.allSettled([
+        GetFigureList({
+          tab,
+          pageNum: 1,
+          pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
+        }),
+        GetBackgroundList({
+          tab,
+          pageNum: 1,
+          pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
+        }),
+        GetVoiceList({
+          tab,
+          pageNum: 1,
+          pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
+        }),
+        GetDocKnowledgeList({
+          tab,
+          pageNum: 1,
+          pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
+        }),
+        GetQAKnowledgeList({
+          tab,
+          pageNum: 1,
+          pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
+        }),
+        GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.VIDEO, isAdminUser),
+        GetLibraryList({ source, page: 1, pageSize: 200 }, LibraryType.DOC, isAdminUser),
+      ]);
+    })
+  );
+
+  // 合并所有tab的结果，去重
+  const figuresMap = new Map<string, DigitalHumanFigureOption>();
+  const backgroundsMap = new Map<string, DigitalHumanBackgroundOption>();
+  const voicesMap = new Map<string, DigitalHumanVoiceOption>();
+  const knowledgeMap = new Map<string, DigitalHumanKnowledgeOption>();
+  const resourceMap = new Map<string, DigitalHumanResourceOption>();
+
+  allResults.forEach((results) => {
     extractRecords(results[0].status === 'fulfilled' ? results[0].value : null)
       .map((item) => mapDigitalHumanFigureOption(item))
-      .filter(isValidFigureOption),
-    resourceTab,
-  );
-  const backgrounds = filterItemsByOwner(
+      .filter(isValidFigureOption)
+      .forEach(item => figuresMap.set(item.id, item));
+
     extractRecords(results[1].status === 'fulfilled' ? results[1].value : null)
       .map((item) => mapDigitalHumanBackgroundOption(item))
-      .filter(isValidBackgroundOption),
-    resourceTab,
-  );
-  const voices = filterItemsByOwner(
+      .filter(isValidBackgroundOption)
+      .forEach(item => backgroundsMap.set(item.id, item));
+
     extractRecords(results[2].status === 'fulfilled' ? results[2].value : null)
       .map((item) => mapDigitalHumanVoiceOption(item))
-      .filter(isValidVoiceOption),
-    resourceTab,
-  );
+      .filter(isValidVoiceOption)
+      .forEach(item => voicesMap.set(item.id, item));
 
-  const knowledgeOptions = filterItemsByOwner([
-    ...extractRecords(results[3].status === 'fulfilled' ? results[3].value : null)
-      .map((item) => mapDigitalHumanKnowledgeOption(item, 'doc'))
-      .filter(isValidKnowledgeOption),
-    ...extractRecords(results[4].status === 'fulfilled' ? results[4].value : null)
-      .map((item) => mapDigitalHumanKnowledgeOption(item, 'qa'))
-      .filter(isValidKnowledgeOption),
-  ], resourceTab);
+    [
+      ...extractRecords(results[3].status === 'fulfilled' ? results[3].value : null)
+        .map((item) => mapDigitalHumanKnowledgeOption(item, 'doc'))
+        .filter(isValidKnowledgeOption),
+      ...extractRecords(results[4].status === 'fulfilled' ? results[4].value : null)
+        .map((item) => mapDigitalHumanKnowledgeOption(item, 'qa'))
+        .filter(isValidKnowledgeOption),
+    ].forEach(item => knowledgeMap.set(item.id, item));
 
-  const resourceOptions = filterItemsByOwner([
-    ...extractRecords(results[5].status === 'fulfilled' ? results[5].value : null)
-      .map((item) => mapDigitalHumanResourceOption(item, 'video'))
-      .filter(isValidResourceOption),
-    ...extractRecords(results[6].status === 'fulfilled' ? results[6].value : null)
-      .map((item) => mapDigitalHumanResourceOption(item, 'doc'))
-      .filter(isValidResourceOption),
-  ], resourceTab);
+    [
+      ...extractRecords(results[5].status === 'fulfilled' ? results[5].value : null)
+        .map((item) => mapDigitalHumanResourceOption(item, 'video'))
+        .filter(isValidResourceOption),
+      ...extractRecords(results[6].status === 'fulfilled' ? results[6].value : null)
+        .map((item) => mapDigitalHumanResourceOption(item, 'doc'))
+        .filter(isValidResourceOption),
+    ].forEach(item => resourceMap.set(item.id, item));
+  });
 
   return {
-    figures,
-    backgrounds,
-    voices,
-    knowledgeOptions,
-    resourceOptions,
+    figures: Array.from(figuresMap.values()),
+    backgrounds: Array.from(backgroundsMap.values()),
+    voices: Array.from(voicesMap.values()),
+    knowledgeOptions: Array.from(knowledgeMap.values()),
+    resourceOptions: Array.from(resourceMap.values()),
   };
 };
 

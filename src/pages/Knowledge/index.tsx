@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import { fetchKnowledgeOverviewViewData } from '@/services/knowledge.service';
 import type {
@@ -10,13 +10,33 @@ import { isAdmin } from '@/utils/auth';
 import './Knowledge.scss';
 
 export default function KnowledgeList() {
-  const [currentTab, setCurrentTab] = useState<KnowledgeTab>('system');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = useMemo<KnowledgeTab>(() => {
+    const from = searchParams.get('from');
+    return from === 'mine' || from === 'user' ? 'mine' : 'system';
+  }, [searchParams]);
+  const [currentTab, setCurrentTab] = useState<KnowledgeTab>(initialTab);
   const [knowledgeList, setKnowledgeList] = useState<KnowledgeOverviewItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   const tabLabels = isAdmin()
     ? { system: '系统知识库', mine: '用户知识库' }
     : { system: '公共知识库', mine: '我的知识库' };
+
+  useEffect(() => {
+    setCurrentTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    const nextFrom = currentTab === 'mine' ? 'mine' : 'system';
+    if (searchParams.get('from') === nextFrom) {
+      return;
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('from', nextFrom);
+    setSearchParams(nextParams, { replace: true });
+  }, [currentTab, searchParams, setSearchParams]);
 
   useEffect(() => {
     let mounted = true;

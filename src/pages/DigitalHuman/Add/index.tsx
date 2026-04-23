@@ -25,6 +25,7 @@ import type {
 } from '@/types/digitalHuman.types';
 import type { UserSelectOption } from '@/types/user.types';
 import { copyToClipboard } from '@/utils/clipboard';
+import { extractErrorMessage } from '@/utils/error';
 import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Add.scss';
@@ -83,6 +84,24 @@ export default function DigitalHumanAdd() {
     value: DigitalHumanFormState[K],
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // 特殊处理设定和自我介绍字段的更新，防止编辑时完全清空
+  const updateTextFieldWithValidation = (
+    field: 'setting' | 'intro',
+    value: string,
+    fieldName: string
+  ) => {
+    const trimmedValue = value.trim();
+
+    // 只在编辑模式下，如果用户试图完全清空字段，给出提示并阻止
+    if (isEdit && trimmedValue === '') {
+      show(`${fieldName}不能为空，您可以删除部分内容或替换全部文字，但不能完全清空`, { type: 'warning' });
+      return; // 阻止清空操作
+    }
+
+    // 允许部分删除或全部替换
+    updateField(field, value);
   };
 
   useEffect(() => {
@@ -228,6 +247,18 @@ export default function DigitalHumanAdd() {
       return false;
     }
 
+    // 验证设定字段：编辑后不能完全清空，但可以删除部分内容或全部替换
+    if (isEdit && formData.setting.trim() === '') {
+      show('设定不能为空，您可以删除部分内容或替换全部文字，但不能完全清空', { type: 'error' });
+      return false;
+    }
+
+    // 验证自我介绍字段：编辑后不能完全清空，但可以删除部分内容或全部替换
+    if (isEdit && formData.intro.trim() === '') {
+      show('自我介绍不能为空，您可以删除部分内容或替换全部文字，但不能完全清空', { type: 'error' });
+      return false;
+    }
+
     if (
       trimWordList(formData.openingWords).length === 0 ||
       trimWordList(formData.waitingWords).length === 0
@@ -280,21 +311,22 @@ export default function DigitalHumanAdd() {
       }
 
       setTimeout(() => navigate(`/figure?t=${Date.now()}`), 800);
-    } catch (error: any) {
-      show(error?.message || '提交失败', { type: 'error' });
+    } catch (error) {
+      show(extractErrorMessage(error, '提交失败'), { type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
   const getBackgroundOptionText = (background: DigitalHumanBackgroundOption) => {
-    const orientation = background.orientation
+    // 只有管理员才显示横竖版信息，普通用户不显示
+    const orientation = isAdminUser && background.orientation
       ? BACKGROUND_ORIENTATION_TEXT[background.orientation] || ''
       : '';
     const owner = background.userId
       ? (isAdminUser ? '用户' : '我的')
       : (isAdminUser ? '系统' : '公共');
-    const tags = [orientation, owner].filter(Boolean).join(' 路 ');
+    const tags = [orientation, owner].filter(Boolean).join(' & ');
 
     return tags ? `${background.name}（${tags}）` : background.name;
   };
@@ -519,19 +551,35 @@ export default function DigitalHumanAdd() {
             <div className="char-count">{formData.description.length}/50</div>
           </div>
           <div className="form-group">
-            <label className="form-label">设定</label>
+            <label className="form-label">设定 {isEdit && <span className="required">*</span>}</label>
             <div className="form-hint">
-              可在这里调整角色背景、表达风格和展示内容。即使修改或清空本项，系统的基础规则仍会继续生效。
+              {isEdit ? '编辑后不能完全清空，但可以删除部分内容或替换全部文字。' : '可在这里调整角色背景、表达风格和展示内容。'}
+              即使修改或清空本项，系统的基础规则仍会继续生效。
             </div>
-            <textarea className="form-textarea" placeholder="请输入数字人设定（不超过2000字）" value={formData.setting} onChange={(e) => updateField('setting', e.target.value)} maxLength={2000} rows={6} />
+            <textarea
+              className="form-textarea"
+              placeholder="请输入数字人设定（不超过2000字）"
+              value={formData.setting}
+              onChange={(e) => updateTextFieldWithValidation('setting', e.target.value, '设定')}
+              maxLength={2000}
+              rows={6}
+            />
             <div className="char-count">{formData.setting.length}/2000</div>
           </div>
           <div className="form-group">
-            <label className="form-label">自我介绍</label>
+            <label className="form-label">自我介绍 {isEdit && <span className="required">*</span>}</label>
             <div className="form-hint">
-              可在这里填写角色的自我介绍内容，用户在需要了解角色时会优先参考这里的表述。系统的基础规则不会因本项修改而失效。
+              {isEdit ? '编辑后不能完全清空，但可以删除部分内容或替换全部文字。' : '可在这里填写角色的自我介绍内容，用户在需要了解角色时会优先参考这里的表述。'}
+              系统的基础规则不会因本项修改而失效。
             </div>
-            <textarea className="form-textarea" placeholder="请输入自我介绍（不超过500字）" value={formData.intro} onChange={(e) => updateField('intro', e.target.value)} maxLength={500} rows={4} />
+            <textarea
+              className="form-textarea"
+              placeholder="请输入自我介绍（不超过500字）"
+              value={formData.intro}
+              onChange={(e) => updateTextFieldWithValidation('intro', e.target.value, '自我介绍')}
+              maxLength={500}
+              rows={4}
+            />
             <div className="char-count">{formData.intro.length}/500</div>
           </div>
         </div>

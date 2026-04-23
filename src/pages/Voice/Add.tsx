@@ -17,6 +17,7 @@ import type { UserSelectOption } from '@/types/user.types';
 import type { VoiceFormState } from '@/types/voice.types';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
+import { extractErrorMessage } from '@/utils/error';
 import './Add.scss';
 
 type GetType = 'upload' | 'record';
@@ -55,6 +56,7 @@ export default function VoiceAdd() {
   const { show } = useToast();
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get('from') || 'system';
+  const voiceListPath = `/voice?tab=${fromParam === 'mine' ? 'mine' : 'system'}`;
 
   // 是否为编辑模式
   const isEdit = !!id;
@@ -314,11 +316,11 @@ export default function VoiceAdd() {
 
       show('声音保存成功，克隆任务已自动启动', { type: 'success' });
       setTimeout(() => {
-        navigate('/voice');
+        navigate(voiceListPath);
       }, 1500);
-    } catch (error: any) {
+    } catch (error) {
       console.error('保存异常:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      show(extractErrorMessage(error, '保存失败'), { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -353,10 +355,10 @@ export default function VoiceAdd() {
         show('保存成功', { type: 'success' });
       }
 
-      navigate('/voice?t=' + Date.now());
-    } catch (error: any) {
+      navigate(`${voiceListPath}&t=${Date.now()}`);
+    } catch (error) {
       console.error('保存失败:', error);
-      show(error.message || '保存失败', { type: 'error' });
+      show(extractErrorMessage(error, '保存失败'), { type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -549,7 +551,7 @@ export default function VoiceAdd() {
   return (
     <div className="voice-add-page">
       <div className="add-header">
-        <Link to="/voice" className="back-btn">
+        <Link to={voiceListPath} className="back-btn">
           <i className="fas fa-arrow-left"></i>
         </Link>
         <h1 className="page-title">{isEdit ? '编辑声音' : '新增声音'}</h1>
@@ -901,7 +903,7 @@ export default function VoiceAdd() {
                 )}
               </button>
             )}
-            <Link to="/voice" className="btn-cancel">
+            <Link to={voiceListPath} className="btn-cancel">
               取消
             </Link>
           </div>

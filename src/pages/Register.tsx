@@ -10,6 +10,16 @@ interface ApiResponse<T = unknown> {
   result: T;
 }
 
+function getRequestErrorMessage(err: unknown, fallback: string) {
+  if (!err || typeof err !== "object") {
+    return fallback;
+  }
+
+  const errorRecord = err as Record<string, unknown>;
+  const candidate = errorRecord.message || errorRecord.msg || errorRecord.error_description;
+  return typeof candidate === "string" && candidate.trim() ? candidate.trim() : fallback;
+}
+
 function Register() {
   const navigate = useNavigate();
   const { show } = useToast();
@@ -58,8 +68,7 @@ function Register() {
         show(res.message || "验证码发送失败", { type: "error" });
       }
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      show(e?.message || "验证码发送失败，请稍后重试", { type: "error" });
+      show(getRequestErrorMessage(err, "验证码发送失败，请稍后重试"), { type: "error" });
     } finally {
       setSendingCode(false);
     }
@@ -119,8 +128,11 @@ function Register() {
         show(res.message || "注册失败，请稍后重试", { type: "error" });
       }
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      show(e?.message || "网络错误，请检查连接", { type: "error" });
+      const message = getRequestErrorMessage(err, "注册失败，请稍后重试");
+      show(
+        message.includes("手机号已被注册") ? "该手机号已被注册，请直接登录或更换手机号" : message,
+        { type: "error" },
+      );
     } finally {
       setLoading(false);
     }
