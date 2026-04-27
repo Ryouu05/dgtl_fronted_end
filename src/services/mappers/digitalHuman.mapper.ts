@@ -477,6 +477,8 @@ export const mapDigitalHumanResourceOption = (
 const buildBaseDigitalHumanPayload = (input: RecordLike): RecordLike => {
   const payload: RecordLike = {
     name: pickString(input, ['name']),
+    // 兼容后端可能使用的大写字段名
+    Name: pickString(input, ['name']),
     voiceSpeed: pickNumber(input, ['voiceSpeed'], 1),
     voicePitch: pickNumber(input, ['voicePitch'], 1),
     status: normalizeDigitalHumanStatusCode(
@@ -497,16 +499,21 @@ const buildBaseDigitalHumanPayload = (input: RecordLike): RecordLike => {
   const description = pickString(input, ['description']);
   if (hasOwn(input, 'description')) {
     payload.description = description;
+    payload.Description = description;
   }
 
   const setting = pickString(input, ['setting']);
   if (hasOwn(input, 'setting')) {
     payload.setting = setting;
+    // 兼容后端可能使用的大写字段名
+    payload.Setting = setting;
   }
 
   const introduction = pickString(input, ['intro', 'introduction']);
   if (hasOwn(input, 'intro') || hasOwn(input, 'introduction')) {
     payload.introduction = introduction;
+    // 兼容后端可能使用的大写字段名
+    payload.Introduction = introduction;
   }
 
   const avatarId = pickString(input, ['figure', 'avatarId']);

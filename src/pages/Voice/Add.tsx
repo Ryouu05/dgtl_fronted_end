@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
 import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
+import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { fetchUserSelectOptions } from '@/services/user.service';
 import { fetchScriptManagementData } from '@/services/copywriting.service';
 import {
@@ -62,6 +63,9 @@ export default function VoiceAdd() {
   const isEdit = !!id;
   const isAdminUser = isAdmin();
   const currentUserId = localStorage.getItem('userId') || '';
+
+  // 额度检查
+  const { canCloneVoice } = useQuotaCheck();
 
   const [getType, setGetType] = useState<GetType>('upload');
   const [formData, setFormData] = useState<VoiceFormState>({
@@ -299,6 +303,14 @@ export default function VoiceAdd() {
     if (getType === 'record' && !recordedAudioUrl) {
       show('请录制音频', { type: 'error' });
       return;
+    }
+
+    // 如果是新建声音，先检查额度
+    if (!isEdit && !isAdminUser) {
+      const hasQuota = await canCloneVoice({ showLoading: true });
+      if (!hasQuota) {
+        return; // 额度检查失败，阻止创建
+      }
     }
 
     setLoading(true);

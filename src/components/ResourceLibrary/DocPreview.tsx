@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
-import { renderAsync } from 'docx-preview';
+import { useEffect, useMemo, useState } from 'react';
 import type { DocFile } from '@/types/resourceLibrary';
 import { getFullImageUrl } from '@/utils/image';
+import { buildKkFileViewPreviewUrl } from '@/utils/kkFileView';
 import './DocPreview.scss';
 
 interface DocPreviewProps {
@@ -15,8 +14,7 @@ type PreviewState =
   | { kind: 'error'; message: string }
   | { kind: 'pdf'; url: string }
   | { kind: 'text'; content: string }
-  | { kind: 'docx'; sourceExt: 'doc' | 'docx' }
-  | { kind: 'sheet'; rows: string[][] };
+  | { kind: 'office'; url: string };
 
 function getFileExtension(file: DocFile): string {
   const fileName = `${file.originalName || file.name || file.fileUrl || ''}`.toLowerCase();
@@ -26,7 +24,6 @@ function getFileExtension(file: DocFile): string {
 
 export default function DocPreview({ file, onClose }: DocPreviewProps) {
   const [previewState, setPreviewState] = useState<PreviewState>({ kind: 'loading' });
-  const docxContainerRef = useRef<HTMLDivElement | null>(null);
   const extension = useMemo(() => getFileExtension(file), [file]);
 
   useEffect(() => {
@@ -42,6 +39,21 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
 
       try {
         setPreviewState({ kind: 'loading' });
+
+        if (extension === 'doc' || extension === 'docx' || extension === 'xls' || extension === 'xlsx') {
+          const officePreviewUrl = buildKkFileViewPreviewUrl(
+            fileUrl,
+            file.originalName || file.name || '',
+          );
+          if (!officePreviewUrl) {
+            throw new Error('未找到可预览链接');
+          }
+          if (!cancelled) {
+            setPreviewState({ kind: 'office', url: officePreviewUrl });
+          }
+          return;
+        }
+
         const response = await fetch(fileUrl);
         if (!response.ok) {
           throw new Error('文件加载失败');
@@ -60,58 +72,6 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
           const text = await response.text();
           if (!cancelled) {
             setPreviewState({ kind: 'text', content: text });
-          }
-          return;
-        }
-
-        if (extension === 'docx' || extension === 'doc') {
-          const buffer = await response.arrayBuffer();
-          if (cancelled) {
-            return;
-          }
-          setPreviewState({
-            kind: 'docx',
-            sourceExt: extension === 'doc' ? 'doc' : 'docx',
-          });
-          requestAnimationFrame(async () => {
-            if (!docxContainerRef.current || cancelled) {
-              return;
-            }
-            docxContainerRef.current.innerHTML = '';
-            try {
-              await renderAsync(buffer, docxContainerRef.current, undefined, {
-                inWrapper: false,
-              });
-            } catch (error) {
-              if (!cancelled) {
-                setPreviewState({
-                  kind: 'error',
-                  message:
-                    extension === 'doc'
-                      ? 'DOC 文件已按 DOCX 方式尝试预览，但当前文件仍无法正常渲染'
-                      : (error instanceof Error ? error.message : '文档预览失败'),
-                });
-              }
-            }
-          });
-          return;
-        }
-
-        if (extension === 'xlsx' || extension === 'xls') {
-          const buffer = await response.arrayBuffer();
-          const workbook = XLSX.read(buffer, { type: 'array' });
-          const firstSheet = workbook.SheetNames[0];
-          if (!firstSheet) {
-            throw new Error('表格内容为空');
-          }
-          const worksheet = workbook.Sheets[firstSheet];
-          const rows = XLSX.utils.sheet_to_json<string[]>(worksheet, {
-            header: 1,
-            raw: false,
-            defval: '',
-          }) as string[][];
-          if (!cancelled) {
-            setPreviewState({ kind: 'sheet', rows });
           }
           return;
         }
@@ -156,30 +116,8 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
           {previewState.kind === 'text' && (
             <pre className="preview-text">{previewState.content || '文档内容为空'}</pre>
           )}
-          {previewState.kind === 'docx' && (
-            <>
-              {previewState.sourceExt === 'doc' && (
-                <div className="preview-doc-warning">
-                  当前为 `.doc` 老格式，已按 `docx` 方式尝试预览，显示效果可能不完整。
-                </div>
-              )}
-              <div className="preview-docx" ref={docxContainerRef} />
-            </>
-          )}
-          {previewState.kind === 'sheet' && (
-            <div className="preview-sheet-wrapper">
-              <table className="preview-sheet">
-                <tbody>
-                  {previewState.rows.map((row, rowIndex) => (
-                    <tr key={rowIndex}>
-                      {row.map((cell, cellIndex) => (
-                        <td key={`${rowIndex}-${cellIndex}`}>{cell}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {previewState.kind === 'office' && (
+            <iframe className="preview-frame" src={previewState.url} title={file.name} />
           )}
         </div>
 

@@ -28,6 +28,7 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { extractErrorMessage } from '@/utils/error';
 import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
+import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import './Add.scss';
 
 export default function DigitalHumanAdd() {
@@ -36,6 +37,7 @@ export default function DigitalHumanAdd() {
   const { show } = useToast();
   const isEdit = !!id;
   const isAdminUser = isAdmin();
+  const { canCreateFigure } = useQuotaCheck();
 
   const [ownerType, setOwnerType] = useState<DigitalHumanOwnerType>('system');
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -298,6 +300,14 @@ export default function DigitalHumanAdd() {
   const handleSubmit = async () => {
     if (!validateAll()) {
       return;
+    }
+
+    // 如果是新建数字人，先检查额度
+    if (!isEdit) {
+      const hasQuota = await canCreateFigure({ showLoading: true });
+      if (!hasQuota) {
+        return; // 额度检查失败，阻止创建
+      }
     }
 
     setLoading(true);
