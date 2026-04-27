@@ -53,6 +53,7 @@ export interface UserListItem {
   id: string;
   name: string;
   code: string;
+  avatarUrl: string;
   phone: string;
   email: string;
   role: number;

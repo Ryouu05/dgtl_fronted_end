@@ -64,14 +64,14 @@ function normalizeLibraryRecord(record: any) {
 }
 
 function normalizeVideoFile(record: any): VideoFile {
-  const driveModeRaw = Number(record?.driveMode);
+  const driveModeRaw = Number(record?.driveMode ?? record?.config?.driveMode);
   const driveMode = driveModeRaw === 2 ? VideoDriveMode.AUDIO : VideoDriveMode.TEXT;
   return {
     ...record,
     config: {
       triggerWords: record?.config?.triggerWords ?? record?.triggerWords ?? '',
       enableNarrator: record?.config?.enableNarrator ?? Number(record?.enableNarrator) === 1,
-      driveMode: record?.config?.driveMode ?? driveMode,
+      driveMode: driveMode,
       narrationContent: record?.config?.narrationContent ?? record?.narrationContent ?? ''
     }
   } as VideoFile;

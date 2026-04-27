@@ -26,7 +26,7 @@ export default function DigitalHumanList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize] = useState(12);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);

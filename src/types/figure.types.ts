@@ -133,7 +133,6 @@ export interface CreateFigurePayload {
   name: string;
   gender: FigureGender;
   description: string;
-  aiPrompt: string;
   imageFile: File | null;
   imageUrl?: string;
   removeBackground: boolean;

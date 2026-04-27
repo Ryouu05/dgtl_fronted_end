@@ -30,7 +30,7 @@ export default function BackgroundList() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [orientationFilter, setOrientationFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize] = useState(12);
   const [total, setTotal] = useState(0);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState<BackgroundModalState | null>(null);
@@ -300,7 +300,13 @@ export default function BackgroundList() {
               </button>
             </div>
             <div className="modal-body">
-              <div className="preview-large">
+              <div
+                className={`preview-large ${
+                  selectedBackground.orientation === 'vertical'
+                    ? 'preview-large-vertical'
+                    : 'preview-large-horizontal'
+                }`}
+              >
                 <ImageDisplay
                   src={selectedBackground.imageUrl}
                   alt={selectedBackground.name}

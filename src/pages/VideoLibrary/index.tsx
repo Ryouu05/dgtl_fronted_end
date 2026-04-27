@@ -41,16 +41,22 @@ export default function VideoLibraryList() {
 
   // 处理管理视频
   const handleManage = useCallback((library: BaseLibrary) => {
-    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/manage/${library.id}?from=${fromParam}`);
+    // 根据资源库类型和当前页面决定正确的 fromParam
+    const isSystemLibrary = !library.userId;
+    const manageFromParam = isSystemLibrary ? 'system' : (isUserPage ? 'user' : fromParam);
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/manage/${library.id}?from=${manageFromParam}`);
   }, [navigate, isUserPage, fromParam]);
 
   // 处理编辑
   const handleEdit = useCallback((library: BaseLibrary) => {
     // 系统资源库只有管理员可以编辑
-    if (library.isSystem && !isAdmin()) {
+    const isSystemLibrary = !library.userId;
+    if (isSystemLibrary && !isAdmin()) {
       return;
     }
-    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/edit/${library.id}?from=${fromParam}`);
+    // 根据资源库类型和当前页面决定正确的 fromParam
+    const editFromParam = isSystemLibrary ? 'system' : (isUserPage ? 'user' : fromParam);
+    navigate(`/${isUserPage ? 'user/' : ''}resource-library/video/edit/${library.id}?from=${editFromParam}`);
   }, [navigate, isUserPage, fromParam]);
 
   return (

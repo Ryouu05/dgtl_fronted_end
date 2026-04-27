@@ -81,7 +81,7 @@ export default function KnowledgeAdd() {
     }
 
     // 文档知识库名称可为空（会自动使用文件名），问答知识库必须填写
-    if (kbType === 'qa' && !formData.name.trim()) {
+    if (!formData.name.trim()) {
       show('请输入知识库名称', { type: 'error' });
       return false;
     }
@@ -131,6 +131,7 @@ export default function KnowledgeAdd() {
           ...basePayload,
           files: formData.files,
         });
+        show('知识库已创建，文档正在后台上传', { type: 'success' });
       } else {
         await createQaKnowledge({
           ...basePayload,
@@ -138,6 +139,7 @@ export default function KnowledgeAdd() {
           files: qaFiles,
           pairs: qaPairs,
         });
+        show('保存成功', { type: 'success' });
       }
 
       show('保存成功', { type: 'success' });
@@ -380,6 +382,7 @@ export default function KnowledgeAdd() {
                 placeholder="留空则自动使用上传文档的文件名"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
+                required
               />
               <p className="form-hint">留空时将自动使用第一个上传文档的文件名作为知识库名称</p>
             </div>

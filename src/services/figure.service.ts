@@ -232,7 +232,6 @@ export const createFigure = async (
   const response = payload.createType === CREATE_TYPE.AI
     ? await SaveFigureByAI({
       ...savePayload,
-      aiPrompt: payload.aiPrompt,
     })
     : await SaveFigure(savePayload);
 

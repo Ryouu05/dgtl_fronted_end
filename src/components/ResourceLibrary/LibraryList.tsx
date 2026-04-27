@@ -5,7 +5,7 @@
  */
 
 import { useState, useCallback, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
 import Confirm from '@/components/Confirm';
 import BaseImage from '@/components/BaseImage';
@@ -45,6 +45,7 @@ export default function LibraryList({
   onEdit,
   initialTab
 }: LibraryListProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentTab, setCurrentTab] = useState<LibrarySource>(
@@ -156,6 +157,8 @@ export default function LibraryList({
             key={tab.value}
             className={`tab-button ${currentTab === tab.value ? 'active' : ''}`}
             onClick={() => {
+              const fromValue = tab.value === LibrarySource.SYSTEM ? 'system' : 'user';
+              setSearchParams({ from: fromValue });
               setCurrentTab(tab.value);
               setCurrentPage(1);
             }}

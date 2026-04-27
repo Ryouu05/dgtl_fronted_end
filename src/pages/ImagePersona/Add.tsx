@@ -45,7 +45,6 @@ interface FigureAddFormData {
   name: string;
   gender: FigureGender;
   description: string;
-  aiPrompt: string;
   imageFile: File | null;
   removeBackground: boolean;
   createType: CreateType;
@@ -179,12 +178,6 @@ export default function FigureAdd() {
 
   // 鏂囨绠＄悊閰嶇疆
   const [scriptConfig, setScriptConfig] = useState({
-    avatarPrompts: {
-      idle: '专业主播风格，动作自然流畅，表情生动亲切',
-      greeting: '友好打招呼，表情热情自然，手势得体大方',
-      explaining: '专业讲解风格，条理清晰明了，手势配合讲解内容',
-      custom: '个性化动作设计，突出特色和亮点'
-    },
     videoTriggers: {
       idle: '',
       greeting: '你好,打招呼,哈喽',
@@ -197,7 +190,6 @@ export default function FigureAdd() {
     name: '',
     gender: 'female',
     description: '',
-    aiPrompt: '',
     imageFile: null,
     removeBackground: false,
     createType: CREATE_TYPE.AI,
@@ -330,23 +322,8 @@ export default function FigureAdd() {
       try {
         const config = await fetchScriptManagementData();
         setScriptConfig({
-          avatarPrompts: config.avatarPrompts,
           videoTriggers: config.videoTriggers
         });
-
-        // 濡傛灉AI鎻愮ず璇嶄负绌猴紝浣跨敤鏂囨绠＄悊鐨勯厤缃?
-        if (!formData.aiPrompt || formData.aiPrompt.trim() === '') {
-          const defaultPrompt = [
-            config.avatarPrompts.idle,
-            config.avatarPrompts.greeting,
-            config.avatarPrompts.explaining,
-            config.avatarPrompts.custom
-          ].filter(Boolean).join('; ');
-
-          if (defaultPrompt) {
-            updateField('aiPrompt', defaultPrompt);
-          }
-        }
       } catch (error) {
         console.error('鍔犺浇鏂囨閰嶇疆澶辫触锛屼娇鐢ㄩ粯璁ゅ€?', error);
       }
@@ -567,7 +544,6 @@ export default function FigureAdd() {
         name: formData.name,
         gender: formData.gender,
         description: formData.description,
-        aiPrompt: formData.aiPrompt,
         imageFile: formData.imageFile,
         imageUrl: formData.createType === CREATE_TYPE.AI ? aiImageUploadUrl : '',
         removeBackground: formData.removeBackground,
@@ -753,25 +729,6 @@ export default function FigureAdd() {
               </button>
             )}
           </div>
-
-          {showUploadOption && formData.createType === CREATE_TYPE.AI && (
-            <div className="form-group">
-              <label htmlFor="ai-prompt" className="form-label">AI 提示词</label>
-              <textarea
-                id="ai-prompt"
-                className="form-textarea"
-                placeholder={`默认：待机动作“${scriptConfig.avatarPrompts.idle}”；打招呼“${scriptConfig.avatarPrompts.greeting}”；讲解“${scriptConfig.avatarPrompts.explaining}”；特定动作“${scriptConfig.avatarPrompts.custom}”`}
-                value={formData.aiPrompt}
-                onChange={(event) => updateField('aiPrompt', event.target.value)}
-                rows={3}
-                maxLength={500}
-              />
-              <div className="form-hint">
-                提示词将用于指导 AI 生成四组动作视频的风格和表达。
-                <span className="char-count">{formData.aiPrompt.length}/500</span>
-              </div>
-            </div>
-          )}
 
           <div className="form-group">
             <label className="form-label">

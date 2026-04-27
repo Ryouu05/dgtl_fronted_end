@@ -263,11 +263,17 @@
       background: rgba(0, 0, 0, 0.01);
     }
 
+    // 限制视频预览容器大小
+    max-width: 800px;
+    margin: 0 auto;
+
     video {
       width: 100%;
+      max-width: 800px;
       display: block;
       aspect-ratio: 16 / 9;
       background: #101826;
+      margin: 0 auto;
     }
   }
 

@@ -126,5 +126,6 @@ export function syncCurrentUserProfile(profile: {
 
 export function logout(): void {
   clearAuthStorage();
-  window.location.href = "/#/login";
+  // 使用 replace 避免返回按钮回到之前的页面，并强制重新加载
+  window.location.replace("/#/login");
 }

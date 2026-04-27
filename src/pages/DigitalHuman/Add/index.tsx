@@ -144,10 +144,20 @@ export default function DigitalHumanAdd() {
   }, [isAdminUser, isEdit, ownerType]);
 
   useEffect(() => {
-    // 鍚堝苟椤垫墍闇€鐨勫叏閮ㄥ€欓€夎祫婧愪竴娆℃€х敱 service 杩斿洖锛岄〉闈㈠彧璐熻矗灞曠ず
+    // 管理员为用户创建数字人但还没选择用户时，不加载资源
+    if (isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId) {
+      setFigures([]);
+      setBackgrounds([]);
+      setVoices([]);
+      setKnowledgeOptions([]);
+      setResourceOptions([]);
+      return;
+    }
+
+    // 合并页面所需的所有可选资源一次性由 service 返回，页面只负责展示
     const loadResources = async () => {
       try {
-        const data = await fetchDigitalHumanResourceViewData(resourceTab, isAdminUser);
+        const data = await fetchDigitalHumanResourceViewData(resourceTab, isAdminUser, selectedUserId);
         setFigures(data.figures);
         setBackgrounds(data.backgrounds);
         setVoices(data.voices);
@@ -164,7 +174,7 @@ export default function DigitalHumanAdd() {
     };
 
     void loadResources();
-  }, [isAdminUser, resourceTab]);
+  }, [isAdminUser, isEdit, ownerType, selectedUserId, resourceTab]);
 
   useEffect(() => {
     if (!isEdit || !id) {
@@ -513,11 +523,43 @@ export default function DigitalHumanAdd() {
           <div className="form-section">
             <div className="section-title">资源所有者</div>
             <div className="owner-type-wrapper">
-              <button type="button" className={`type-option ${ownerType === 'system' ? 'active' : ''}`} onClick={() => setOwnerType('system')}>
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
+                onClick={() => {
+                  setOwnerType('system');
+                  setSelectedUserId('');
+                  // 切换到系统资源时清空已选资源
+                  setFormData((prev) => ({
+                    ...prev,
+                    figure: '',
+                    background: '',
+                    voice: '',
+                    knowledgeBases: [],
+                    resourceLibraries: [],
+                  }));
+                }}
+              >
                 <i className="fas fa-globe"></i>
                 <span>公共资源</span>
               </button>
-              <button type="button" className={`type-option ${ownerType === 'user' ? 'active' : ''}`} onClick={() => setOwnerType('user')}>
+              <button
+                type="button"
+                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
+                onClick={() => {
+                  setOwnerType('user');
+                  setSelectedUserId('');
+                  // 切换到用户资源时清空已选资源
+                  setFormData((prev) => ({
+                    ...prev,
+                    figure: '',
+                    background: '',
+                    voice: '',
+                    knowledgeBases: [],
+                    resourceLibraries: [],
+                  }));
+                }}
+              >
                 <i className="fas fa-user"></i>
                 <span>指定用户</span>
               </button>
@@ -525,7 +567,21 @@ export default function DigitalHumanAdd() {
             {ownerType === 'user' && (
               <div className="form-group" style={{ marginTop: '16px' }}>
                 <label className="form-label">用户 <span className="required">*</span></label>
-                <FormSelect value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)}>
+                <FormSelect
+                  value={selectedUserId}
+                  onChange={(e) => {
+                    setSelectedUserId(e.target.value);
+                    // 切换用户时清空已选资源
+                    setFormData((prev) => ({
+                      ...prev,
+                      figure: '',
+                      background: '',
+                      voice: '',
+                      knowledgeBases: [],
+                      resourceLibraries: [],
+                    }));
+                  }}
+                >
                   <option value="">请选择用户</option>
                   {userList.map((user) => (
                     <option key={user.id} value={user.id}>
@@ -588,24 +644,42 @@ export default function DigitalHumanAdd() {
           <div className="section-title">形象与声音</div>
           <div className="form-group">
             <label className="form-label">选择形象 <span className="required">*</span></label>
-            <FormSelect value={formData.figure} onChange={(e) => updateField('figure', e.target.value)}>
-              <option value="">请选择形象</option>
-              {figures.map((figure) => <option key={figure.id} value={figure.id}>{figure.name}</option>)}
-            </FormSelect>
+            {figures.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
+            ) : figures.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
+            ) : (
+              <FormSelect value={formData.figure} onChange={(e) => updateField('figure', e.target.value)}>
+                <option value="">请选择形象</option>
+                {figures.map((figure) => <option key={figure.id} value={figure.id}>{figure.name}</option>)}
+              </FormSelect>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">选择背景 <span className="required">*</span></label>
-            <FormSelect value={formData.background} onChange={(e) => updateField('background', e.target.value)}>
-              <option value="">请选择背景</option>
-              {backgrounds.map((background) => <option key={background.id} value={background.id}>{getBackgroundOptionText(background)}</option>)}
-            </FormSelect>
+            {backgrounds.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
+            ) : backgrounds.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
+            ) : (
+              <FormSelect value={formData.background} onChange={(e) => updateField('background', e.target.value)}>
+                <option value="">请选择背景</option>
+                {backgrounds.map((background) => <option key={background.id} value={background.id}>{getBackgroundOptionText(background)}</option>)}
+              </FormSelect>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">选择声音 <span className="required">*</span></label>
-            <FormSelect value={formData.voice} onChange={(e) => updateField('voice', e.target.value)}>
-              <option value="">请选择声音</option>
-              {voices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
-            </FormSelect>
+            {voices.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
+            ) : voices.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
+            ) : (
+              <FormSelect value={formData.voice} onChange={(e) => updateField('voice', e.target.value)}>
+                <option value="">请选择声音</option>
+                {voices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
+              </FormSelect>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">语速</label>
@@ -679,18 +753,30 @@ export default function DigitalHumanAdd() {
 
           <div className="form-group">
             <label className="form-label">关联知识库</label>
-            <div className="checkbox-group">
-              {renderSelectedSummary(selectedKnowledgeOptions, 'knowledgeBases', '当前还没有关联知识库')}
-              {renderKnowledgeSelector()}
-            </div>
+            {knowledgeOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
+            ) : knowledgeOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
+            ) : (
+              <div className="checkbox-group">
+                {renderSelectedSummary(selectedKnowledgeOptions, 'knowledgeBases', '当前还没有关联知识库')}
+                {renderKnowledgeSelector()}
+              </div>
+            )}
           </div>
 
           <div className="form-group">
             <label className="form-label">关联资源库</label>
-            <div className="checkbox-group">
-              {renderSelectedSummary(selectedResourceOptions, 'resourceLibraries', '当前还没有关联资源库')}
-              {renderResourceSelector()}
-            </div>
+            {resourceOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
+            ) : resourceOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
+              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
+            ) : (
+              <div className="checkbox-group">
+                {renderSelectedSummary(selectedResourceOptions, 'resourceLibraries', '当前还没有关联资源库')}
+                {renderResourceSelector()}
+              </div>
+            )}
           </div>
         </div>
 

@@ -11,6 +11,7 @@ import {
 } from '@/services/user.service';
 import type { UserListItem } from '@/types/user.types';
 import { isAdmin } from '@/utils/auth';
+import { getFullImageUrl } from '@/utils/image';
 import './User.scss';
 
 export default function UserManagement() {
@@ -287,7 +288,7 @@ export default function UserManagement() {
                   <div className="user-cell">
                     <div className="user-avatar">
                       <img
-                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.code}`}
+                        src={getFullImageUrl(user.avatarUrl) || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user.code || user.name || user.id)}`}
                         alt="avatar"
                       />
                     </div>

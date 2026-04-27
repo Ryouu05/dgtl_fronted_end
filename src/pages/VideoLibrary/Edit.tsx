@@ -9,7 +9,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
-import { GetLibraryList } from '@/api/resourceLibrary';
+import { GetLibrary } from '@/api/resourceLibrary';
 import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
@@ -28,20 +28,13 @@ export default function VideoLibraryEdit() {
   const loadLibraryDetails = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await GetLibraryList(
-        { page: 1, pageSize: 1 },
-        LibraryType.VIDEO,
-        isAdmin()
-      );
+      const res = await GetLibrary({ id }, LibraryType.VIDEO);
 
-      if (res?.code === 200 && res?.result?.records) {
-        const library = res.result.records.find(lib => lib.id === id);
-        if (library) {
-          setLibraryData(library);
-        } else {
-          show('未找到该资源库', { type: 'error' });
-          navigate(`/resource-library/video?from=${fromParam}`);
-        }
+      if (res?.code === 200 && res?.result) {
+        setLibraryData(res.result);
+      } else {
+        show('未找到该资源库', { type: 'error' });
+        navigate(`/resource-library/video?from=${fromParam}`);
       }
     } catch (error) {
       console.error('加载资源库详情失败:', error);

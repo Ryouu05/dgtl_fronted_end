@@ -100,6 +100,16 @@
     color: oklch(var(--bc));
   }
 
+  .preview-doc-warning {
+    margin: 16px 16px 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+  }
+
   .preview-docx {
     padding: 24px;
     background: #f3f4f8;

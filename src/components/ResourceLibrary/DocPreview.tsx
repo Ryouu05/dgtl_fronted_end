@@ -15,7 +15,7 @@ type PreviewState =
   | { kind: 'error'; message: string }
   | { kind: 'pdf'; url: string }
   | { kind: 'text'; content: string }
-  | { kind: 'docx' }
+  | { kind: 'docx'; sourceExt: 'doc' | 'docx' }
   | { kind: 'sheet'; rows: string[][] };
 
 function getFileExtension(file: DocFile): string {
@@ -64,20 +64,35 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
           return;
         }
 
-        if (extension === 'docx') {
+        if (extension === 'docx' || extension === 'doc') {
           const buffer = await response.arrayBuffer();
           if (cancelled) {
             return;
           }
-          setPreviewState({ kind: 'docx' });
+          setPreviewState({
+            kind: 'docx',
+            sourceExt: extension === 'doc' ? 'doc' : 'docx',
+          });
           requestAnimationFrame(async () => {
             if (!docxContainerRef.current || cancelled) {
               return;
             }
             docxContainerRef.current.innerHTML = '';
-            await renderAsync(buffer, docxContainerRef.current, undefined, {
-              inWrapper: false,
-            });
+            try {
+              await renderAsync(buffer, docxContainerRef.current, undefined, {
+                inWrapper: false,
+              });
+            } catch (error) {
+              if (!cancelled) {
+                setPreviewState({
+                  kind: 'error',
+                  message:
+                    extension === 'doc'
+                      ? 'DOC 文件已按 DOCX 方式尝试预览，但当前文件仍无法正常渲染'
+                      : (error instanceof Error ? error.message : '文档预览失败'),
+                });
+              }
+            }
           });
           return;
         }
@@ -141,7 +156,16 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
           {previewState.kind === 'text' && (
             <pre className="preview-text">{previewState.content || '文档内容为空'}</pre>
           )}
-          {previewState.kind === 'docx' && <div className="preview-docx" ref={docxContainerRef} />}
+          {previewState.kind === 'docx' && (
+            <>
+              {previewState.sourceExt === 'doc' && (
+                <div className="preview-doc-warning">
+                  当前为 `.doc` 老格式，已按 `docx` 方式尝试预览，显示效果可能不完整。
+                </div>
+              )}
+              <div className="preview-docx" ref={docxContainerRef} />
+            </>
+          )}
           {previewState.kind === 'sheet' && (
             <div className="preview-sheet-wrapper">
               <table className="preview-sheet">

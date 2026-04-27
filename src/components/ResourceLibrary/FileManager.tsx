@@ -44,7 +44,7 @@ type ConfigState = {
 const allowedDocExts = ['.pdf', '.doc', '.docx', '.txt', '.xls', '.xlsx'];
 const allowedDocAccept =
   '.pdf,.doc,.docx,.txt,.xls,.xlsx,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const inlinePreviewDocExts = ['pdf', 'txt', 'md', 'docx', 'xlsx', 'xls'];
+const inlinePreviewDocExts = ['pdf', 'txt', 'md', 'doc', 'docx', 'xlsx', 'xls'];
 
 function getConfigFromFile(file: VideoFile | DocFile): ConfigState {
   const rawConfig = (file as VideoFile).config || (file as DocFile).config;
@@ -351,33 +351,31 @@ export default function FileManager({
     try {
       const fileUrl = getFullImageUrl(file.fileUrl);
 
-      if (isVideo) {
-        try {
-          const response = await fetch(fileUrl);
-          if (!response.ok) {
-            throw new Error('下载失败');
-          }
-          const blob = await response.blob();
-          const blobUrl = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = blobUrl;
-          a.download = file.originalName || file.name;
-          a.click();
-          window.URL.revokeObjectURL(blobUrl);
-        } catch (fetchError) {
-          console.warn('fetch 下载失败，改用直接下载', fetchError);
-          const a = document.createElement('a');
-          a.href = fileUrl;
-          a.download = file.originalName || file.name;
-          a.target = '_blank';
-          a.click();
+      // 优先使用 fetch + blob 方式下载，避免打开新窗口
+      try {
+        const response = await fetch(fileUrl);
+        if (!response.ok) {
+          throw new Error('下载失败');
         }
-      } else {
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = file.originalName || file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(blobUrl);
+      } catch (fetchError) {
+        console.warn('fetch 下载失败，改用直接下载', fetchError);
+        // 降级方案：直接使用 a 标签下载，不设置 target
         const a = document.createElement('a');
         a.href = fileUrl;
         a.download = file.originalName || file.name;
-        a.target = '_blank';
+        // 不设置 target，让它在当前页面下载
+        document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
       }
     } catch (error) {
       console.error('下载失败', error);

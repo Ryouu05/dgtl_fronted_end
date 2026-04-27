@@ -64,6 +64,32 @@ const filterItemsByOwner = <T extends { userId: string }>(
   });
 };
 
+const filterAssignableItems = <T extends { userId: string }>(
+  items: T[],
+  isAdminUser: boolean,
+  resourceTab: DigitalHumanOwnerType,
+  selectedUserId?: string,
+): T[] => {
+  if (resourceTab === 'system') {
+    return filterItemsByOwner(items, 'system');
+  }
+
+  const normalizedSelectedUserId = selectedUserId?.trim() || '';
+
+  if (isAdminUser) {
+    if (!normalizedSelectedUserId) {
+      return filterItemsByOwner(items, 'system');
+    }
+
+    return items.filter((item) => {
+      const ownerId = item.userId.trim();
+      return ownerId === '' || ownerId === normalizedSelectedUserId;
+    });
+  }
+
+  return items;
+};
+
 const extractRecords = <T>(value: unknown): T[] => {
   if (!value || typeof value !== 'object') {
     return [];
@@ -246,10 +272,17 @@ export const fetchDigitalHumanFormData = async (
 export const fetchDigitalHumanResourceViewData = async (
   resourceTab: DigitalHumanOwnerType,
   isAdminUser: boolean,
+  selectedUserId?: string,
 ): Promise<DigitalHumanResourceViewData> => {
-  // 普通用户和管理员都需要同时看到公共资源和用户资源
-  // 这样在编辑用户数字人时，管理员可以选择公共资源进行关联
-  const tabsToFetch = ['system', 'user'] as const;
+  // 管理员新建系统数字人：只显示系统资源
+  // 管理员为用户创建数字人：显示系统资源 + 该用户的资源
+  // 普通用户：显示系统资源 + 自己的资源
+  const tabsToFetch: Array<'system' | 'user'> = ['system'];
+
+  // 如果是为用户创建数字人（有selectedUserId），或者普通用户，才加载用户资源
+  if (selectedUserId || (!isAdminUser && resourceTab === 'user')) {
+    tabsToFetch.push('user');
+  }
 
   // 为每个tab创建一组请求
   const allResults = await Promise.all(
@@ -329,12 +362,18 @@ export const fetchDigitalHumanResourceViewData = async (
     ].forEach(item => resourceMap.set(item.id, item));
   });
 
+  const allFigures = Array.from(figuresMap.values());
+  const allBackgrounds = Array.from(backgroundsMap.values());
+  const allVoices = Array.from(voicesMap.values());
+  const allKnowledgeOptions = Array.from(knowledgeMap.values());
+  const allResourceOptions = Array.from(resourceMap.values());
+
   return {
-    figures: Array.from(figuresMap.values()),
-    backgrounds: Array.from(backgroundsMap.values()),
-    voices: Array.from(voicesMap.values()),
-    knowledgeOptions: Array.from(knowledgeMap.values()),
-    resourceOptions: Array.from(resourceMap.values()),
+    figures: filterAssignableItems(allFigures, isAdminUser, resourceTab, selectedUserId),
+    backgrounds: filterAssignableItems(allBackgrounds, isAdminUser, resourceTab, selectedUserId),
+    voices: filterAssignableItems(allVoices, isAdminUser, resourceTab, selectedUserId),
+    knowledgeOptions: filterAssignableItems(allKnowledgeOptions, isAdminUser, resourceTab, selectedUserId),
+    resourceOptions: filterAssignableItems(allResourceOptions, isAdminUser, resourceTab, selectedUserId),
   };
 };
 

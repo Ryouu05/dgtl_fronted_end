@@ -50,7 +50,7 @@ const normalizeListResult = (
   const totalValue = Number(resultRecord.total ?? resultRecord.totalCount ?? records.length);
   const pageValue = Number(resultRecord.page ?? resultRecord.pageNum ?? 1);
   const pageSizeValue = Number(
-    resultRecord.pageSize ?? resultRecord.page_size ?? (records.length || 10),
+    resultRecord.pageSize ?? resultRecord.page_size ?? 10,
   );
 
   const result: ApplicationListDto = {
@@ -60,7 +60,7 @@ const normalizeListResult = (
     data: records,
     total: Number.isFinite(totalValue) ? totalValue : records.length,
     page: Number.isFinite(pageValue) ? pageValue : 1,
-    pageSize: Number.isFinite(pageSizeValue) ? pageSizeValue : (records.length || 10),
+    pageSize: Number.isFinite(pageSizeValue) ? pageSizeValue : 10,
   };
 
   return {

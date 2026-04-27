@@ -182,11 +182,7 @@ export const toCreateBackgroundPayload = (
   }
 
   if (hasOwn(record, 'userId')) {
-    const userId = pickString(record, ['userId']);
-    // 只有当userId是非空字符串时才添加到payload
-    if (userId !== '') {
-      payload.userId = userId;
-    }
+    payload.userId = pickString(record, ['userId']);
   }
 
   return payload;

@@ -124,7 +124,8 @@
   }
 
   .btn-import,
-  .btn-download-tpl {
+  .btn-download-tpl,
+  .btn-add-qa {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -157,6 +158,17 @@
     &:hover {
       background: rgba(96, 93, 255, 0.2);
       border-color: #605DFF;
+    }
+  }
+
+  .btn-add-qa {
+    background: #605DFF;
+    color: #ffffff;
+
+    &:hover {
+      background: #5048e8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(96, 93, 255, 0.3);
     }
   }
 
@@ -419,6 +431,18 @@
   // =====================
   // 文档管理区域
   // =====================
+  .doc-management {
+    .doc-count {
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.5);
+      // 亮色模式
+      [data-theme="light"] & {
+        color: rgba(0, 0, 0, 0.5);
+      }
+    }
+  }
+
   .doc-upload-area {
     margin-bottom: 20px;
   }

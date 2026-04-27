@@ -141,7 +141,7 @@ const normalizeListResult = <T>(
   const pageSizeValue = pickNumber(
     resultRecord,
     ['pageSize'],
-    records.length || 10,
+    10,
   );
 
   const result: ResourceLibraryListDto<T> = {

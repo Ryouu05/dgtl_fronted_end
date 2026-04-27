@@ -35,6 +35,7 @@ export default function QaDetail() {
   const [isAllSelected, setIsAllSelected] = useState(false);
   const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
   const backToList = `/knowledge/qa?from=${fromParam}`;
+  const editPagePath = `/knowledge/edit/${id}?from=${fromParam}`;
 
   const loadData = async (withLoading = false) => {
     if (!id) {
@@ -260,9 +261,14 @@ export default function QaDetail() {
           </div>
         </div>
         {canManageKnowledge && (
-          <button className="btn-primary" onClick={handleAdd}>
-            <i className="fas fa-plus"></i> 新增问答
-          </button>
+          <div className="header-actions">
+            <Link to={editPagePath} className="btn-secondary">
+              <i className="fas fa-pen"></i> 编辑知识库
+            </Link>
+            <button className="btn-primary" onClick={handleAdd}>
+              <i className="fas fa-plus"></i> 新增问答
+            </button>
+          </div>
         )}
       </div>
 

@@ -1,4 +1,4 @@
-// @ts-expect-error 本地 JS 请求封装暂无独立类型声明
+﻿// @ts-expect-error 本地 JS 请求封装暂无独立类型声明
 import { del, get, post } from '@/api/axios-init.js';
 import {
   mapDocKnowledgeDto,
@@ -114,7 +114,7 @@ const normalizeListResult = <T>(
   const pageSizeValue = pickNumber(
     resultRecord,
     ['pageSize'],
-    records.length || 10,
+    10,
   );
 
   const result: KnowledgeListDto<T> = {
@@ -161,28 +161,32 @@ const normalizeIdResult = (
 
 export const GetDocKnowledgeList = async (params?: Params) =>
   normalizeListResult<DocKnowledgeDto>(
-    await get('/kb/documents/list', params) as KnowledgeEnvelope<unknown>,
+    await get('/DocKnowledge/list', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
 export const GetDocKnowledge = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get(`/kb/documents/${params.id}`) as KnowledgeEnvelope<unknown>,
+    await get('/DocKnowledge/get', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
 export const GetDocKnowledgeFileList = async (params: {
   kbId?: string;
   id?: string;
+  withContent?: boolean;
 }) =>
   normalizeListResult<DocKnowledgeFileDto>(
-    await get(`/kb/chunks/document/${params.kbId || params.id || ''}`) as KnowledgeEnvelope<unknown>,
+    await get('/DocKnowledge/fileList', {
+      kbId: params.kbId || params.id || '',
+      ...(params.withContent ? { withContent: true } : {}),
+    }) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeFileDto,
   );
 
 export const GetDocKnowledgeFull = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get(`/kb/documents/${params.id}/full`) as KnowledgeEnvelope<unknown>,
+    await get('/DocKnowledge/get', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
@@ -205,13 +209,22 @@ export const SaveDocKnowledge = async (
 ) =>
   normalizeIdResult(
     await post(
-      '/kb/documents',
+      '/DocKnowledge/save',
       toCreateKnowledgePayload(data),
     ) as KnowledgeEnvelope<unknown>,
   );
 
+export const UpdateDocKnowledge = (
+  data: Params | UpdateKnowledgePayload,
+) => post('/DocKnowledge/update', toUpdateKnowledgePayload(data));
+
 export const RemoveDocKnowledge = (data: { id: string }) =>
-  del(`/kb/documents/${data.id}`);
+  post('/DocKnowledge/remove', data);
+
+export const ToggleDocKnowledgeStatus = (data: {
+  id: string;
+  status: number;
+}) => post('/DocKnowledge/toggleStatus', data);
 
 export const UploadDocKnowledgeFile = async (
   data: FormData,
@@ -222,7 +235,7 @@ export const UploadDocKnowledgeFile = async (
   );
 
 export const RemoveDocKnowledgeFile = (data: { id: string }) =>
-  del(`/kb/documents/${data.id}`);
+  post('/DocKnowledge/removeFile', data);
 
 export const GetQAKnowledgeList = async (params?: Params) =>
   normalizeListResult<QaKnowledgeDto>(

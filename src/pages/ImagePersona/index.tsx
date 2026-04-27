@@ -8,7 +8,6 @@ import Pagination from '@/components/Pagination';
 import '@/components/Pagination/index.scss';
 import {
   deleteFigure,
-  fetchFigureEditViewData,
   fetchFigureListViewData,
   fetchFigureTaskStatus,
   toggleFigureEnabled,
@@ -30,7 +29,7 @@ export default function FigureList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize] = useState(12);
   const [total, setTotal] = useState(0);
   const [figureData, setFigureData] = useState<FigureListItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -202,21 +201,7 @@ export default function FigureList() {
       return;
     }
 
-    try {
-      const detail = await fetchFigureEditViewData(figure.id);
-      const videos = Object.values(detail.videosMap).flat();
-      const hasUnprocessedVideo = videos.some((video) => !video.movUrl?.trim() && !video.zipUrl?.trim());
-
-      if (hasUnprocessedVideo) {
-        toast.show('动作视频仍在后台处理中，处理完成后才能进入编辑页面', 'info');
-        return;
-      }
-
-      navigate(`/avatar/edit/${figure.id}?from=${currentTab}`);
-    } catch (error) {
-      console.error('检查形象处理状态失败:', error);
-      toast.show('暂时无法确认视频处理状态，请稍后重试', 'error');
-    }
+    navigate(`/avatar/edit/${figure.id}?from=${currentTab}`);
   };
 
   const totalPages = Math.ceil(total / pageSize);

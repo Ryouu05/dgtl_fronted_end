@@ -9,8 +9,8 @@
   // 声音卡片网格
   .voice-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
 
     // 当列表为空时，居中显示空状态
     &.empty-container {
@@ -28,8 +28,8 @@
       [data-theme="light"] & {
         background: rgba(0, 0, 0, 0.02);
       }
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 14px;
+      padding: 16px;
       transition: all 0.2s ease;
       cursor: pointer;
 
@@ -56,24 +56,24 @@
       .voice-icon-wrapper {
         display: flex;
         justify-content: center;
-        margin-bottom: 16px;
+        margin-bottom: 12px;
 
         .voice-preview-image {
-          width: 80px;
-          height: 80px;
+          width: 64px;
+          height: 64px;
           border-radius: 50%;
           object-fit: cover;
           border: 2px solid rgba(96, 93, 255, 0.2);
         }
 
         .voice-icon {
-          width: 64px;
-          height: 64px;
+          width: 56px;
+          height: 56px;
           border-radius: 50%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 28px;
+          font-size: 24px;
 
           &.female {
             background: rgba(236, 72, 153, 0.15);
@@ -97,11 +97,12 @@
         .voice-title-row {
           display: flex;
           justify-content: space-between;
-          align-items: center;
+          align-items: flex-start;
           gap: 8px;
+          flex-direction: column;
 
           .voice-name {
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 600;
             color: oklch(var(--bc));
             margin: 0;
@@ -113,8 +114,9 @@
           .voice-badges,
           .status-badges {
             display: flex;
-            gap: 12px;
+            gap: 8px;
             align-items: center;
+            flex-wrap: wrap;
           }
 
           .voice-type-badge,
@@ -122,7 +124,7 @@
           .voice-clone-badge {
             padding: 4px 10px;
             border-radius: 6px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 500;
             white-space: nowrap;
 
@@ -164,7 +166,7 @@
         }
 
         .voice-desc {
-          font-size: 13px;
+          font-size: 12px;
           color: rgba(255, 255, 255, 0.6);
           // 亮色模式
           [data-theme="light"] & {
@@ -172,17 +174,17 @@
           }
           margin: 0;
           line-height: 1.5;
-          margin-bottom: 12px;
+          margin-bottom: 8px;
         }
 
         .voice-audition {
           display: flex;
           align-items: center;
           gap: 8px;
-          padding: 10px 12px;
+          padding: 8px 10px;
           background: rgba(96, 93, 255, 0.1);
           border-radius: 8px;
-          margin-bottom: 12px;
+          margin-bottom: 8px;
           border-left: 3px solid #605DFF;
 
           i {
@@ -192,7 +194,7 @@
 
           span {
             color: rgba(255, 255, 255, 0.9);
-            font-size: 13px;
+            font-size: 12px;
             font-style: italic;
             line-height: 1.4;
             flex: 1;
@@ -206,7 +208,7 @@
         align-items: center;
         gap: 12px;
         margin-top: auto;
-        padding-top: 12px;
+        padding-top: 10px;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
 
         [data-theme="light"] & {
@@ -215,17 +217,17 @@
 
         .action-group {
           display: flex;
-          gap: 8px;
+          gap: 6px;
         }
 
         .action-btn {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 8px 16px;
+          padding: 8px 12px;
           border-radius: 8px;
           border: none;
-          font-size: 14px;
+          font-size: 12px;
           font-weight: 500;
           cursor: pointer;
           transition: all 0.2s ease;
@@ -268,9 +270,9 @@
           }
 
           &.icon-btn {
-            padding: 8px;
-            width: 36px;
-            height: 36px;
+            padding: 6px;
+            width: 32px;
+            height: 32px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -296,6 +298,36 @@
           }
         }
       }
+    }
+  }
+
+  @media (max-width: 1600px) {
+    .voice-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 1280px) {
+    .voice-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 960px) {
+    .voice-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .voice-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .voice-grid {
+      grid-template-columns: 1fr;
     }
   }
 }

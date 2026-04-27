@@ -71,6 +71,7 @@ export default function Profile() {
   const userId = profileForm.id || getCurrentUserId();
   const basicInfoReady = !profileLoading && !!userId;
   const appKeyDisplayValue = appKeyLoading ? '加载中...' : appKey || '未获取到';
+  const backPath = isAdmin ? '/dashboard' : '/home';
 
   const avatarUrl = useMemo(() => {
     if (profileForm.avatarUrl.trim()) {
@@ -105,7 +106,7 @@ export default function Profile() {
         avatarUrl: user.avatarUrl || '',
         phone: user.phone || '',
         email: user.email || '',
-        role: String(user.role ?? prev.role ?? 'user'),
+        role: user.role === 0 || String(user.role) === '0' ? 'admin' : 'user',
       }));
     } catch (error: any) {
       show(error?.message || '加载个人信息失败', { type: 'error' });
@@ -453,7 +454,7 @@ export default function Profile() {
 
       <div className="page-header">
         <div className="header-left">
-          <Link to="/dashboard" className="back-link">
+          <Link to={backPath} className="back-link">
             <i className="fas fa-arrow-left"></i>
             <span>返回</span>
           </Link>

@@ -36,7 +36,7 @@ const normalizeListResult = (
   const records = pickArray(sourceResult).map((item) => mapUserDto(item));
   const totalValue = Number(resultRecord.total ?? records.length);
   const pageValue = Number(resultRecord.page ?? 1);
-  const pageSizeValue = Number(resultRecord.pageSize ?? (records.length || 10));
+  const pageSizeValue = Number(resultRecord.pageSize ?? 10);
 
   const result: UserListDto = {
     records,
@@ -45,7 +45,7 @@ const normalizeListResult = (
     data: records,
     total: Number.isFinite(totalValue) ? totalValue : records.length,
     page: Number.isFinite(pageValue) ? pageValue : 1,
-    pageSize: Number.isFinite(pageSizeValue) ? pageSizeValue : (records.length || 10),
+    pageSize: Number.isFinite(pageSizeValue) ? pageSizeValue : 10,
   };
 
   return {

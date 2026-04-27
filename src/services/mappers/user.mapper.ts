@@ -124,6 +124,7 @@ export const mapUserListItem = (user: UserDto): UserListItem => ({
   id: user.id,
   name: user.name,
   code: user.code || user.username,
+  avatarUrl: user.avatarUrl,
   phone: user.phone,
   email: user.email,
   role: user.role,

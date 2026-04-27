@@ -22,7 +22,7 @@ import type {
 import { isAdmin } from '@/utils/auth';
 import { ACTION_TYPE, ACTION_TYPE_LABELS, CREATE_TYPE, type ActionType } from '@/utils/constants';
 import { getFullImageUrl } from '@/utils/image';
-import { getDeviceOptimalVideoUrl } from '@/utils/videoHelper';
+import { canPlayOnCurrentDevice, getDeviceOptimalVideoUrl } from '@/utils/videoHelper';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';
 
@@ -67,6 +67,11 @@ export default function FigureEdit() {
     }
 
     return getFullImageUrl(getDeviceOptimalVideoUrl(video.videoUrl, video.movUrl));
+  }, []);
+
+  const getVideoPreviewState = useCallback((video: FigureVideoItem) => {
+    const rawVideoUrl = video.localPreviewUrl || video.videoUrl;
+    return canPlayOnCurrentDevice(rawVideoUrl, video.movUrl);
   }, []);
 
   const mergeVideoDrafts = useCallback(
@@ -570,24 +575,46 @@ export default function FigureEdit() {
                               <div
                                 className="video-thumbnail video-thumbnail-clickable"
                                 onClick={() => {
+                                  const previewState = getVideoPreviewState(video);
+                                  if (!previewState.canPlay) {
+                                    show(
+                                      previewState.reason || '当前浏览器暂不支持该视频预览，请保存后等待转码完成',
+                                      { type: previewState.isTranscoding ? 'info' : 'warning' },
+                                    );
+                                    return;
+                                  }
+
                                   if (video.localPreviewUrl || video.videoUrl || video.movUrl) {
                                     setPreviewVideo(video);
                                   }
                                 }}
                               >
-                                {video.localPreviewUrl || video.videoUrl || video.movUrl ? (
-                                  <>
-                                    <video
-                                      src={getVideoPreviewSrc(video)}
-                                      className="video-thumb-player"
-                                      muted
-                                      playsInline
-                                      webkit-playsinline="true"
-                                      preload="metadata"
-                                    />
-                                    <i className="fas fa-play video-icon"></i>
-                                  </>
-                                ) : (
+                                {video.localPreviewUrl || video.videoUrl || video.movUrl ? (() => {
+                                  const previewState = getVideoPreviewState(video);
+
+                                  if (!previewState.canPlay) {
+                                    return (
+                                      <div className="video-thumb-placeholder">
+                                        <i className={`fas ${previewState.isTranscoding ? 'fa-spinner fa-spin' : 'fa-film'}`}></i>
+                                        <span>{previewState.reason || '当前浏览器暂不支持预览'}</span>
+                                      </div>
+                                    );
+                                  }
+
+                                  return (
+                                    <>
+                                      <video
+                                        src={getVideoPreviewSrc(video)}
+                                        className="video-thumb-player"
+                                        muted
+                                        playsInline
+                                        webkit-playsinline="true"
+                                        preload="metadata"
+                                      />
+                                      <i className="fas fa-play video-icon"></i>
+                                    </>
+                                  );
+                                })() : (
                                   <div className="video-thumb-placeholder">
                                     <i className="fas fa-film"></i>
                                     <span>待保存</span>
@@ -684,13 +711,20 @@ export default function FigureEdit() {
               </button>
             </div>
             <div className="video-preview-player">
-              <video
-                src={getVideoPreviewSrc(previewVideo)}
-                controls
-                autoPlay
-                playsInline
-                webkit-playsinline="true"
-              />
+              {getVideoPreviewState(previewVideo).canPlay ? (
+                <video
+                  src={getVideoPreviewSrc(previewVideo)}
+                  controls
+                  autoPlay
+                  playsInline
+                  webkit-playsinline="true"
+                />
+              ) : (
+                <div className="video-thumb-placeholder">
+                  <i className={`fas ${getVideoPreviewState(previewVideo).isTranscoding ? 'fa-spinner fa-spin' : 'fa-film'}`}></i>
+                  <span>{getVideoPreviewState(previewVideo).reason || '当前浏览器暂不支持该视频预览'}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>

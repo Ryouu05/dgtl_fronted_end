@@ -7,7 +7,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import Confirm from '@/components/Confirm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
 import { useToast } from '@/hooks/useToast';
@@ -62,7 +61,6 @@ export default function LibraryForm({
     initialData?.userId || defaultUserId || (isAdmin ? '' : getCurrentUserId())
   );
   const [loading, setLoading] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
 
   // 加载用户列表
   useEffect(() => {
@@ -160,16 +158,6 @@ export default function LibraryForm({
   };
 
   const handleCancel = () => {
-    const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
-    const listPath = returnPath || defaultPath;
-    if (formData.name || formData.description) {
-      setShowCancelModal(true);
-    } else {
-      navigate(listPath);
-    }
-  };
-
-  const confirmCancel = () => {
     const defaultPath = libraryType === LibraryType.VIDEO ? '/resource-library/video' : '/resource-library/doc';
     const listPath = returnPath || defaultPath;
     navigate(listPath);
@@ -334,18 +322,6 @@ export default function LibraryForm({
           </button>
         </div>
       </form>
-
-      {/* 取消确认弹窗 */}
-      <Confirm
-        open={showCancelModal}
-        title="确认取消"
-        description="您有未保存的内容，确定要取消吗？"
-        cancelText="继续编辑"
-        confirmText="确认取消"
-        variant="danger"
-        onCancel={() => setShowCancelModal(false)}
-        onConfirm={confirmCancel}
-      />
     </div>
   );
 }

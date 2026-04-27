@@ -388,8 +388,8 @@ export const mapDocKnowledgeFileItem = (
   uploadedAt: file.uploadTime,
   status: file.status,
   content: file.content || '',
-  tokenCount: file.fileSize,
-  chunkIndex: file.chunkIndex || 0,
+  tokenCount: file.chunkIndex !== undefined ? file.fileSize : undefined,
+  chunkIndex: file.chunkIndex,
 });
 
 export const mapQaKnowledgeItemDto = (input: unknown): QaKnowledgeItemDto => {

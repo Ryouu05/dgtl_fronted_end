@@ -92,7 +92,7 @@ const normalizeListResult = (
   const records = pickArray(sourceResult).map((item) => mapBackgroundDto(item));
   const totalValue = Number(resultRecord.total ?? records.length);
   const pageValue = Number(resultRecord.page ?? 1);
-  const pageSizeValue = Number(resultRecord.pageSize ?? (records.length || 10));
+  const pageSizeValue = Number(resultRecord.pageSize ?? 10);
 
   const result: BackgroundListDto = {
     records,
@@ -103,7 +103,7 @@ const normalizeListResult = (
     page: Number.isFinite(pageValue) ? pageValue : 1,
     pageSize: Number.isFinite(pageSizeValue)
       ? pageSizeValue
-      : (records.length || 10),
+      : 10,
   };
 
   return {

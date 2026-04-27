@@ -63,7 +63,7 @@ export default function FileCard({
 
   return (
     <div className="file-card">
-      <div className="file-preview">
+      <div className="file-thumb">
         {isVideo && videoFile?.fileUrl ? (
           <video
             src={getFullImageUrl(getDeviceOptimalVideoUrl(videoFile.fileUrl, (videoFile as any).movUrl))}
@@ -90,29 +90,33 @@ export default function FileCard({
         )}
       </div>
 
-      <div className="file-info">
-        <h3 className="file-name" title={file.name}>
-          {file.name}
-        </h3>
-        <div className="file-meta">
-          <span className="file-size">{formatFileSize(file.fileSize)}</span>
-          {isVideo && videoFile?.duration && (
-            <>
-              <span className="separator">·</span>
-              <span className="file-duration">{formatDuration(videoFile.duration)}</span>
-            </>
-          )}
+      <div className="file-main">
+        <div className="file-title-row">
+          <h3 className="file-name" title={file.name}>
+            {file.name}
+          </h3>
+          <span className={`file-status-badge ${file.status === LibraryStatus.ENABLED ? 'enabled' : 'disabled'}`}>
+            {file.status === LibraryStatus.ENABLED ? '已启用' : '已禁用'}
+          </span>
+        </div>
+
+        <div className="file-meta-row">
+          <span className="meta-item">{formatFileSize(file.fileSize)}</span>
+          {isVideo && videoFile?.duration ? (
+            <span className="meta-item">时长 {formatDuration(videoFile.duration)}</span>
+          ) : null}
           {docFile?.pageCount ? (
-            <>
-              <span className="separator">·</span>
-              <span className="file-pages">{docFile.pageCount} 页</span>
-            </>
+            <span className="meta-item">{docFile.pageCount} 页</span>
+          ) : null}
+          {file.originalName && file.originalName !== file.name ? (
+            <span className="meta-item file-original-name" title={file.originalName}>
+              原文件 {file.originalName}
+            </span>
           ) : null}
         </div>
 
         {triggerWords && (
           <div className="file-tags">
-            <i className="fas fa-tags"></i>
             {triggerWords
               .split(',')
               .filter(Boolean)

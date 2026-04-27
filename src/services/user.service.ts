@@ -23,7 +23,7 @@ import type {
 
 const buildListParams = (query: UserListQuery): Record<string, unknown> => {
   const params: Record<string, unknown> = {
-    page: query.page,
+    pageNum: query.page,
     pageSize: query.pageSize,
   };
 
@@ -105,7 +105,7 @@ export const checkPhoneExists = async (
   try {
     const response = await GetUserList({
       phone,
-      page: 1,
+      pageNum: 1,
       pageSize: 10, // 增加pageSize以确保能查到所有匹配的用户
     });
 
@@ -149,7 +149,7 @@ export const fetchUserSelectOptions = async (
   pageSize = 50,
 ): Promise<UserSelectOption[]> => {
   const response = await GetUserList({
-    page: 1,
+    pageNum: 1,
     pageSize,
     name: keyword.trim() || undefined,
     keyword: keyword.trim() || undefined,
