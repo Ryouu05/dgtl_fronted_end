@@ -162,7 +162,7 @@ const normalizeIdResult = (
 
 export const GetKBKnowledgeBaseList = async (params?: Params) =>
   normalizeListResult<DocKnowledgeDto>(
-    await get('/kb/knowledge-bases', params) as KnowledgeEnvelope<unknown>,
+    await get('/kb/knowledge-bases/list', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
@@ -183,7 +183,7 @@ export const GetKBDocumentFull = async (params: { id: string }) =>
 
 export const GetKBKnowledgeBase = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get(`/kb/knowledge-bases/${params.id}`) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/knowledge-bases/detail/${params.id}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
@@ -193,7 +193,7 @@ export const GetKBKnowledgeBaseFileList = async (params: {
   withContent?: boolean;
 }) =>
   normalizeListResult<DocKnowledgeFileDto>(
-    await get(`/kb/knowledge-bases/${params.kbId || params.id || ''}/files`, {
+    await get(`/kb/knowledge-bases/files/list/${params.kbId || params.id || ''}`, {
       ...(params.withContent ? { withContent: true } : {}),
     }) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeFileDto,
@@ -201,7 +201,7 @@ export const GetKBKnowledgeBaseFileList = async (params: {
 
 export const GetKBKnowledgeBaseFull = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get(`/kb/knowledge-bases/${params.id}`) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/knowledge-bases/detail/${params.id}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
@@ -223,7 +223,7 @@ export const CreateKBKnowledgeBase = async (
   data: Params | CreateKnowledgePayload,
 ) =>
   normalizeIdResult(
-    await post('/kb/knowledge-bases', toCreateKnowledgePayload(data)) as KnowledgeEnvelope<unknown>,
+    await post('/kb/knowledge-bases/create', toCreateKnowledgePayload(data)) as KnowledgeEnvelope<unknown>,
   );
 
 export const UpdateKBKnowledgeBase = (
@@ -231,16 +231,16 @@ export const UpdateKBKnowledgeBase = (
 ) => {
   const payload = toUpdateKnowledgePayload(data);
   const id = pickString(payload, ['id']);
-  return put(`/kb/knowledge-bases/${id}`, payload);
+  return put(`/kb/knowledge-bases/update/${id}`, payload);
 };
 
 export const DeleteKBKnowledgeBaseByPayload = (data: { id: string }) =>
-  del(`/kb/knowledge-bases/${data.id}`);
+  del(`/kb/knowledge-bases/delete/${data.id}`);
 
 export const ToggleKBKnowledgeBaseStatus = (data: {
   id: string;
   status: number;
-}) => put(`/kb/knowledge-bases/${data.id}/status`, data);
+}) => put(`/kb/knowledge-bases/update-status/${data.id}`, data);
 
 export const UploadKBKnowledgeDocument = async (
   data: FormData,
@@ -263,7 +263,7 @@ export const DeleteKBDocument = async (id: string) =>
   await del(`/kb/documents/${id}`) as KnowledgeEnvelope<unknown>;
 
 export const DeleteKBKnowledgeBase = async (kbId: string) =>
-  await del(`/kb/knowledge-bases/${kbId}`) as KnowledgeEnvelope<unknown>;
+  await del(`/kb/knowledge-bases/delete/${kbId}`) as KnowledgeEnvelope<unknown>;
 
 export const DeleteKBKnowledgeDocumentByPayload = (data: { id: string }) =>
   del(`/kb/documents/${data.id}`);

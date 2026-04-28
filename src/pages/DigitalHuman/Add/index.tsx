@@ -148,7 +148,7 @@ export default function DigitalHumanAdd() {
       return;
     }
 
-    // 绠＄悊鍛樻柊寤烘椂锛岃祫婧愬綊灞炲垏鎹細鐩存帴椹卞姩鍙€夎祫婧?tab
+    // 管理员新建时，资源归属切换会直接驱动可选资源 tab
     setResourceTab(ownerType);
   }, [isAdminUser, isEdit, ownerType]);
 
@@ -190,7 +190,7 @@ export default function DigitalHumanAdd() {
       return;
     }
 
-    // 缂栬緫鎬佸垵濮嬪寲鐢?service 瀹屾垚鏃у瓧娈靛吋瀹瑰拰 accessUrl 褰掍竴鍖?
+    // 编辑态初始化由 service 完成旧字段兼容和 accessUrl 归一化
     const loadDetail = async () => {
       setPageLoading(true);
 
@@ -330,7 +330,7 @@ export default function DigitalHumanAdd() {
     setLoading(true);
 
     try {
-      // 鏂板涓庣紪杈戝鐢ㄥ悓涓€椤甸潰缁撴瀯锛屽彧鍦ㄦ彁浜ゅ叆鍙ｅ鍒嗘祦
+      // 新增与编辑复用同一页面结构，只在提交入口处分流
       if (isEdit && id) {
         await updateDigitalHuman({
           id,

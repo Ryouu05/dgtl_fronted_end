@@ -52,7 +52,7 @@ interface FigureAddFormData {
   targetUserType: 'system' | 'user';
   selectedUserId: string;
   enabled: boolean;
-  /** 绉诲姩绔渾鍦堜綅缃?*/
+  /** 移动端圆圈位置 */
   mobileCirclePosition: MobileCirclePosition;
 }
 
@@ -176,7 +176,7 @@ export default function FigureAdd() {
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const aiImageUploadSeqRef = useRef(0);
 
-  // 鏂囨绠＄悊閰嶇疆
+  // 文案管理配置
   const [scriptConfig, setScriptConfig] = useState({
     videoTriggers: {
       idle: '',
@@ -200,7 +200,7 @@ export default function FigureAdd() {
     mobileCirclePosition: { ...DEFAULT_MOBILE_CIRCLE_POSITION },
   });
 
-  // 鍥剧墖棰勮 URL锛堥伩鍏嶅湪 JSX 涓弽澶?createObjectURL 瀵艰嚧娉勬紡锛?
+  // 图片预览 URL，避免在 JSX 中反复 createObjectURL 导致泄漏
   const imagePreviewUrl = useMemo(() => {
     if (!formData.imageFile) return '';
     return URL.createObjectURL(formData.imageFile);
@@ -312,7 +312,7 @@ export default function FigureAdd() {
     void loadUserList();
   }, [showUserSelector]);
 
-  // 鍔犺浇鏂囨绠＄悊閰嶇疆
+  // 加载文案管理配置
   useEffect(() => {
     if (!isAdminUser) {
       return;
@@ -778,7 +778,7 @@ export default function FigureAdd() {
             </div>
           )}
 
-          {/* 绉诲姩绔渾鍦堝畾浣嶉瑙?鈥斺€?AI 鐢熸垚妯″紡涓婁紶鍥剧墖鍚庣洿鎺ユ樉绀?*/}
+          {/* 移动端圆圈定位预览，AI 生成模式上传图片后直接显示 */}
           {formData.imageFile && formData.createType === CREATE_TYPE.AI && (
             <div className="form-group" style={{ marginTop: 16 }}>
               <MobileCirclePreview
