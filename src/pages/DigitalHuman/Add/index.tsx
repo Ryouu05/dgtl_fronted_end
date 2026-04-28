@@ -21,6 +21,7 @@ import type {
   DigitalHumanKnowledgeOption,
   DigitalHumanOwnerType,
   DigitalHumanResourceOption,
+  DigitalHumanSubmitFormState,
   DigitalHumanVoiceOption,
 } from '@/types/digitalHuman.types';
 import type { UserSelectOption } from '@/types/user.types';
@@ -86,6 +87,12 @@ export default function DigitalHumanAdd() {
     value: DigitalHumanFormState[K],
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const getSliderValuePosition = (value: number, min = 0.5, max = 2) => {
+    const ratio = ((value - min) / (max - min)) * 100;
+    const clampedRatio = Math.min(100, Math.max(0, ratio));
+    return `calc(9px + (${clampedRatio} * (100% - 18px) / 100))`;
   };
 
   // 特殊处理设定和自我介绍字段的更新，防止编辑时完全清空
@@ -302,6 +309,16 @@ export default function DigitalHumanAdd() {
       return;
     }
 
+    const submitFormData: DigitalHumanSubmitFormState = {
+      ...formData,
+      knowledgeBases: selectedKnowledgeOptions
+        .filter((item) => item.type === 'doc')
+        .map((item) => item.id),
+      qaKnowledgeIds: selectedKnowledgeOptions
+        .filter((item) => item.type === 'qa')
+        .map((item) => item.id),
+    };
+
     // 如果是新建数字人，先检查额度
     if (!isEdit) {
       const hasQuota = await canCreateFigure({ showLoading: true });
@@ -317,12 +334,12 @@ export default function DigitalHumanAdd() {
       if (isEdit && id) {
         await updateDigitalHuman({
           id,
-          formData,
+          formData: submitFormData,
         });
         show('保存成功', { type: 'success' });
       } else {
         await createDigitalHuman({
-          formData,
+          formData: submitFormData,
           ownerType,
           selectedUserId,
           isAdminUser,
@@ -693,35 +710,61 @@ export default function DigitalHumanAdd() {
           </div>
           <div className="form-group">
             <label className="form-label">语速</label>
-            <input
-              type="range"
-              className="form-slider"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value={formData.voiceSpeed}
-              onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
-            />
-            <div className="slider-labels">
+            <div className="slider-track-group">
+              <input
+                type="range"
+                className="form-slider"
+                min="0.5"
+                max="2"
+                step="0.1"
+                value={formData.voiceSpeed}
+                onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
+              />
+              <span
+                className="slider-floating-value"
+                style={{ left: getSliderValuePosition(formData.voiceSpeed) }}
+              >
+                {formData.voiceSpeed.toFixed(1)}
+              </span>
+            </div>
+            <div className="slider-labels slider-labels-with-value">
               <span>0.5</span>
-              <span className="slider-value">{formData.voiceSpeed.toFixed(1)}</span>
+              <span
+                className="slider-inline-value"
+                style={{ left: getSliderValuePosition(formData.voiceSpeed) }}
+              >
+                {formData.voiceSpeed.toFixed(1)}
+              </span>
               <span>2.0</span>
             </div>
           </div>
           <div className="form-group">
             <label className="form-label">音高</label>
-            <input
-              type="range"
-              className="form-slider"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value={formData.voicePitch}
-              onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
-            />
-            <div className="slider-labels">
+            <div className="slider-track-group">
+              <input
+                type="range"
+                className="form-slider"
+                min="0.5"
+                max="2"
+                step="0.1"
+                value={formData.voicePitch}
+                onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
+              />
+              <span
+                className="slider-floating-value"
+                style={{ left: getSliderValuePosition(formData.voicePitch) }}
+              >
+                {formData.voicePitch.toFixed(1)}
+              </span>
+            </div>
+            <div className="slider-labels slider-labels-with-value">
               <span>0.5</span>
-              <span className="slider-value">{formData.voicePitch.toFixed(1)}</span>
+              <span
+                className="slider-inline-value"
+                style={{ left: getSliderValuePosition(formData.voicePitch) }}
+              >
+                {formData.voicePitch.toFixed(1)}
+              </span>
               <span>2.0</span>
             </div>
           </div>

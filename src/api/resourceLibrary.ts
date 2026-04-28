@@ -162,7 +162,6 @@ export async function CreateLibrary(data: {
     ...(payload.userId !== undefined && { userId: payload.userId })
   };
 
-  console.log('创建资源库请求数据:', requestData);
   return post(endpoint, requestData);
 }
 

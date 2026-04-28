@@ -74,7 +74,6 @@ async function refreshAccessToken(): Promise<boolean> {
   // 检查冷却时间
   const now = Date.now();
   if (now - lastRefreshTime < REFRESH_COOLDOWN) {
-    console.log('[TokenManager] 刷新冷却中，跳过本次刷新');
     return false;
   }
 
@@ -91,8 +90,6 @@ async function refreshAccessToken(): Promise<boolean> {
 
   refreshPromise = (async () => {
     try {
-      console.log('[TokenManager] 开始刷新Access Token');
-
       const response = await RefreshToken({ refreshToken });
 
       if (response.code === 200 && response.result) {
@@ -109,7 +106,6 @@ async function refreshAccessToken(): Promise<boolean> {
             saveAuthValue(AUTH_EXPIRE_AT_KEY, expireAt, useLocalStorage);
           }
 
-          console.log('[TokenManager] Access Token刷新成功');
           return true;
         }
       }
@@ -143,7 +139,6 @@ export async function checkAndRefreshToken(): Promise<boolean> {
 
   // 检查是否需要刷新
   if (shouldRefreshToken()) {
-    console.log('[TokenManager] Access Token即将过期，开始刷新');
     return await refreshAccessToken();
   }
 

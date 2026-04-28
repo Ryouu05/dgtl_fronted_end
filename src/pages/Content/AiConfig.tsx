@@ -96,6 +96,12 @@ export default function AiConfig() {
         const items = await fetchAIAssistantKnowledgeBaseOptions();
         if (isMounted) {
           setKnowledgeBases(items);
+          setConfig((prev) => ({
+            ...prev,
+            knowledgeBaseIds: prev.knowledgeBaseIds.filter((id) =>
+              items.some((item) => item.id === id),
+            ),
+          }));
         }
       } catch (error) {
         console.error('加载知识库列表失败:', error);

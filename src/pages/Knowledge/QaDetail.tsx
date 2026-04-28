@@ -35,7 +35,7 @@ export default function QaDetail() {
   const [isAllSelected, setIsAllSelected] = useState(false);
   const fromParam = searchParams.get('from') === 'mine' ? 'mine' : 'system';
   const backToList = `/knowledge/qa?from=${fromParam}`;
-  const editPagePath = `/knowledge/edit/${id}?from=${fromParam}`;
+  const editPagePath = `/knowledge/edit/${id}?from=${fromParam}&type=qa`;
 
   const loadData = async (withLoading = false) => {
     if (!id) {

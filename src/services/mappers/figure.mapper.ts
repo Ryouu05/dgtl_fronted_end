@@ -351,15 +351,9 @@ export const toSaveFigurePayload = (input: RecordLike): RecordLike => {
 
   // 去除背景参数透传
   const removeBackground = getByPath(input, 'removeBackground');
-  console.log('[DEBUG] toSaveFigurePayload input.removeBackground:', removeBackground);
   if (removeBackground !== undefined) {
     payload.removeBackground = Boolean(removeBackground);
-    console.log('[DEBUG] toSaveFigurePayload payload.removeBackground:', payload.removeBackground);
-  } else {
-    console.log('[DEBUG] toSaveFigurePayload removeBackground is undefined');
   }
-
-  console.log('[DEBUG] toSaveFigurePayload final payload:', payload);
 
   return payload;
 };

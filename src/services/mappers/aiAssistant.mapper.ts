@@ -265,6 +265,7 @@ export const mapAIAssistantDto = (input: unknown): AIAssistantDto => {
     updateTime: toTimestamp(
       pickValue(record, ['updateTime', 'UpdateTime', 'updateAt', 'UpdateAt']),
     ),
+    isPublic: Boolean(pickValue(record, ['isPublic', 'IsPublic'])),
     status: pickNumber(record, ['status', 'Status'], 1),
   };
 };

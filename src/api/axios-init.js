@@ -256,15 +256,13 @@ service.interceptors.request.use(
       config.headers['X-App-Key'] = appKey.trim();
     }
 
-    // 构建完整的URL用于调试
     let fullUrl = config.url;
     if (config.params && Object.keys(config.params).length > 0) {
       const url = new URL(config.url, config.baseURL || window.location.origin);
-      Object.keys(config.params).forEach(key => url.searchParams.set(key, String(config.params[key])));
+      Object.keys(config.params).forEach((key) => url.searchParams.set(key, String(config.params[key])));
       fullUrl = url.toString();
     }
 
-    // 请求日志
     console.log(`[API Request] ${config.method?.toUpperCase()} ${fullUrl}`);
 
     return config;
@@ -297,7 +295,6 @@ service.interceptors.response.use(
     const responseData = response.data;
     const requestUrl = response.config.url || '';
 
-    // 响应日志
     console.log(`[API Response] ${response.config.method?.toUpperCase()} ${requestUrl}`, responseData);
 
     if (requestUrl.includes('security-uaa/oauth/token')) {
@@ -367,7 +364,6 @@ service.interceptors.response.use(
       // 检查冷却时间
       const now = Date.now();
       if (now - lastRefreshTime < REFRESH_COOLDOWN) {
-        console.log('[API] 刷新冷却中，跳过本次刷新');
         handleUnauthorized('登录状态失效，请重新登录');
         return Promise.reject(responseData || error);
       }
@@ -378,8 +374,6 @@ service.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        console.log('[API] Access Token过期，开始刷新');
-
         // 刷新Token
         const newToken = await refreshAccessToken();
 
@@ -478,6 +472,31 @@ export function post(url, params, responseType, onUploadProgress) {
     .post(normalizedUrl, params, {
       responseType,
       onUploadProgress,
+      headers,
+    })
+    .then((response) => {
+      if (responseType === 'blob') {
+        return response;
+      }
+
+      return response.data;
+    })
+    .catch((error) => Promise.reject(error));
+}
+
+/**
+ * put 方法，对应 PUT 请求
+ * @param {string} url 请求地址
+ * @param {object|FormData} params 请求参数
+ * @param {import('axios').ResponseType} [responseType] 响应类型
+ */
+export function put(url, params, responseType) {
+  const normalizedUrl = normalizeRequestUrl(url);
+  const headers = params instanceof FormData ? {} : { 'Content-Type': 'application/json' };
+
+  return service
+    .put(normalizedUrl, params, {
+      responseType,
       headers,
     })
     .then((response) => {

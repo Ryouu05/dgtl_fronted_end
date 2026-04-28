@@ -240,8 +240,6 @@ export const GetFigureTaskStatus = async (params: { id: string }) =>
 
 export const SaveFigure = async (data: Params) => {
   const payload = toSaveFigurePayload(data);
-  console.log('[DEBUG] SaveFigure calling API with payload:', payload);
-  console.log('[DEBUG] SaveFigure payload.removeBackground:', payload.removeBackground);
   return normalizeCreateResult(
     await post('/Avatar/save', payload) as FigureEnvelope<unknown>,
   );

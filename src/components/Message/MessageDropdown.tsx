@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMessages } from '@/hooks/useMessages';
 import './index.scss';
 
@@ -17,10 +18,12 @@ import './index.scss';
  * ```
  */
 export const MessageDropdown: React.FC = () => {
+  const navigate = useNavigate();
   const {
     latestUnreadTop10,
     stats,
     goProcessAndRead,
+    markAllAsRead,
   } = useMessages();
 
   const dropdownRef = useRef<HTMLDetailsElement>(null);
@@ -96,7 +99,7 @@ export const MessageDropdown: React.FC = () => {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                // TODO: 实现全部标记已读功能
+                markAllAsRead();
               }}
             >
               全部已读
@@ -143,8 +146,8 @@ export const MessageDropdown: React.FC = () => {
               className="btn btn-block btn-sm btn-primary message-dropdown__view-all"
               onClick={(e) => {
                 e.preventDefault();
-                // TODO: 跳转到消息列表页面
-                console.log('Navigate to /messages');
+                dropdownRef.current && (dropdownRef.current.open = false);
+                navigate('/message');
               }}
             >
               查看全部消息

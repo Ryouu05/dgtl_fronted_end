@@ -20,6 +20,7 @@ import type {
 type RecordLike = Record<string, unknown>;
 
 const EMPTY_TIME_LABEL = '-';
+const INVALID_ID_VALUES = new Set(['', 'null', 'undefined']);
 
 const asRecord = (value: unknown): RecordLike => {
   if (typeof value === 'object' && value !== null) {
@@ -186,12 +187,16 @@ const mapBaseKnowledgeDto = (input: unknown): BaseKnowledgeDto => {
 export const mapDocKnowledgeDto = (input: unknown): DocKnowledgeDto => {
   const base = mapBaseKnowledgeDto(input);
   const record = asRecord(input);
+  const kbId = pickString(record, ['kb_id', 'kbId', 'KBID', 'KbId'], '');
+  const totalChunks = pickNumber(record, ['total_chunks', 'totalChunks', 'FileCount', 'fileCount'], 0);
+  const totalTokens = pickNumber(record, ['total_tokens', 'totalTokens'], 0);
+  const fileSize = pickNumber(record, ['file_size', 'fileSize', 'FileSize', 'size', 'Size'], 0);
 
   return {
     ...base,
     // 优先显示 name（知识库名），其次 title（文件名）
     name: pickString(record, ['name', 'Name', 'title', 'Title', 'file_name', 'fileName'], base.name),
-    description: pickString(record, ['description', 'Description', 'source', 'Source', 'source_url', 'sourceUrl'], base.description),
+    description: pickString(record, ['description', 'Description'], base.description),
     status: normalizeKnowledgeStatusCode(
       pickValue(record, ['status', 'Status']) ?? 1,
     ),
@@ -204,7 +209,14 @@ export const mapDocKnowledgeDto = (input: unknown): DocKnowledgeDto => {
     updateTimeLabel: formatDateTime(
       pickValue(record, ['updated_at', 'updatedAt', 'UpdateAt', 'updateAt']) ?? base.updateTime,
     ),
-    fileCount: pickNumber(record, ['total_chunks', 'totalChunks', 'FileCount', 'fileCount'], 0),
+    kbId: kbId || undefined,
+    fileName: pickString(record, ['file_name', 'fileName', 'FileName', 'title', 'Title'], '') || undefined,
+    fileType: pickString(record, ['file_type', 'fileType', 'FileType', 'content_type', 'contentType'], '') || undefined,
+    fileSize: fileSize > 0 ? fileSize : undefined,
+    totalChunks,
+    totalTokens,
+    sourceUrl: pickString(record, ['source_url', 'sourceUrl', 'SourceURL', 'file_path', 'filePath'], '') || undefined,
+    fileCount: totalChunks,
   };
 };
 
@@ -219,7 +231,8 @@ export const mapQaKnowledgeDto = (input: unknown): QaKnowledgeDto => {
 };
 
 export const isVisibleKnowledge = (knowledge: BaseKnowledgeDto): boolean => {
-  return knowledge.id.trim() !== '' && knowledge.name.trim() !== '';
+  const normalizedId = knowledge.id.trim().toLowerCase();
+  return !INVALID_ID_VALUES.has(normalizedId) && knowledge.name.trim() !== '';
 };
 
 export const mapDocKnowledgeListItem = (
@@ -363,6 +376,8 @@ export const mapDocKnowledgeFileDto = (input: unknown): DocKnowledgeFileDto => {
 
   return {
     id: pickString(record, ['id', 'Id']),
+    documentId: pickString(record, ['documentId', 'DocumentId', 'document_id'], '') || undefined,
+    kbId: pickString(record, ['kb_id', 'kbId', 'KBID', 'KbId'], '') || undefined,
     name: fileName,
     fileSize: pickNumber(record, ['token_count', 'tokenCount', 'fileSize', 'FileSize', 'size', 'Size'], 0),
     fileType: getKnowledgeFileType(
@@ -374,6 +389,7 @@ export const mapDocKnowledgeFileDto = (input: unknown): DocKnowledgeFileDto => {
     status: normalizeKnowledgeFileStatus(pickValue(record, ['status', 'Status'])),
     content: pickString(record, ['content', 'Content', 'text', 'Text'], ''),
     chunkIndex: pickNumber(record, ['chunk_index', 'chunkIndex'], 0),
+    sourceUrl: pickString(record, ['source_url', 'sourceUrl', 'file_url', 'fileUrl', 'SourceURL'], '') || undefined,
   };
 };
 
@@ -381,6 +397,7 @@ export const mapDocKnowledgeFileItem = (
   file: DocKnowledgeFileDto,
 ): DocKnowledgeFileItem => ({
   id: file.id,
+  documentId: file.documentId,
   name: file.name,
   size: formatFileSize(file.fileSize),
   type: file.fileType,
@@ -403,7 +420,12 @@ export const mapQaKnowledgeItemDto = (input: unknown): QaKnowledgeItemDto => {
 };
 
 export const isVisibleQaKnowledgeItem = (item: QaKnowledgeItemDto): boolean => {
-  return item.id.trim() !== '' || item.question.trim() !== '' || item.answer.trim() !== '';
+  const normalizedId = item.id.trim().toLowerCase();
+  if (INVALID_ID_VALUES.has(normalizedId)) {
+    return false;
+  }
+
+  return item.question.trim() !== '' || item.answer.trim() !== '';
 };
 
 export const mapQaKnowledgePairItem = (

@@ -84,7 +84,6 @@ export default function OperationLog() {
       if (statusFilter !== null) params.status = statusFilter;
 
       const res = await get('/OperationLog/list', params) as any;
-      console.log('操作日志列表:', res);
 
       if (res?.code === 200) {
         const result = res?.result;
@@ -112,7 +111,6 @@ export default function OperationLog() {
   const fetchStatistics = async () => {
     try {
       const res = await get('/OperationLog/statistics', { days: 7 }) as any;
-      console.log('操作统计:', res);
 
       if (res?.code === 200) {
         setStatistics(res?.result);

@@ -379,7 +379,6 @@ export default function FigureEdit() {
       if (figureData?.createType === CREATE_TYPE.AI && aiPollingTimerRef.current !== null) {
         window.clearInterval(aiPollingTimerRef.current);
         aiPollingTimerRef.current = null;
-        console.log('[AI Generation] image replaced, stop polling to avoid re-triggering AI generation');
       }
 
       show('形象图片重新上传成功。若该形象原本为 AI 生成，图片更新后不会再次自动生成动作视频，视频需手动上传。', { type: 'success' });

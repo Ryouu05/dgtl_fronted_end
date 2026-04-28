@@ -14,6 +14,7 @@ export interface DigitalHumanClientConfig {
 // knowledgeIds 字段在接口中以 JSON 字符串存储，先解为配置对象再供 UI 使用
 export interface DigitalHumanKnowledgeConfig {
   knowledgeBaseIds: string[];
+  knowledgeIds: string[];
   resourceLibraryIds: string[];
   terminalVersion: DigitalHumanTerminalVersion;
   wakeWords: string[];
@@ -111,6 +112,10 @@ export interface DigitalHumanFormState {
   enabled: boolean;
 }
 
+export interface DigitalHumanSubmitFormState extends DigitalHumanFormState {
+  qaKnowledgeIds?: string[];
+}
+
 // 编辑页加载完成后一次性返回页面需要的所有初始化数据
 export interface DigitalHumanFormViewData {
   formData: DigitalHumanFormState;
@@ -171,7 +176,7 @@ export interface DigitalHumanResourceViewData {
 
 // 创建与更新 payload 在 service 层收口，页面只传表单状态和上下文
 export interface CreateDigitalHumanPayload {
-  formData: DigitalHumanFormState;
+  formData: DigitalHumanSubmitFormState;
   ownerType: DigitalHumanOwnerType;
   selectedUserId?: string;
   isAdminUser: boolean;
@@ -179,5 +184,5 @@ export interface CreateDigitalHumanPayload {
 
 export interface UpdateDigitalHumanPayload {
   id: string;
-  formData: DigitalHumanFormState;
+  formData: DigitalHumanSubmitFormState;
 }

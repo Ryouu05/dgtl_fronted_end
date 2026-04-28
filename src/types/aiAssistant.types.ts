@@ -19,6 +19,7 @@ export interface AIAssistantDto {
   presetQuestions: AIAssistantPresetQuestionDto[];
   createTime: number;
   updateTime: number;
+  isPublic: boolean;
   status: number;
 }
 

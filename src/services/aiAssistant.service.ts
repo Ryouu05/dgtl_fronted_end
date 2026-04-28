@@ -4,8 +4,8 @@ import {
   UpdateAIAssistant,
 } from '@/services/api/aiAssistant';
 import {
-  GetDocKnowledgeFileList,
-  GetDocKnowledgeList,
+  GetKBKnowledgeBaseFileList,
+  GetKBKnowledgeBaseList,
   GetQAKnowledgeItemList,
   GetQAKnowledgeList,
 } from '@/services/api/knowledge';
@@ -61,6 +61,10 @@ const getAssistantUpdatedAt = (timestampA: number, timestampB: number): number =
   return Math.max(timestampA, timestampB, 0);
 };
 
+const isSystemKnowledgeOption = (item: { userId?: string | null }): boolean => {
+  return (item.userId ?? '').trim() === '';
+};
+
 export {
   createDefaultAIAssistantConfigState,
   createDefaultAIAssistantPresetQAs,
@@ -69,15 +73,17 @@ export {
 export const fetchAIAssistantConfigViewData = async (): Promise<AIAssistantConfigViewData> => {
   const response = await GetAIAssistantList(AI_ASSISTANT_LIST_PARAMS);
   const assistants = (response?.result?.records ?? []).filter(isVisibleAIAssistant);
+  const publicAssistants = assistants.filter((assistant) => assistant.isPublic);
+  const availableAssistants = publicAssistants.length > 0 ? publicAssistants : assistants;
 
-  if (assistants.length === 0) {
+  if (availableAssistants.length === 0) {
     return {
       config: createDefaultAIAssistantConfigState(),
       presetQAs: createDefaultAIAssistantPresetQAs(),
     };
   }
 
-  const latestAssistant = [...assistants].sort((assistantA, assistantB) => {
+  const latestAssistant = [...availableAssistants].sort((assistantA, assistantB) => {
     return (
       getAssistantUpdatedAt(assistantB.updateTime, assistantB.createTime) -
       getAssistantUpdatedAt(assistantA.updateTime, assistantA.createTime)
@@ -94,18 +100,18 @@ export const fetchAIAssistantKnowledgeBaseOptions = async (): Promise<
   AIAssistantKnowledgeBaseOption[]
 > => {
   const [docResponse, qaResponse] = await Promise.allSettled([
-    GetDocKnowledgeList({}),
-    GetQAKnowledgeList({}),
+    GetKBKnowledgeBaseList({ tab: 'system' }),
+    GetQAKnowledgeList({ tab: 'system' }),
   ]);
 
   const docResult = docResponse.status === 'fulfilled' ? docResponse.value : null;
   const qaResult = qaResponse.status === 'fulfilled' ? qaResponse.value : null;
 
   const docOptions = (docResult?.result?.records ?? [])
-    .filter((item) => isVisibleKnowledge(item))
+    .filter((item) => isVisibleKnowledge(item) && isSystemKnowledgeOption(item))
     .map(mapAIAssistantKnowledgeBaseOption);
   const qaOptions = (qaResult?.result?.records ?? [])
-    .filter((item) => isVisibleKnowledge(item))
+    .filter((item) => isVisibleKnowledge(item) && isSystemKnowledgeOption(item))
     .map(mapAIAssistantKnowledgeBaseOption);
 
   return [...docOptions, ...qaOptions];
@@ -144,7 +150,7 @@ export const fetchAIAssistantKnowledgeBaseFiles = async (
           .map((item) => mapAIAssistantQAKnowledgeItemFile(item, kbId));
       }
 
-      const response = await GetDocKnowledgeFileList({ kbId });
+      const response = await GetKBKnowledgeBaseFileList({ kbId });
       return (response?.result?.records ?? [])
         .filter((file) => file.id.trim() !== '' || file.name.trim() !== '')
         .map((file) => mapAIAssistantKnowledgeBaseFile(file, kbId));

@@ -134,7 +134,7 @@ export default function DocKnowledge() {
   };
 
   const handleEdit = (kb: DocKnowledgeListItem) => {
-    navigate(`/knowledge/edit/${kb.id}?from=${currentTab}`);
+    navigate(`/knowledge/edit/${kb.id}?from=${currentTab}&type=doc`);
   };
 
   return (

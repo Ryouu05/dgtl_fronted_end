@@ -2,7 +2,7 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/useToast';
 import {
-  fetchDocKnowledgeDetailViewData,
+  fetchDocKnowledgeDetail,
   fetchQaKnowledgeDetailViewData,
   updateDocKnowledge,
   updateQaKnowledge,
@@ -30,6 +30,7 @@ export default function KnowledgeEdit() {
   });
 
   const fromParam = searchParams.get('from') || 'system';
+  const knowledgeTypeParam = searchParams.get('type');
   const backToList = kbType === 'doc' ? `/knowledge/doc?from=${fromParam}` : `/knowledge/qa?from=${fromParam}`;
 
   const loadKnowledgeDetail = async () => {
@@ -41,6 +42,28 @@ export default function KnowledgeEdit() {
 
     setLoading(true);
     try {
+      if (knowledgeTypeParam === 'qa') {
+        const qaData = await fetchQaKnowledgeDetailViewData(id);
+        setKbType('qa');
+        setKbDetail(qaData.knowledge);
+        setFormData({
+          name: qaData.knowledge.name,
+          description: qaData.knowledge.description,
+        });
+        return;
+      }
+
+      if (knowledgeTypeParam === 'doc') {
+        const docData = await fetchDocKnowledgeDetail(id);
+        setKbType('doc');
+        setKbDetail(docData);
+        setFormData({
+          name: docData.name,
+          description: docData.description,
+        });
+        return;
+      }
+
       try {
         const qaData = await fetchQaKnowledgeDetailViewData(id);
         setKbType('qa');
@@ -50,12 +73,12 @@ export default function KnowledgeEdit() {
           description: qaData.knowledge.description,
         });
       } catch {
-        const docData = await fetchDocKnowledgeDetailViewData(id);
+        const docData = await fetchDocKnowledgeDetail(id);
         setKbType('doc');
-        setKbDetail(docData.knowledge);
+        setKbDetail(docData);
         setFormData({
-          name: docData.knowledge.name,
-          description: docData.knowledge.description,
+          name: docData.name,
+          description: docData.description,
         });
       }
     } catch (error) {
@@ -167,7 +190,6 @@ export default function KnowledgeEdit() {
               maxLength={50}
               disabled={!canManage}
             />
-            <div className="char-count">{formData.name.length} / 50</div>
           </div>
           <div className="form-group">
             <label className="form-label">描述</label>

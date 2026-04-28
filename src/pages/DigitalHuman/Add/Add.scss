@@ -116,6 +116,11 @@
     }
   }
 
+  .slider-track-group {
+    position: relative;
+    padding-bottom: 6px;
+  }
+
   .slider-labels {
     display: flex;
     justify-content: space-between;
@@ -126,6 +131,30 @@
     [data-theme="light"] & {
       color: rgba(0, 0, 0, 0.5);
     }
+  }
+
+  .slider-labels-with-value {
+    position: relative;
+    align-items: center;
+    min-height: 18px;
+  }
+
+  .slider-floating-value {
+    display: none;
+  }
+
+  .slider-inline-value {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    min-width: 32px;
+    text-align: center;
+    color: #605DFF;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    pointer-events: none;
+    white-space: nowrap;
   }
 
   .slider-value {
@@ -813,6 +842,30 @@
         background: #16a34a;
         transform: translateY(-1px);
         box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+      }
+    }
+
+    &-cancel {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.78);
+
+      [data-theme="light"] & {
+        background: rgba(0, 0, 0, 0.02);
+        border-color: rgba(0, 0, 0, 0.1);
+        color: rgba(0, 0, 0, 0.72);
+      }
+
+      &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: rgba(255, 255, 255, 0.92);
+
+        [data-theme="light"] & {
+          background: rgba(0, 0, 0, 0.04);
+          border-color: rgba(0, 0, 0, 0.14);
+          color: rgba(0, 0, 0, 0.88);
+        }
       }
     }
   }

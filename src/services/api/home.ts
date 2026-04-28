@@ -3,7 +3,7 @@ import { get } from '@/api/axios-init.js';
 import { GetBackgroundList } from '@/services/api/background';
 import { GetDigitalHumanList } from '@/services/api/digitalHuman';
 import { GetFigureList } from '@/services/api/figure';
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/services/api/knowledge';
+import { GetKBKnowledgeBaseList, GetQAKnowledgeList } from '@/services/api/knowledge';
 import { GetResourceLibraryList } from '@/services/api/resourceLibrary';
 import { GetVoiceList } from '@/services/api/voice';
 import {
@@ -116,7 +116,7 @@ export const GetHomeVoices = async (): Promise<HomeOwnedItemDto[]> => {
 
 export const GetHomeKnowledges = async (): Promise<HomeKnowledgeItemDto[]> => {
   const [docResponse, qaResponse] = await Promise.all([
-    GetDocKnowledgeList(HOME_LIST_PARAMS),
+    GetKBKnowledgeBaseList(HOME_LIST_PARAMS),
     GetQAKnowledgeList(HOME_LIST_PARAMS),
   ]);
 

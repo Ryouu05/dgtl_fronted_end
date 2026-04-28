@@ -206,7 +206,6 @@ export default function VoiceAdd() {
           });
         }
       } catch (err) {
-        console.log('无法查询麦克风权限状态:', err);
       }
     };
     checkMicPermission();

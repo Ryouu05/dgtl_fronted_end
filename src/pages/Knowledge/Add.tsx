@@ -80,7 +80,7 @@ export default function KnowledgeAdd() {
       return false;
     }
 
-    // 文档知识库名称可为空（会自动使用文件名），问答知识库必须填写
+    // 当前文档/问答知识库名称都必须填写
     if (!formData.name.trim()) {
       show('请输入知识库名称', { type: 'error' });
       return false;
@@ -375,16 +375,17 @@ export default function KnowledgeAdd() {
           <h2 className="section-title">基本信息</h2>
           {kbType === 'doc' ? (
             <div className="form-group">
-              <label className="form-label">知识库名称</label>
+              <label className="form-label">
+                知识库名称 <span className="required">*</span>
+              </label>
               <input
                 type="text"
                 className="form-input"
-                placeholder="留空则自动使用上传文档的文件名"
+                placeholder="请输入知识库名称"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 required
               />
-              <p className="form-hint">留空时将自动使用第一个上传文档的文件名作为知识库名称</p>
             </div>
           ) : (
             <div className="form-group">

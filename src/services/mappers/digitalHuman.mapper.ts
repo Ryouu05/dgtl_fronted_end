@@ -20,6 +20,10 @@ const DEFAULT_STATUS = 1;
 const DEFAULT_TERMINAL_VERSION = 'mobile';
 const DEFAULT_WORD_LIST = [''];
 
+const mergeUniqueStrings = (...lists: string[][]): string[] => {
+  return Array.from(new Set(lists.flat().map((item) => item.trim()).filter(Boolean)));
+};
+
 export const getDefaultDigitalHumanClientConfig = (): DigitalHumanClientConfig => ({
   mobileUrl: DIGITAL_HUMAN_CLIENT_BASE_URL,
   pcUrl: DIGITAL_HUMAN_PC_CLIENT_BASE_URL,
@@ -162,6 +166,7 @@ export const parseDigitalHumanKnowledgeConfig = (
 ): DigitalHumanKnowledgeConfig => {
   const defaults: DigitalHumanKnowledgeConfig = {
     knowledgeBaseIds: [],
+    knowledgeIds: [],
     resourceLibraryIds: [],
     terminalVersion: DEFAULT_TERMINAL_VERSION,
     wakeWords: [...DEFAULT_WORD_LIST],
@@ -190,10 +195,8 @@ export const parseDigitalHumanKnowledgeConfig = (
       ? 'pc'
       : DEFAULT_TERMINAL_VERSION;
 
-    const knowledgeBaseIds = normalizeWordList(
-      getByPath(record, 'knowledgeBaseIds') ?? getByPath(record, 'knowledgeIds'),
-      [],
-    );
+    const knowledgeBaseIds = normalizeWordList(getByPath(record, 'knowledgeBaseIds'), []);
+    const knowledgeIds = normalizeWordList(getByPath(record, 'knowledgeIds'), []);
     const resourceLibraryIds = normalizeWordList(
       getByPath(record, 'resourceLibraryIds'),
       [],
@@ -201,6 +204,7 @@ export const parseDigitalHumanKnowledgeConfig = (
 
     return {
       knowledgeBaseIds,
+      knowledgeIds,
       resourceLibraryIds,
       terminalVersion,
       wakeWords: normalizeWordList(getByPath(record, 'wakeWords')),
@@ -326,9 +330,13 @@ export const mapDigitalHumanFormState = (
   digitalHuman: DigitalHumanDto,
 ): DigitalHumanFormState => {
   const legacyConfig = parseDigitalHumanKnowledgeConfig(digitalHuman.knowledgeIds);
-  const knowledgeBases = parseDigitalHumanStringArray(
+  const explicitKnowledgeBaseIds = parseDigitalHumanStringArray(
     digitalHuman.knowledgeBaseIds,
     legacyConfig.knowledgeBaseIds,
+  );
+  const knowledgeBases = mergeUniqueStrings(
+    explicitKnowledgeBaseIds,
+    legacyConfig.knowledgeIds,
   );
   const resourceLibraries = parseDigitalHumanStringArray(
     digitalHuman.resourceLibraryIds,
@@ -546,17 +554,27 @@ const buildBaseDigitalHumanPayload = (input: RecordLike): RecordLike => {
     )
     : [];
 
-  payload.knowledgeBaseIds = JSON.stringify(
-    normalizeWordList(getByPath(input, 'knowledgeBases'), []),
-  );
-  payload.resourceLibraryIds = JSON.stringify(
-    normalizeWordList(getByPath(input, 'resourceLibraries'), []),
-  );
+  const knowledgeBaseIds = normalizeWordList(getByPath(input, 'knowledgeBases'), []);
+  const qaKnowledgeIds = normalizeWordList(getByPath(input, 'qaKnowledgeIds'), []);
+  const resourceLibraryIds = normalizeWordList(getByPath(input, 'resourceLibraries'), []);
+
+  payload.knowledgeBaseIds = JSON.stringify(knowledgeBaseIds);
+  payload.resourceLibraryIds = JSON.stringify(resourceLibraryIds);
   payload.terminalVersion = terminalVersion;
   payload.wakeWords = JSON.stringify(wakeWords);
   payload.wakeSensitivity = pickNumber(input, ['wakeSensitivity'], 0.5);
   payload.interruptWords = JSON.stringify(interruptWords);
   payload.interruptSensitivity = pickNumber(input, ['interruptSensitivity'], 0.5);
+  payload.knowledgeIds = JSON.stringify({
+    knowledgeBaseIds,
+    knowledgeIds: qaKnowledgeIds,
+    resourceLibraryIds,
+    terminalVersion,
+    wakeWords,
+    wakeSensitivity: payload.wakeSensitivity,
+    interruptWords,
+    interruptSensitivity: payload.interruptSensitivity,
+  });
 
   return payload;
 };

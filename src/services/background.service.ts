@@ -73,18 +73,14 @@ export const fetchBackgroundListViewData = async (
 export const fetchBackgroundFormData = async (
   id: string,
 ): Promise<BackgroundFormViewData> => {
-  console.log('[DEBUG] fetchBackgroundFormData called with ID:', id);
   const response = await GetBackground({ id });
 
-  console.log('[DEBUG] GetBackground response:', response);
 
   if (!response?.result) {
-    console.error('[DEBUG] No result in response:', response);
     throw new Error('未找到背景数据');
   }
 
   const background = response.result;
-  console.log('[DEBUG] Background data:', background);
   const previewImageUrl = background.previewUrl || background.assetUrl;
 
   return {
@@ -119,8 +115,6 @@ export const createBackground = async (
     imageUrl,
   };
 
-  console.log('[DEBUG] createBackground savePayload:', savePayload);
-  console.log('[DEBUG] createBackground userId:', savePayload.userId);
 
   await SaveBackground(savePayload);
 };

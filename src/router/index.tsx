@@ -1,499 +1,287 @@
+import { Suspense, lazy, type ReactNode } from 'react';
 import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
 
 import App from '@/App';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import UserAgreement from '@/pages/UserAgreement';
-import PrivacyPolicy from '@/pages/PrivacyPolicy';
-import MainLayout from '../components/layout/MainLayout';
-import { isAdmin } from '@/utils/auth';
 import AuthGuard from '@/components/AuthGuard';
-import Dashboard from '@/pages/Dashboard';
-import Home from '@/pages/Home';
-import DigitalHumanList from '@/pages/DigitalHuman';
-import DigitalHumanAdd from '@/pages/DigitalHuman/Add';
-// DigitalHumanEdit 已合并到 DigitalHumanAdd
-import ImagePersonaList from '@/pages/ImagePersona';
-import ImagePersonaAdd from '@/pages/ImagePersona/Add';
-import ImagePersonaEdit from '@/pages/ImagePersona/Edit';
-import VoiceList from '@/pages/Voice';
-import VoiceAdd from '@/pages/Voice/Add';
-import BackgroundList from '@/pages/Background';
-import BackgroundAdd from '@/pages/Background/Add';
-import KnowledgeList from '@/pages/Knowledge';
-import DocKnowledge from '@/pages/Knowledge/Doc';
-import QaKnowledge from '@/pages/Knowledge/Qa';
-import KnowledgeAdd from '@/pages/Knowledge/Add';
-import QaDetail from '@/pages/Knowledge/QaDetail';
-import DocDetail from '@/pages/Knowledge/DocDetail';
-import KnowledgeEdit from '@/pages/Knowledge/Edit';
-import ContentManagement from '@/pages/Content';
-import AiConfig from '@/pages/Content/AiConfig';
-import AgreementManagement from '@/pages/Content/Agreement';
-import AppInfo from '@/pages/Content/AppInfo';
-import ScriptManagement from '@/pages/Content/Script';
-import OperationLog from '@/pages/Content/OperationLog';
-import UserQuota from '@/pages/Content/UserQuota';
-import UserManagement from '@/pages/User';
-import UserAdd from '@/pages/User/Add';
-import UserEdit from '@/pages/User/Edit';
-import Profile from '@/pages/Profile';
-import MessageCenter from '@/pages/Message';
-import ResourceLibraryList from '@/pages/ResourceLibrary';
-import ResourceLibraryAdd from '@/pages/ResourceLibrary/Add';
-import VideoLibraryList from '@/pages/VideoLibrary';
-import VideoLibraryEdit from '@/pages/VideoLibrary/Edit';
-import VideoLibraryManage from '@/pages/VideoLibrary/Manage';
-import DocLibraryList from '@/pages/DocLibrary';
-import DocLibraryEdit from '@/pages/DocLibrary/Edit';
-import DocLibraryManage from '@/pages/DocLibrary/Manage';
+import MainLayout from '@/components/layout/MainLayout';
+import { isAdmin } from '@/utils/auth';
+
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const UserAgreement = lazy(() => import('@/pages/UserAgreement'));
+const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Home = lazy(() => import('@/pages/Home'));
+const DigitalHumanList = lazy(() => import('@/pages/DigitalHuman'));
+const DigitalHumanAdd = lazy(() => import('@/pages/DigitalHuman/Add'));
+const ImagePersonaList = lazy(() => import('@/pages/ImagePersona'));
+const ImagePersonaAdd = lazy(() => import('@/pages/ImagePersona/Add'));
+const ImagePersonaEdit = lazy(() => import('@/pages/ImagePersona/Edit'));
+const VoiceList = lazy(() => import('@/pages/Voice'));
+const VoiceAdd = lazy(() => import('@/pages/Voice/Add'));
+const BackgroundList = lazy(() => import('@/pages/Background'));
+const BackgroundAdd = lazy(() => import('@/pages/Background/Add'));
+const KnowledgeList = lazy(() => import('@/pages/Knowledge'));
+const DocKnowledge = lazy(() => import('@/pages/Knowledge/Doc'));
+const QaKnowledge = lazy(() => import('@/pages/Knowledge/Qa'));
+const KnowledgeAdd = lazy(() => import('@/pages/Knowledge/Add'));
+const QaDetail = lazy(() => import('@/pages/Knowledge/QaDetail'));
+const DocDetail = lazy(() => import('@/pages/Knowledge/DocDetail'));
+const KnowledgeEdit = lazy(() => import('@/pages/Knowledge/Edit'));
+const ContentManagement = lazy(() => import('@/pages/Content'));
+const AiConfig = lazy(() => import('@/pages/Content/AiConfig'));
+const AgreementManagement = lazy(() => import('@/pages/Content/Agreement'));
+const AppInfo = lazy(() => import('@/pages/Content/AppInfo'));
+const ScriptManagement = lazy(() => import('@/pages/Content/Script'));
+const OperationLog = lazy(() => import('@/pages/Content/OperationLog'));
+const UserQuota = lazy(() => import('@/pages/Content/UserQuota'));
+const UserManagement = lazy(() => import('@/pages/User'));
+const UserAdd = lazy(() => import('@/pages/User/Add'));
+const UserEdit = lazy(() => import('@/pages/User/Edit'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const MessageCenter = lazy(() => import('@/pages/Message'));
+const ResourceLibraryList = lazy(() => import('@/pages/ResourceLibrary'));
+const ResourceLibraryAdd = lazy(() => import('@/pages/ResourceLibrary/Add'));
+const VideoLibraryList = lazy(() => import('@/pages/VideoLibrary'));
+const VideoLibraryEdit = lazy(() => import('@/pages/VideoLibrary/Edit'));
+const VideoLibraryManage = lazy(() => import('@/pages/VideoLibrary/Manage'));
+const DocLibraryList = lazy(() => import('@/pages/DocLibrary'));
+const DocLibraryEdit = lazy(() => import('@/pages/DocLibrary/Edit'));
+const DocLibraryManage = lazy(() => import('@/pages/DocLibrary/Manage'));
+
+const RouteLoading = () => <div style={{ padding: '32px', textAlign: 'center' }}>加载中...</div>;
+
+const renderStandalone = (page: ReactNode) => (
+  <Suspense fallback={<RouteLoading />}>
+    {page}
+  </Suspense>
+);
+
+const renderWithLayout = (page: ReactNode) => (
+  <MainLayout>
+    <Suspense fallback={<RouteLoading />}>
+      {page}
+    </Suspense>
+  </MainLayout>
+);
+
+const buildResourceLibraryRoutes = (prefix = '') => {
+  const basePath = prefix ? `${prefix}/resource-library` : 'resource-library';
+
+  return [
+    {
+      path: `${basePath}/video`,
+      element: renderWithLayout(<VideoLibraryList />),
+    },
+    {
+      path: `${basePath}/video/add`,
+      element: renderWithLayout(<VideoLibraryEdit />),
+    },
+    {
+      path: `${basePath}/video/edit/:id`,
+      element: renderWithLayout(<VideoLibraryEdit />),
+    },
+    {
+      path: `${basePath}/video/manage/:id`,
+      element: renderWithLayout(<VideoLibraryManage />),
+    },
+    {
+      path: `${basePath}/doc`,
+      element: renderWithLayout(<DocLibraryList />),
+    },
+    {
+      path: `${basePath}/doc/add`,
+      element: renderWithLayout(<DocLibraryEdit />),
+    },
+    {
+      path: `${basePath}/doc/edit/:id`,
+      element: renderWithLayout(<DocLibraryEdit />),
+    },
+    {
+      path: `${basePath}/doc/manage/:id`,
+      element: renderWithLayout(<DocLibraryManage />),
+    },
+  ];
+};
 
 const router = createHashRouter([
   {
     path: '/',
     element: <App />,
     children: [
-      // ==================== 公开路由（不需要登录） ====================
       {
         path: 'login',
-        element: <Login />
+        element: renderStandalone(<Login />),
       },
       {
         path: 'register',
-        element: <Register />
+        element: renderStandalone(<Register />),
       },
       {
         path: 'user-agreement',
-        element: <UserAgreement />
+        element: renderStandalone(<UserAgreement />),
       },
       {
         path: 'privacy-policy',
-        element: <PrivacyPolicy />
+        element: renderStandalone(<PrivacyPolicy />),
       },
-      // ==================== 受保护路由（需要登录） ====================
       {
-        element: <AuthGuard><Outlet /></AuthGuard>,
+        element: (
+          <AuthGuard>
+            <Outlet />
+          </AuthGuard>
+        ),
         children: [
           {
             index: true,
-            element: <Navigate to={isAdmin() ? '/dashboard' : '/home'} replace />
+            element: <Navigate to={isAdmin() ? '/dashboard' : '/home'} replace />,
           },
           {
             path: 'home',
-            element: (
-              <MainLayout>
-                <Home />
-              </MainLayout>
-            )
+            element: renderWithLayout(<Home />),
           },
           {
             path: 'dashboard',
-            element: (
-              <MainLayout>
-                <Dashboard />
-              </MainLayout>
-            )
+            element: renderWithLayout(<Dashboard />),
           },
           {
             path: 'avatar',
-            element: (
-              <MainLayout>
-                <ImagePersonaList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ImagePersonaList />),
           },
           {
             path: 'avatar/add',
-            element: (
-              <MainLayout>
-                <ImagePersonaAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ImagePersonaAdd />),
           },
           {
             path: 'avatar/edit/:id',
-            element: (
-              <MainLayout>
-                <ImagePersonaEdit />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ImagePersonaEdit />),
           },
           {
             path: 'figure',
-            element: (
-              <MainLayout>
-                <DigitalHumanList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<DigitalHumanList />),
           },
           {
             path: 'figure/add',
-            element: (
-              <MainLayout>
-                <DigitalHumanAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<DigitalHumanAdd />),
           },
           {
             path: 'figure/edit/:id',
-            element: (
-              <MainLayout>
-                <DigitalHumanAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<DigitalHumanAdd />),
           },
           {
             path: 'voice',
-            element: (
-              <MainLayout>
-                <VoiceList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<VoiceList />),
           },
           {
             path: 'voice/add',
-            element: (
-              <MainLayout>
-                <VoiceAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<VoiceAdd />),
           },
           {
             path: 'voice/add/:id',
-            element: (
-              <MainLayout>
-                <VoiceAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<VoiceAdd />),
           },
           {
             path: 'background',
-            element: (
-              <MainLayout>
-                <BackgroundList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<BackgroundList />),
           },
           {
             path: 'background/add',
-            element: (
-              <MainLayout>
-                <BackgroundAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<BackgroundAdd />),
           },
           {
             path: 'background/add/:id',
-            element: (
-              <MainLayout>
-                <BackgroundAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<BackgroundAdd />),
           },
           {
             path: 'knowledge',
-            element: (
-              <MainLayout>
-                <KnowledgeList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<KnowledgeList />),
           },
           {
             path: 'knowledge/doc',
-            element: (
-              <MainLayout>
-                <DocKnowledge />
-              </MainLayout>
-            )
+            element: renderWithLayout(<DocKnowledge />),
           },
           {
             path: 'knowledge/qa',
-            element: (
-              <MainLayout>
-                <QaKnowledge />
-              </MainLayout>
-            )
+            element: renderWithLayout(<QaKnowledge />),
           },
           {
             path: 'knowledge/add',
-            element: (
-              <MainLayout>
-                <KnowledgeAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<KnowledgeAdd />),
           },
           {
             path: 'knowledge/qa/:id',
-            element: (
-              <MainLayout>
-                <QaDetail />
-              </MainLayout>
-            )
+            element: renderWithLayout(<QaDetail />),
           },
           {
             path: 'knowledge/doc/:id',
-            element: (
-              <MainLayout>
-                <DocDetail />
-              </MainLayout>
-            )
+            element: renderWithLayout(<DocDetail />),
           },
           {
             path: 'knowledge/edit/:id',
-            element: (
-              <MainLayout>
-                <KnowledgeEdit />
-              </MainLayout>
-            )
+            element: renderWithLayout(<KnowledgeEdit />),
           },
           {
             path: 'content',
-            element: (
-              <MainLayout>
-                <ContentManagement />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ContentManagement />),
           },
           {
             path: 'content/ai-config',
-            element: (
-              <MainLayout>
-                <AiConfig />
-              </MainLayout>
-            )
+            element: renderWithLayout(<AiConfig />),
           },
           {
             path: 'content/agreement',
-            element: (
-              <MainLayout>
-                <AgreementManagement />
-              </MainLayout>
-            )
+            element: renderWithLayout(<AgreementManagement />),
           },
           {
             path: 'content/app-info',
-            element: (
-              <MainLayout>
-                <AppInfo />
-              </MainLayout>
-            )
+            element: renderWithLayout(<AppInfo />),
           },
           {
             path: 'content/script',
-            element: (
-              <MainLayout>
-                <ScriptManagement />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ScriptManagement />),
           },
           {
             path: 'content/operation-log',
-            element: (
-              <MainLayout>
-                <OperationLog />
-              </MainLayout>
-            )
+            element: renderWithLayout(<OperationLog />),
           },
           {
             path: 'content/user-quota',
-            element: (
-              <MainLayout>
-                <UserQuota />
-              </MainLayout>
-            )
+            element: renderWithLayout(<UserQuota />),
           },
           {
             path: 'user',
-            element: (
-              <MainLayout>
-                <UserManagement />
-              </MainLayout>
-            )
+            element: renderWithLayout(<UserManagement />),
           },
           {
             path: 'user/add',
-            element: (
-              <MainLayout>
-                <UserAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<UserAdd />),
           },
           {
             path: 'user/edit/:id',
-            element: (
-              <MainLayout>
-                <UserEdit />
-              </MainLayout>
-            )
+            element: renderWithLayout(<UserEdit />),
           },
           {
             path: 'profile',
-            element: (
-              <MainLayout>
-                <Profile />
-              </MainLayout>
-            )
+            element: renderWithLayout(<Profile />),
           },
           {
             path: 'message',
-            element: (
-              <MainLayout>
-                <MessageCenter />
-              </MainLayout>
-            )
+            element: renderWithLayout(<MessageCenter />),
           },
-          // ==================== 资源库管理 ====================
           {
             path: 'resource-library',
-            element: (
-              <MainLayout>
-                <ResourceLibraryList />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ResourceLibraryList />),
           },
           {
             path: 'resource-library/add',
-            element: (
-              <MainLayout>
-                <ResourceLibraryAdd />
-              </MainLayout>
-            )
+            element: renderWithLayout(<ResourceLibraryAdd />),
           },
-          // 视频资源库
-          {
-            path: 'resource-library/video',
-            element: (
-              <MainLayout>
-                <VideoLibraryList />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/video/add',
-            element: (
-              <MainLayout>
-                <VideoLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/video/edit/:id',
-            element: (
-              <MainLayout>
-                <VideoLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/video/manage/:id',
-            element: (
-              <MainLayout>
-                <VideoLibraryManage />
-              </MainLayout>
-            )
-          },
-          // 文档资源库
-          {
-            path: 'resource-library/doc',
-            element: (
-              <MainLayout>
-                <DocLibraryList />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/doc/add',
-            element: (
-              <MainLayout>
-                <DocLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/doc/edit/:id',
-            element: (
-              <MainLayout>
-                <DocLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'resource-library/doc/manage/:id',
-            element: (
-              <MainLayout>
-                <DocLibraryManage />
-              </MainLayout>
-            )
-          },
-          // ==================== 用户端路由（可选） ====================
-          {
-            path: 'user/resource-library/video',
-            element: (
-              <MainLayout>
-                <VideoLibraryList />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/video/add',
-            element: (
-              <MainLayout>
-                <VideoLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/video/edit/:id',
-            element: (
-              <MainLayout>
-                <VideoLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/video/manage/:id',
-            element: (
-              <MainLayout>
-                <VideoLibraryManage />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/doc',
-            element: (
-              <MainLayout>
-                <DocLibraryList />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/doc/add',
-            element: (
-              <MainLayout>
-                <DocLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/doc/edit/:id',
-            element: (
-              <MainLayout>
-                <DocLibraryEdit />
-              </MainLayout>
-            )
-          },
-          {
-            path: 'user/resource-library/doc/manage/:id',
-            element: (
-              <MainLayout>
-                <DocLibraryManage />
-              </MainLayout>
-            )
-          }
-        ]
-      }
-    ]
-  }
+          ...buildResourceLibraryRoutes(),
+          ...buildResourceLibraryRoutes('user'),
+        ],
+      },
+    ],
+  },
 ]);
 
 export default router;

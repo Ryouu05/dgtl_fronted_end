@@ -1,9 +1,10 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/EmptyState';
 import { useToast } from '@/hooks/useToast';
 import {
   deleteDocKnowledgeFile,
+  fetchDocKnowledgeFileContent,
   fetchDocKnowledgeDetailViewData,
   subscribeDocKnowledgeUploadFinished,
   uploadDocKnowledgeFile,
@@ -24,6 +25,7 @@ type UploadTask = {
 };
 
 export default function DocDetail() {
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const { show } = useToast();
@@ -34,6 +36,7 @@ export default function DocDetail() {
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set());
+  const [loadingContentIds, setLoadingContentIds] = useState<Set<string>>(new Set());
   const [selectedFileIds, setSelectedFileIds] = useState<Set<string>>(new Set());
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [deleteFileId, setDeleteFileId] = useState<string | null>(null);
@@ -97,20 +100,57 @@ export default function DocDetail() {
     [docs, searchKeyword],
   );
 
-  const toggleFileExpand = (fileId: string) => {
-    setExpandedFiles((prev) => {
-      const next = new Set(prev);
-      if (next.has(fileId)) {
+  const toggleFileExpand = async (fileId: string) => {
+    const targetDoc = docs.find((doc) => doc.id === fileId);
+    if (!targetDoc) {
+      return;
+    }
+
+    const isExpanded = expandedFiles.has(fileId);
+    if (isExpanded) {
+      setExpandedFiles((prev) => {
+        const next = new Set(prev);
         next.delete(fileId);
-      } else {
-        next.add(fileId);
+        return next;
+      });
+      return;
+    }
+
+    if (!targetDoc.content?.trim()) {
+      setLoadingContentIds((prev) => new Set(prev).add(fileId));
+      try {
+        const content = await fetchDocKnowledgeFileContent(targetDoc.documentId || fileId);
+        setDocs((prev) => prev.map((doc) => (
+          doc.id === fileId ? { ...doc, content } : doc
+        )));
+      } catch (error) {
+        console.error('获取文档内容失败', error);
+        show('获取文档内容失败，请重试', { type: 'error' });
+        return;
+      } finally {
+        setLoadingContentIds((prev) => {
+          const next = new Set(prev);
+          next.delete(fileId);
+          return next;
+        });
       }
-      return next;
-    });
+    }
+
+    setExpandedFiles((prev) => new Set(prev).add(fileId));
+  };
+
+  const expandFile = async (fileId: string) => {
+    if (expandedFiles.has(fileId)) {
+      return;
+    }
+
+    await toggleFileExpand(fileId);
   };
 
   const expandAll = () => {
-    setExpandedFiles(new Set(filteredDocs.map((doc) => doc.id)));
+    void Promise.all(filteredDocs.map(async (doc) => {
+      await expandFile(doc.id);
+    }));
   };
 
   const collapseAll = () => {
@@ -149,33 +189,29 @@ export default function DocDetail() {
     setUploadTasks((prev) => [...nextTasks, ...prev]);
     show(`开始上传 ${files.length} 个文件，处理中可继续浏览页面`, { type: 'info' });
 
-    await Promise.allSettled(
-      files.map((file, index) => (
-        uploadDocKnowledgeFile(id, file, (progressEvent) => {
-          const total = progressEvent.total || file.size || 1;
-          const progress = Math.min(100, Math.round((progressEvent.loaded / total) * 100));
-          setUploadTasks((prev) => prev.map((task) => (
-            task.id === nextTasks[index].id ? { ...task, progress } : task
-          )));
-        })
-          .then(() => {
-            setUploadTasks((prev) => prev.map((task) => (
-              task.id === nextTasks[index].id
-                ? { ...task, status: 'success', progress: 100, message: '上传完成' }
-                : task
-            )));
-            clearUploadTaskLater(nextTasks[index].id);
-          })
-          .catch((error: unknown) => {
-            const message = error instanceof Error ? error.message : '上传失败';
-            setUploadTasks((prev) => prev.map((task) => (
-              task.id === nextTasks[index].id
-                ? { ...task, status: 'error', message }
-                : task
-            )));
-          })
-      )),
-    );
+    await uploadDocKnowledgeFile(id, files, (progressEvent) => {
+      const total = progressEvent.total || files.reduce((sum, file) => sum + file.size, 0) || 1;
+      const progress = Math.min(100, Math.round((progressEvent.loaded / total) * 100));
+      setUploadTasks((prev) => prev.map((task) => (
+        nextTasks.some((nextTask) => nextTask.id === task.id) ? { ...task, progress } : task
+      )));
+    })
+      .then(() => {
+        setUploadTasks((prev) => prev.map((task) => (
+          nextTasks.some((nextTask) => nextTask.id === task.id)
+            ? { ...task, status: 'success', progress: 100, message: '上传完成' }
+            : task
+        )));
+        nextTasks.forEach((task) => clearUploadTaskLater(task.id));
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : '上传失败';
+        setUploadTasks((prev) => prev.map((task) => (
+          nextTasks.some((nextTask) => nextTask.id === task.id)
+            ? { ...task, status: 'error', message }
+            : task
+        )));
+      });
 
     await loadData(false);
   };
@@ -211,13 +247,18 @@ export default function DocDetail() {
     }
 
     try {
-      await deleteDocKnowledgeFile(deleteFileId);
+      const targetDoc = docs.find((doc) => doc.id === deleteFileId);
+      await deleteDocKnowledgeFile(targetDoc?.documentId || deleteFileId);
       show('文档删除成功', { type: 'success' });
       setSelectedFileIds((prev) => {
         const next = new Set(prev);
         next.delete(deleteFileId);
         return next;
       });
+      if (docs.length <= 1) {
+        navigate(backToList);
+        return;
+      }
       await loadData(false);
     } catch (error) {
       console.error('删除文档失败', error);
@@ -234,9 +275,17 @@ export default function DocDetail() {
     }
 
     try {
-      await Promise.all(Array.from(selectedFileIds).map((fileId) => deleteDocKnowledgeFile(fileId)));
-      show(`成功删除 ${selectedFileIds.size} 个文档`, { type: 'success' });
+      const deletedCount = selectedFileIds.size;
+      await Promise.all(Array.from(selectedFileIds).map((fileId) => {
+        const targetDoc = docs.find((doc) => doc.id === fileId);
+        return deleteDocKnowledgeFile(targetDoc?.documentId || fileId);
+      }));
+      show(`成功删除 ${deletedCount} 个文档`, { type: 'success' });
       setSelectedFileIds(new Set());
+      if (docs.length - deletedCount <= 0) {
+        navigate(backToList);
+        return;
+      }
       await loadData(false);
     } catch (error) {
       console.error('批量删除文档失败', error);
@@ -312,7 +361,7 @@ export default function DocDetail() {
         <div className="search-wrapper">
           <input
             type="text"
-            placeholder="搜索文件名或文件内容..."
+            placeholder="搜索文件名或已加载内容..."
             value={searchKeyword}
             onChange={(event) => setSearchKeyword(event.target.value)}
             className="search-input"
@@ -398,12 +447,13 @@ export default function DocDetail() {
           filteredDocs.map((doc, index) => {
             const isExpanded = expandedFiles.has(doc.id);
             const hasContent = Boolean(doc.content && doc.content.trim());
+            const isLoadingContent = loadingContentIds.has(doc.id);
 
             return (
               <div key={doc.id} className="chunk-item">
                 <div
                   className={`chunk-header ${isExpanded ? 'expanded' : ''}`}
-                  onClick={() => hasContent && toggleFileExpand(doc.id)}
+                  onClick={() => void toggleFileExpand(doc.id)}
                 >
                   {canManageKnowledge && (
                     <label className="chunk-select" onClick={(event) => event.stopPropagation()}>
@@ -445,18 +495,26 @@ export default function DocDetail() {
                       <i className="fas fa-trash"></i>
                     </button>
                   )}
-                  {hasContent && (
-                    <button
-                      type="button"
-                      className="expand-toggle-btn"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <i className={`fas ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="expand-toggle-btn"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void toggleFileExpand(doc.id);
+                    }}
+                    disabled={isLoadingContent}
+                  >
+                    <i className={`fas ${isLoadingContent ? 'fa-spinner fa-spin' : isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                  </button>
                 </div>
 
-                {hasContent && isExpanded && (
+                {isLoadingContent && (
+                  <div className="chunk-content">
+                    <div className="chunk-content-text">文档内容加载中...</div>
+                  </div>
+                )}
+
+                {hasContent && isExpanded && !isLoadingContent && (
                   <div className="chunk-content">
                     <div className="chunk-content-text">{doc.content}</div>
                   </div>

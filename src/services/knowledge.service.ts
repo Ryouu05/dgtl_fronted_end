@@ -1,28 +1,31 @@
 ﻿import {
-  GetDocKnowledge,
-  GetDocKnowledgeFileList,
-  GetDocKnowledgeList,
+  DeleteKBDocument,
+  DeleteKBKnowledgeBase,
+  GetKBKnowledgeBase,
+  GetKBKnowledgeBaseFileList,
+  GetKBKnowledgeBaseList,
+  GetKBDocumentFull,
   GetQAKnowledge,
   GetQAKnowledgeItemList,
   GetQAKnowledgeList,
   ImportQAItems,
-  RemoveDocKnowledge,
-  RemoveDocKnowledgeFile,
   RemoveQAItem,
   RemoveQAKnowledge,
-  SaveDocKnowledge,
+  CreateKBKnowledgeBase,
   SaveQAItem,
   SaveQAKnowledge,
-  ToggleDocKnowledgeStatus,
+  ToggleKBKnowledgeBaseStatus,
   ToggleQAKnowledgeStatus,
-  UpdateDocKnowledge,
+  UpdateKBKnowledgeBase,
   UpdateQAItem,
   UpdateQAKnowledge,
-  UploadDocKnowledgeFile,
+  UploadKBKnowledgeDocument,
 } from '@/services/api/knowledge';
 import {
   isVisibleKnowledge,
+  mapDocKnowledgeFileDto,
   isVisibleQaKnowledgeItem,
+  mapDocKnowledgeDto,
   mapDocKnowledgeFileItem,
   mapDocKnowledgeListItem,
   mapDocKnowledgeOverviewItem,
@@ -35,6 +38,7 @@ import type {
   CreateQaKnowledgePayload,
   DocKnowledgeDetailItem,
   DocKnowledgeDetailViewData,
+  DocKnowledgeDto,
   DocKnowledgeFileItem,
   DocKnowledgeListViewData,
   KnowledgeOverviewViewData,
@@ -83,15 +87,95 @@ const buildDocKnowledgeUploadFormData = (
   kbId: string,
   file: File,
   userId?: string,
+  knowledgeName?: string,
+  description?: string,
 ): FormData => {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('kb_id', kbId);
+  if (kbId.trim()) {
+    formData.append('kb_id', kbId);
+  }
   formData.append('title', file.name);
+  if (knowledgeName?.trim()) {
+    formData.append('name', knowledgeName.trim());
+  }
+  if (description?.trim()) {
+    formData.append('description', description.trim());
+  }
   if (userId !== undefined) {
     formData.append('user_id', userId);
   }
   return formData;
+};
+
+const uploadDocKnowledgeFiles = async (
+  kbId: string,
+  files: File[],
+  userId?: string,
+  knowledgeName?: string,
+  description?: string,
+  onUploadProgress?: (e: ProgressEvent) => void,
+): Promise<void> => {
+  for (const file of files) {
+    await UploadKBKnowledgeDocument(
+      buildDocKnowledgeUploadFormData(kbId, file, userId, knowledgeName, description),
+      onUploadProgress,
+    );
+  }
+};
+
+const DOC_KNOWLEDGE_LIST_PARAMS = {
+  page: 1,
+  pageSize: 1000,
+};
+
+const loadDocKnowledgeContainers = async (
+  tab?: KnowledgeTab,
+): Promise<DocKnowledgeDto[]> => {
+  const response = await GetKBKnowledgeBaseList({
+    ...DOC_KNOWLEDGE_LIST_PARAMS,
+    ...(tab ? { tab } : {}),
+  });
+
+  return (response?.result?.records ?? [])
+    .filter(isVisibleKnowledge)
+    .map((item) => mapDocKnowledgeDto(item))
+    .sort((left, right) => (right.updateTime || 0) - (left.updateTime || 0));
+};
+
+const loadDocKnowledgeContainerById = async (
+  kbId: string,
+): Promise<DocKnowledgeDto | null> => {
+  try {
+    const response = await GetKBKnowledgeBase({ id: kbId });
+    const knowledge = response?.result;
+
+    if (!knowledge || !isVisibleKnowledge(knowledge)) {
+      return null;
+    }
+
+    return mapDocKnowledgeDto(knowledge);
+  } catch {
+    return null;
+  }
+};
+
+const extractChunkContent = (input: unknown): string => {
+  if (!input || typeof input !== 'object') {
+    return '';
+  }
+
+  const result = input as {
+    result?: {
+      chunks?: Array<{ content?: string }>;
+    };
+  };
+  const chunks = result.result?.chunks ?? [];
+
+  return chunks
+    .map((chunk) => (typeof chunk?.content === 'string' ? chunk.content.trim() : ''))
+    .filter(Boolean)
+    .join('\n\n');
 };
 
 const dispatchDocKnowledgeUploadFinished = (kbId: string) => {
@@ -127,7 +211,7 @@ export const fetchKnowledgeOverviewViewData = async (
   tab: KnowledgeTab,
 ): Promise<KnowledgeOverviewViewData> => {
   const [docResponse, qaResponse] = await Promise.allSettled([
-    GetDocKnowledgeList({ tab }),
+    loadDocKnowledgeContainers(tab),
     GetQAKnowledgeList({ tab }),
   ]);
 
@@ -135,8 +219,7 @@ export const fetchKnowledgeOverviewViewData = async (
   const qaResult = qaResponse.status === 'fulfilled' ? qaResponse.value : null;
 
   const docItems = filterKnowledgeItemsByTab(
-    (docResult?.result?.records ?? [])
-      .filter(isVisibleKnowledge)
+    (docResult ?? [])
       .map(mapDocKnowledgeListItem),
     tab,
   );
@@ -158,10 +241,9 @@ export const fetchKnowledgeOverviewViewData = async (
 export const fetchDocKnowledgeListViewData = async (
   tab: KnowledgeTab,
 ): Promise<DocKnowledgeListViewData> => {
-  const response = await GetDocKnowledgeList({ tab });
+  const response = await loadDocKnowledgeContainers(tab);
   const items = filterKnowledgeItemsByTab(
-    (response?.result?.records ?? [])
-      .filter(isVisibleKnowledge)
+    response
       .map(mapDocKnowledgeListItem),
     tab,
   );
@@ -186,8 +268,7 @@ export const fetchQaKnowledgeListViewData = async (
 export const fetchDocKnowledgeDetail = async (
   id: string,
 ): Promise<DocKnowledgeDetailItem> => {
-  const response = await GetDocKnowledge({ id });
-  const knowledge = response?.result;
+  const knowledge = await loadDocKnowledgeContainerById(id);
 
   if (!knowledge || !isVisibleKnowledge(knowledge)) {
     throw new Error('未找到文档知识库');
@@ -199,8 +280,23 @@ export const fetchDocKnowledgeDetail = async (
 export const fetchDocKnowledgeFiles = async (
   kbId: string,
 ): Promise<DocKnowledgeFileItem[]> => {
-  const response = await GetDocKnowledgeFileList({ kbId, withContent: true });
-  return (response?.result?.records ?? []).map(mapDocKnowledgeFileItem);
+  const response = await GetKBKnowledgeBaseFileList({
+    kbId,
+    withContent: false,
+  });
+  const knowledgeDocuments = (response?.result?.records ?? [])
+    .map((item) => mapDocKnowledgeFileDto(item))
+    .filter((item) => item.id.trim() !== '' || item.name.trim() !== '')
+    .sort((left, right) => (right.uploadTime || 0) - (left.uploadTime || 0));
+
+  return knowledgeDocuments.map((document) => mapDocKnowledgeFileItem(document));
+};
+
+export const fetchDocKnowledgeFileContent = async (
+  documentId: string,
+): Promise<string> => {
+  const response = await GetKBDocumentFull({ id: documentId });
+  return extractChunkContent(response);
 };
 
 export const fetchDocKnowledgeDetailViewData = async (
@@ -267,19 +363,19 @@ export const createDocKnowledge = async (
 
   files.forEach((file) => validateDocKnowledgeFile(file));
 
-  const createResponse = await SaveDocKnowledge({
+  const createResponse = await CreateKBKnowledgeBase({
     name: knowledgeName,
     description: payload.description,
     ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
   });
   const kbId = resolveKnowledgeId(createResponse?.result, '创建文档知识库失败');
 
-  void Promise.allSettled(
-    files.map((file) =>
-      UploadDocKnowledgeFile(
-        buildDocKnowledgeUploadFormData(kbId, file, payload.userId),
-      ),
-    ),
+  void uploadDocKnowledgeFiles(
+    kbId,
+    files,
+    payload.userId,
+    knowledgeName,
+    payload.description,
   ).finally(() => {
     dispatchDocKnowledgeUploadFinished(kbId);
   });
@@ -328,7 +424,7 @@ export const updateDocKnowledge = async (
   id: string,
   payload: UpdateKnowledgePayload,
 ): Promise<void> => {
-  await UpdateDocKnowledge({
+  await UpdateKBKnowledgeBase({
     id,
     ...payload,
   });
@@ -345,7 +441,7 @@ export const updateQaKnowledge = async (
 };
 
 export const deleteDocKnowledge = async (id: string): Promise<void> => {
-  await RemoveDocKnowledge({ id });
+  await DeleteKBKnowledgeBase(id);
 };
 
 export const deleteQaKnowledge = async (id: string): Promise<void> => {
@@ -358,7 +454,7 @@ export const toggleDocKnowledgeEnabled = async (
 ): Promise<number> => {
   const nextStatus = currentStatus === 1 ? 2 : 1;
 
-  await ToggleDocKnowledgeStatus({
+  await ToggleKBKnowledgeBaseStatus({
     id,
     status: nextStatus,
   });
@@ -382,19 +478,18 @@ export const toggleQaKnowledgeEnabled = async (
 
 export const uploadDocKnowledgeFile = async (
   kbId: string,
-  file: File,
+  file: File | File[],
   onUploadProgress?: (e: ProgressEvent) => void,
 ): Promise<void> => {
-  validateDocKnowledgeFile(file);
-  await UploadDocKnowledgeFile(
-    buildDocKnowledgeUploadFormData(kbId, file),
-    onUploadProgress,
-  );
+  const files = Array.isArray(file) ? file : [file];
+  files.forEach((item) => validateDocKnowledgeFile(item));
+
+  await uploadDocKnowledgeFiles(kbId, files, undefined, undefined, undefined, onUploadProgress);
   dispatchDocKnowledgeUploadFinished(kbId);
 };
 
 export const deleteDocKnowledgeFile = async (id: string): Promise<void> => {
-  await RemoveDocKnowledgeFile({ id });
+  await DeleteKBDocument(id);
 };
 
 export const createQaKnowledgeItem = async (

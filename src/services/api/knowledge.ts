@@ -1,5 +1,5 @@
 ﻿// @ts-expect-error 本地 JS 请求封装暂无独立类型声明
-import { del, get, post } from '@/api/axios-init.js';
+import { del, get, post, put } from '@/api/axios-init.js';
 import {
   mapDocKnowledgeDto,
   mapDocKnowledgeFileDto,
@@ -90,6 +90,7 @@ const extractId = (source: unknown): string => {
   return pickString(source, [
     'id',
     'Id',
+    'kb_id',
     'kbId',
     'KbId',
     'knowledgeId',
@@ -159,41 +160,55 @@ const normalizeIdResult = (
   };
 };
 
-export const GetDocKnowledgeList = async (params?: Params) =>
+export const GetKBKnowledgeBaseList = async (params?: Params) =>
   normalizeListResult<DocKnowledgeDto>(
-    await get('/DocKnowledge/list', params) as KnowledgeEnvelope<unknown>,
+    await get('/kb/knowledge-bases', params) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
-export const GetDocKnowledge = async (params: { id: string }) =>
+export const GetKBDocumentList = async (params?: Params) =>
+  normalizeListResult<DocKnowledgeDto>(
+    await get('/kb/documents/list', params) as KnowledgeEnvelope<unknown>,
+    mapDocKnowledgeDto,
+  );
+
+export const GetKBDocument = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get('/DocKnowledge/get', params) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/documents/${params.id}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
-export const GetDocKnowledgeFileList = async (params: {
+export const GetKBDocumentFull = async (params: { id: string }) =>
+  await get(`/kb/documents/${params.id}/full`) as KnowledgeEnvelope<unknown>;
+
+export const GetKBKnowledgeBase = async (params: { id: string }) =>
+  normalizeDetailResult<DocKnowledgeDto>(
+    await get(`/kb/knowledge-bases/${params.id}`) as KnowledgeEnvelope<unknown>,
+    mapDocKnowledgeDto,
+  );
+
+export const GetKBKnowledgeBaseFileList = async (params: {
   kbId?: string;
   id?: string;
   withContent?: boolean;
 }) =>
   normalizeListResult<DocKnowledgeFileDto>(
-    await get('/DocKnowledge/fileList', {
-      kbId: params.kbId || params.id || '',
+    await get(`/kb/knowledge-bases/${params.kbId || params.id || ''}/files`, {
       ...(params.withContent ? { withContent: true } : {}),
     }) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeFileDto,
   );
 
-export const GetDocKnowledgeFull = async (params: { id: string }) =>
+export const GetKBKnowledgeBaseFull = async (params: { id: string }) =>
   normalizeDetailResult<DocKnowledgeDto>(
-    await get('/DocKnowledge/get', params) as KnowledgeEnvelope<unknown>,
+    await get(`/kb/knowledge-bases/${params.id}`) as KnowledgeEnvelope<unknown>,
     mapDocKnowledgeDto,
   );
 
-export const GetDocKnowledgeChunk = async (params: { id: string }) =>
+export const GetKBChunk = async (params: { id: string }) =>
   await get(`/kb/chunks/${params.id}`) as KnowledgeEnvelope<unknown>;
 
-export const SearchDocKnowledgeChunks = async (params: {
+export const SearchKBChunks = async (params: {
   query: string;
   topK?: number;
   minScore?: number;
@@ -204,29 +219,30 @@ export const SearchDocKnowledgeChunks = async (params: {
     min_score: params.minScore ?? 0,
   }) as KnowledgeEnvelope<unknown>;
 
-export const SaveDocKnowledge = async (
+export const CreateKBKnowledgeBase = async (
   data: Params | CreateKnowledgePayload,
 ) =>
   normalizeIdResult(
-    await post(
-      '/DocKnowledge/save',
-      toCreateKnowledgePayload(data),
-    ) as KnowledgeEnvelope<unknown>,
+    await post('/kb/knowledge-bases', toCreateKnowledgePayload(data)) as KnowledgeEnvelope<unknown>,
   );
 
-export const UpdateDocKnowledge = (
+export const UpdateKBKnowledgeBase = (
   data: Params | UpdateKnowledgePayload,
-) => post('/DocKnowledge/update', toUpdateKnowledgePayload(data));
+) => {
+  const payload = toUpdateKnowledgePayload(data);
+  const id = pickString(payload, ['id']);
+  return put(`/kb/knowledge-bases/${id}`, payload);
+};
 
-export const RemoveDocKnowledge = (data: { id: string }) =>
-  post('/DocKnowledge/remove', data);
+export const DeleteKBKnowledgeBaseByPayload = (data: { id: string }) =>
+  del(`/kb/knowledge-bases/${data.id}`);
 
-export const ToggleDocKnowledgeStatus = (data: {
+export const ToggleKBKnowledgeBaseStatus = (data: {
   id: string;
   status: number;
-}) => post('/DocKnowledge/toggleStatus', data);
+}) => put(`/kb/knowledge-bases/${data.id}/status`, data);
 
-export const UploadDocKnowledgeFile = async (
+export const UploadKBKnowledgeDocument = async (
   data: FormData,
   onUploadProgress?: (e: ProgressEvent) => void,
 ) =>
@@ -234,8 +250,23 @@ export const UploadDocKnowledgeFile = async (
     await post('/kb/documents/upload', data, undefined, onUploadProgress) as KnowledgeEnvelope<unknown>,
   );
 
-export const RemoveDocKnowledgeFile = (data: { id: string }) =>
-  post('/DocKnowledge/removeFile', data);
+export const UploadKBDocumentFile = async (
+  data: FormData,
+  onUploadProgress?: (e: ProgressEvent) => void,
+) =>
+  normalizeDetailResult<DocKnowledgeDto>(
+    await post('/kb/documents/upload', data, undefined, onUploadProgress) as KnowledgeEnvelope<unknown>,
+    mapDocKnowledgeDto,
+  );
+
+export const DeleteKBDocument = async (id: string) =>
+  await del(`/kb/documents/${id}`) as KnowledgeEnvelope<unknown>;
+
+export const DeleteKBKnowledgeBase = async (kbId: string) =>
+  await del(`/kb/knowledge-bases/${kbId}`) as KnowledgeEnvelope<unknown>;
+
+export const DeleteKBKnowledgeDocumentByPayload = (data: { id: string }) =>
+  del(`/kb/documents/${data.id}`);
 
 export const GetQAKnowledgeList = async (params?: Params) =>
   normalizeListResult<QaKnowledgeDto>(

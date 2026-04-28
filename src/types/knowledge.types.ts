@@ -32,6 +32,13 @@ export interface BaseKnowledgeDto {
 }
 
 export interface DocKnowledgeDto extends BaseKnowledgeDto {
+  kbId?: string;
+  fileName?: string;
+  fileType?: string;
+  fileSize?: number;
+  totalChunks?: number;
+  totalTokens?: number;
+  sourceUrl?: string;
   fileCount: number;
 }
 
@@ -41,6 +48,8 @@ export interface QaKnowledgeDto extends BaseKnowledgeDto {
 
 export interface DocKnowledgeFileDto {
   id: string;
+  documentId?: string;
+  kbId?: string;
   name: string;
   fileSize: number;
   fileType: string;
@@ -49,6 +58,7 @@ export interface DocKnowledgeFileDto {
   status: KnowledgeFileStatus;
   content?: string;
   chunkIndex?: number;
+  sourceUrl?: string;
 }
 
 export interface QaKnowledgeItemDto {
@@ -115,6 +125,7 @@ export interface QaKnowledgeDetailItem extends QaKnowledgeListItem {}
 
 export interface DocKnowledgeFileItem {
   id: string;
+  documentId?: string;
   name: string;
   size: string;
   type: string;

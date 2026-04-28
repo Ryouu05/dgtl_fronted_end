@@ -1,4 +1,4 @@
-import { GetDocKnowledgeList, GetQAKnowledgeList } from '@/services/api/knowledge';
+import { GetKBKnowledgeBaseList, GetQAKnowledgeList } from '@/services/api/knowledge';
 import { GetLibraryList } from '@/api/resourceLibrary';
 import { GetBackgroundList } from '@/services/api/background';
 import {
@@ -304,7 +304,7 @@ export const fetchDigitalHumanResourceViewData = async (
           pageNum: 1,
           pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,
         }),
-        GetDocKnowledgeList({
+        GetKBKnowledgeBaseList({
           tab,
           pageNum: 1,
           pageSize: DIGITAL_HUMAN_RESOURCE_PAGE_SIZE,

@@ -20,8 +20,7 @@ export const useMessages = () => {
   useEffect(() => {
     if (initializedRole) return;
 
-    // 根据当前用户角色初始化模拟数据
-    // TODO: 从API获取真实数据
+    // 当前消息中心仍使用本地初始化数据，后续如接入 API 可在此替换
     const mockMessages: MessageItem[] = [
       {
         id: '1',

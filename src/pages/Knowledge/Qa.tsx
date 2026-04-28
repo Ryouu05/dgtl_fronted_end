@@ -95,7 +95,7 @@ export default function QaKnowledge() {
   };
 
   const handleEdit = (kb: QaKnowledgeListItem) => {
-    navigate(`/knowledge/edit/${kb.id}?from=${currentTab}`);
+    navigate(`/knowledge/edit/${kb.id}?from=${currentTab}&type=qa`);
   };
 
   const confirmDelete = async () => {

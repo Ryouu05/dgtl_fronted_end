@@ -226,9 +226,6 @@ export const createFigure = async (
       : {}),
   };
 
-  console.log('[DEBUG] createFigure savePayload:', savePayload);
-  console.log('[DEBUG] removeBackground value:', savePayload.removeBackground);
-
   const response = payload.createType === CREATE_TYPE.AI
     ? await SaveFigureByAI({
       ...savePayload,
