@@ -5,9 +5,10 @@
   display: flex;
   background-color: var(--color-bg-primary);
 
-  // 侧边栏区域
+  // 侧边栏区域 - 固定宽度
   .layout-sidebar {
     flex-shrink: 0;
+    width: 260px;
   }
 
   // 内容区域
@@ -17,6 +18,7 @@
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
+    background: linear-gradient(180deg, var(--color-bg-primary) 0%, rgba(21, 32, 46, 0.8) 100%);
 
     // 滚动容器
     .layout-scroll-container {
@@ -25,12 +27,31 @@
       overflow-x: hidden;
       display: flex;
       flex-direction: column;
+      scroll-behavior: smooth;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: rgba(96, 93, 255, 0.2);
+        border-radius: 3px;
+
+        &:hover {
+          background: rgba(96, 93, 255, 0.4);
+        }
+      }
     }
 
     // 主内容区
     .layout-main {
       padding: 24px 32px;
       flex: 1;
+      animation: fadeIn 0.3s ease-out;
     }
 
     // 底部区域
@@ -75,15 +96,64 @@
     }
   }
 
+  // 淡入动画
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   /* ==================== 响应式 ==================== */
+
+  // 平板和移动端适配
+  @media (max-width: 1024px) {
+    .layout-content {
+      .layout-main {
+        padding: 20px 24px;
+      }
+    }
+  }
+
+  // 移动端适配
   @media (max-width: 768px) {
     .layout-content {
-      .layout-scroll-container {
-        padding: 0;
-      }
-
       .layout-main {
-        padding: 16px 20px;
+        padding: 16px 16px;
+      }
+    }
+
+    .layout-footer {
+      padding: 12px;
+
+      .footer-content {
+        .logo {
+          .user-avatar {
+            width: 24px;
+            height: 24px;
+          }
+        }
+
+        .footer-title {
+          font-size: 12px;
+        }
+
+        .footer-copyright {
+          font-size: 10px;
+        }
+      }
+    }
+  }
+
+  // 小屏手机适配
+  @media (max-width: 480px) {
+    .layout-content {
+      .layout-main {
+        padding: 12px;
       }
     }
   }

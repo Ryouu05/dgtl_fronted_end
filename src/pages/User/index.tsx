@@ -62,6 +62,11 @@ export default function UserManagement() {
   const totalPages = Math.ceil(total / pageSize);
 
   const handleDelete = (id: string) => {
+    const target = userData.find(u => u.id === id);
+    if (target && target.role === 0) {
+      alert('系统管理员账号不允许删除');
+      return;
+    }
     setDeleteUserId(id);
     setShowDeleteModal(true);
   };
@@ -104,6 +109,14 @@ export default function UserManagement() {
 
   const handleBatchDelete = () => {
     if (selectedUserIds.length === 0) return;
+    const adminIds = selectedUserIds.filter(id => {
+      const u = userData.find(u => u.id === id);
+      return u && u.role === 0;
+    });
+    if (adminIds.length > 0) {
+      alert('选中的用户中包含系统管理员账号，管理员账号不允许删除，请重新选择');
+      return;
+    }
     setShowBatchDeleteModal(true);
   };
 

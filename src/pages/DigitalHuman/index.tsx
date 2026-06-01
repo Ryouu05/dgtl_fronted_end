@@ -25,8 +25,10 @@ export default function DigitalHumanList() {
   const [currentTab, setCurrentTab] = useState<DigitalHumanOwnerType>('system');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'interactCount'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(12);
+  const [pageSize] = useState(8);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [deleteAvatarId, setDeleteAvatarId] = useState<string | null>(null);
@@ -46,6 +48,8 @@ export default function DigitalHumanList() {
           pageSize,
           keyword: searchKeyword,
           status: statusFilter,
+          sortColumn: sortBy === 'interactCount' ? 'interactCount' : 'createdAt',
+          sortType: sortOrder === 'desc' ? 'descending' : 'ascending',
         });
         setAvatars(data.items);
         setTotal(data.total);
@@ -58,7 +62,7 @@ export default function DigitalHumanList() {
     };
 
     void loadList();
-  }, [currentTab, currentPage, pageSize, searchKeyword, statusFilter]);
+  }, [currentTab, currentPage, pageSize, searchKeyword, statusFilter, sortBy, sortOrder]);
 
   const handleDelete = (id: string) => {
     setDeleteAvatarId(id);
@@ -73,7 +77,14 @@ export default function DigitalHumanList() {
     try {
       await deleteDigitalHuman(deleteAvatarId);
       show('删除成功', { type: 'success' });
-      const data = await fetchDigitalHumanListViewData(currentTab);
+      const data = await fetchDigitalHumanListViewData(currentTab, {
+        page: currentPage,
+        pageSize,
+        keyword: searchKeyword,
+        status: statusFilter,
+        sortColumn: sortBy === 'interactCount' ? 'interactCount' : 'createdAt',
+        sortType: sortOrder === 'desc' ? 'descending' : 'ascending',
+      });
       setAvatars(data.items);
     } catch (error: any) {
       console.error('remove digital human failed', error);
@@ -88,7 +99,14 @@ export default function DigitalHumanList() {
     try {
       await toggleDigitalHumanEnabled(avatar.id, avatar.status);
       show('状态更新成功', { type: 'success' });
-      const data = await fetchDigitalHumanListViewData(currentTab);
+      const data = await fetchDigitalHumanListViewData(currentTab, {
+        page: currentPage,
+        pageSize,
+        keyword: searchKeyword,
+        status: statusFilter,
+        sortColumn: sortBy === 'interactCount' ? 'interactCount' : 'createdAt',
+        sortType: sortOrder === 'desc' ? 'descending' : 'ascending',
+      });
       setAvatars(data.items);
     } catch (error: any) {
       console.error('toggle digital human status failed', error);
@@ -215,6 +233,21 @@ export default function DigitalHumanList() {
           <option value="">全部状态</option>
           <option value="1">已启用</option>
           <option value="2">已禁用</option>
+        </FormSelect>
+        <FormSelect
+          value={`${sortBy}-${sortOrder}`}
+          onChange={(e) => {
+            const [field, order] = e.target.value.split('-');
+            setSortBy(field as 'createdAt' | 'interactCount');
+            setSortOrder(order as 'desc' | 'asc');
+            setCurrentPage(1);
+          }}
+          className="toolbar-filter-select"
+        >
+          <option value="createdAt-desc">按创建时间（从新到旧）</option>
+          <option value="createdAt-asc">按创建时间（从旧到新）</option>
+          <option value="interactCount-desc">按调用次数（从多到少）</option>
+          <option value="interactCount-asc">按调用次数（从少到多）</option>
         </FormSelect>
       </div>
 

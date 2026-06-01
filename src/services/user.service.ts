@@ -157,5 +157,6 @@ export const fetchUserSelectOptions = async (
 
   return (response?.result?.records ?? [])
     .filter(isVisibleUser)
+    .filter(user => user.role !== 0) // 过滤掉管理员（role = 0）
     .map(mapUserSelectOption);
 };

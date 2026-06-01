@@ -57,9 +57,12 @@ export const fetchVoiceListViewData = async (
     .filter(isVisibleVoice)
     .map(mapVoiceListItem);
 
+  // 使用过滤后的实际数量作为 total，避免与显示数量不一致
+  const filteredTotal = items.length;
+
   return {
     items,
-    total: response?.result?.total ?? items.length,
+    total: filteredTotal,
     page: response?.result?.page ?? query?.page ?? 1,
     pageSize: response?.result?.pageSize ?? query?.pageSize ?? 10,
   };

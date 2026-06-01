@@ -1,7 +1,6 @@
-﻿import { useState, useEffect, useRef } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import FileUpload, { type FileInfo } from '@/components/FileUpload';
-import FormSelect from '@/components/FormSelect';
 import ReadOnlyWrapper from '@/components/ReadOnlyWrapper';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { fetchUserSelectOptions } from '@/services/user.service';
@@ -19,9 +18,13 @@ import type { VoiceFormState } from '@/types/voice.types';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import { extractErrorMessage } from '@/utils/error';
+import ActionsSection from './components/ActionsSection';
+import BasicInfoSection from './components/BasicInfoSection';
+import GetTypeSection from './components/GetTypeSection';
+import OwnerSection from './components/OwnerSection';
+import SampleTextSection from './components/SampleTextSection';
+import type { VoiceGetType } from './addShared';
 import './Add.scss';
-
-type GetType = 'upload' | 'record';
 
 // 默认示例文本库（当文案管理未配置时使用）
 const DEFAULT_SAMPLE_TEXTS = [
@@ -67,7 +70,7 @@ export default function VoiceAdd() {
   // 额度检查
   const { canCloneVoice } = useQuotaCheck();
 
-  const [getType, setGetType] = useState<GetType>('upload');
+  const [getType, setGetType] = useState<VoiceGetType>('upload');
   const [formData, setFormData] = useState<VoiceFormState>({
     name: '',
     description: '',
@@ -111,11 +114,24 @@ export default function VoiceAdd() {
   const [recognizedText, setRecognizedText] = useState(''); // ASR识别结果，独立于试听文本
   const [originalSampleText, setOriginalSampleText] = useState(''); // 编辑模式：保存原始试听文本，用于对比是否修改
 
+  // 检查克隆任务状态
+  const checkCloneTaskStatus = useCallback(async (voiceId: string) => {
+    try {
+      const taskStatus = await runVoiceAddRequest(
+        `voice:add:task-status:${voiceId}`,
+        () => fetchVoiceCloneTaskStatus({ id: voiceId }),
+      );
+      setCloneTaskStatus(taskStatus);
+    } catch (error) {
+      console.error('检查克隆任务状态失败:', error);
+    }
+  }, []);
+
   useEffect(() => {
     if (isEdit && id) {
       void checkCloneTaskStatus(id);
     }
-  }, [id, isEdit]);
+  }, [checkCloneTaskStatus, id, isEdit]);
 
   useEffect(() => {
     if (!isEdit || !id || cloneTaskStatus !== 1) {
@@ -127,26 +143,25 @@ export default function VoiceAdd() {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [id, isEdit, cloneTaskStatus]);
-
-  // 检查克隆任务状态
-  const checkCloneTaskStatus = async (voiceId: string) => {
+  }, [checkCloneTaskStatus, cloneTaskStatus, id, isEdit]);
+  const loadUserList = useCallback(async () => {
     try {
-      const taskStatus = await runVoiceAddRequest(
-        `voice:add:task-status:${voiceId}`,
-        () => fetchVoiceCloneTaskStatus({ id: voiceId }),
+      const users = await runVoiceAddRequest(
+        'voice:add:user-options',
+        () => fetchUserSelectOptions('', 1000),
       );
-      setCloneTaskStatus(taskStatus);
+      setUserList(users);
     } catch (error) {
-      console.error('检查克隆任务状态失败:', error);
+      console.error('Voice: 加载用户列表异常:', error);
     }
-  };
+  }, []);
+
   // 加载用户列表
   useEffect(() => {
     if (isAdminUser) {
-      loadUserList();
+      void loadUserList();
     }
-  }, []);
+  }, [isAdminUser, loadUserList]);
 
   // 加载文案管理配置
   useEffect(() => {
@@ -161,12 +176,13 @@ export default function VoiceAdd() {
           auditionScript
         });
 
-        // 如果是新增模式且sampleText还是默认值，使用文案管理的配置
-        if (!isEdit && formData.sampleText === '您好，很高兴为您服务。') {
-          setFormData(prev => ({
-            ...prev,
-            sampleText: auditionScript
-          }));
+        // 如果是新增模式且 sampleText 还是默认值，使用文案管理的配置
+        if (!isEdit) {
+          setFormData((prev) => (
+            prev.sampleText === '您好，很高兴为您服务。'
+              ? { ...prev, sampleText: auditionScript }
+              : prev
+          ));
         }
       } catch (error) {
         console.error('加载文案配置失败，使用默认值:', error);
@@ -179,13 +195,6 @@ export default function VoiceAdd() {
 
     void loadScriptConfig();
   }, [isEdit]);
-
-  // 编辑模式加载已有数据
-  useEffect(() => {
-    if (id) {
-      loadVoiceData(id);
-    }
-  }, [id]);
 
   // 检查麦克风权限状态（不主动申请）
   useEffect(() => {
@@ -205,26 +214,16 @@ export default function VoiceAdd() {
             setMicPermission(result.state);
           });
         }
-      } catch (err) {
+      } catch (error) {
+        console.warn('检查麦克风权限失败:', error);
+        setMicPermission(null);
       }
     };
-    checkMicPermission();
+    void checkMicPermission();
   }, [isEdit]);
 
-  const loadUserList = async () => {
-    try {
-      const users = await runVoiceAddRequest(
-        'voice:add:user-options',
-        () => fetchUserSelectOptions('', 1000),
-      );
-      setUserList(users);
-    } catch (error) {
-      console.error('Voice: 加载用户列表异常:', error);
-    }
-  };
-
   // 编辑模式：加载已有声音数据
-  const loadVoiceData = async (voiceId: string) => {
+  const loadVoiceData = useCallback(async (voiceId: string) => {
     setPageLoading(true);
     try {
       const voice = await runVoiceAddRequest(
@@ -249,7 +248,14 @@ export default function VoiceAdd() {
     } finally {
       setPageLoading(false);
     }
-  };
+  }, [show]);
+
+  // 编辑模式加载已有数据
+  useEffect(() => {
+    if (id) {
+      void loadVoiceData(id);
+    }
+  }, [id, loadVoiceData]);
 
   // 新增模式提交
   const handleAddSubmit = async (e: React.FormEvent) => {
@@ -314,7 +320,7 @@ export default function VoiceAdd() {
 
     setLoading(true);
     try {
-      const voiceId = await createVoice({
+      await createVoice({
         name: formData.name,
         description: formData.description,
         controlCmd: formData.controlCmd,
@@ -482,24 +488,26 @@ export default function VoiceAdd() {
             return prev + 1;
           });
         }, 1000);
-      } catch (err: any) {
-        console.error('录制失败:', err);
-        if (err.name === 'NotAllowedError') {
+      } catch (error: unknown) {
+        console.error('录制失败:', error);
+        const mediaError = error as { name?: string; message?: string };
+        if (mediaError.name === 'NotAllowedError') {
           setMicBlockedReason('麦克风权限被拒绝，请在浏览器地址栏左侧站点权限中改为"允许"。');
           show('麦克风权限被拒绝。请在浏览器地址栏中允许麦克风访问权限。', { type: 'warning' });
           setMicPermission('denied');
-        } else if (err.name === 'NotFoundError') {
+        } else if (mediaError.name === 'NotFoundError') {
           setMicBlockedReason('未检测到麦克风设备，请检查系统音频输入设备。');
           show('未找到麦克风设备，请检查设备连接', { type: 'error' });
-        } else if (err.name === 'NotReadableError') {
+        } else if (mediaError.name === 'NotReadableError') {
           setMicBlockedReason('麦克风被其他应用占用或系统层面不可读，请关闭占用程序后重试。');
           show('麦克风当前不可用，可能被其他应用占用。', { type: 'error' });
-        } else if (err.name === 'SecurityError') {
+        } else if (mediaError.name === 'SecurityError') {
           setMicBlockedReason('浏览器安全策略阻止了录音，请检查是否为 HTTPS 页面。');
           show('浏览器安全策略阻止了录音，请检查页面访问协议。', { type: 'error' });
         } else {
-          setMicBlockedReason(err?.message || '未知错误导致麦克风不可用。');
-          show('无法启动录音: ' + err.message, { type: 'error' });
+          const message = extractErrorMessage(error, '未知错误导致麦克风不可用。');
+          setMicBlockedReason(message);
+          show(`无法启动录音: ${message}`, { type: 'error' });
         }
       }
     } else {
@@ -572,74 +580,22 @@ export default function VoiceAdd() {
         <form onSubmit={isEdit ? handleEditSubmit : handleAddSubmit} className="voice-form">
           {/* 资源所有者 - 仅新增模式的管理员可见 */}
           {!isEdit && isAdminUser && (
-          <div className="form-section">
-            <div className="section-title">资源所有者</div>
-            <div className="owner-type-wrapper">
-              <button
-                type="button"
-                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
-                onClick={() => {
-                  setOwnerType('system');
-                  setSelectedUserId('');
-                }}
-              >
-                <i className="fas fa-globe"></i>
-                <span>公共资源</span>
-              </button>
-              <button
-                type="button"
-                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
-                onClick={() => setOwnerType('user')}
-              >
-                <i className="fas fa-user"></i>
-                <span>指定用户</span>
-              </button>
-            </div>
-
-            {ownerType === 'user' && (
-              <div className="form-group" style={{ marginTop: '16px' }}>
-                <label className="form-label">
-                  用户 <span className="required">*</span>
-                </label>
-                <FormSelect
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                >
-                  <option value="">请选择用户</option>
-                  {userList.map(user => (
-                    <option key={user.id} value={user.id}>
-                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
-                    </option>
-                  ))}
-                </FormSelect>
-              </div>
-            )}
-          </div>
+            <OwnerSection
+              ownerType={ownerType}
+              userList={userList}
+              selectedUserId={selectedUserId}
+              onSelectSystem={() => {
+                setOwnerType('system');
+                setSelectedUserId('');
+              }}
+              onSelectUserOwner={() => setOwnerType('user')}
+              onUserChange={setSelectedUserId}
+            />
           )}
 
           {/* 获取方式 - 仅新增模式 */}
           {!isEdit && (
-          <div className="form-section">
-            <div className="section-title">获取方式</div>
-            <div className="get-type-wrapper">
-              <button
-                type="button"
-                className={`type-option ${getType === 'upload' ? 'active' : ''}`}
-                onClick={() => setGetType('upload')}
-              >
-                <i className="fas fa-cloud-upload-alt"></i>
-                <span>上传音频</span>
-              </button>
-              <button
-                type="button"
-                className={`type-option ${getType === 'record' ? 'active' : ''}`}
-                onClick={() => setGetType('record')}
-              >
-                <i className="fas fa-microphone"></i>
-                <span>录制音频</span>
-              </button>
-            </div>
-          </div>
+            <GetTypeSection getType={getType} onChange={setGetType} />
           )}
 
           {/* 预览图 */}
@@ -662,46 +618,7 @@ export default function VoiceAdd() {
           </div>
 
           {/* 基本信息 */}
-          <div className="form-section">
-            <div className="section-title">基本信息</div>
-            <div className="form-row">
-              <div className="form-group">
-                <label className="form-label">
-                  名称 <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="请输入声音名称"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">描述</label>
-              <textarea
-                className="form-textarea"
-                placeholder="请输入声音描述"
-                rows={3}
-                value={formData.description}
-                onChange={(e) => handleInputChange('description', e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">控制指令</label>
-              <FormSelect
-                value={formData.controlCmd}
-                onChange={(e) => handleInputChange('controlCmd', e.target.value)}
-              >
-                <option value="">不使用预设指令</option>
-                <option value="mandarin">请用普通话表达</option>
-                <option value="calm">请用平静的语调</option>
-                <option value="cheerful">请用欢快的语调</option>
-              </FormSelect>
-            </div>
-          </div>
+          <BasicInfoSection formData={formData} onInputChange={handleInputChange} />
 
           {/* 上传音频区域 - 仅新增模式 */}
           {!isEdit && getType === 'upload' && (
@@ -845,26 +762,13 @@ export default function VoiceAdd() {
           )}
 
           {/* 试听文本 */}
-          <div className="form-section">
-            <div className="section-title">试听文本</div>
-            <div className="form-group">
-              <label className="form-label">试听文本</label>
-              <textarea
-                className="form-textarea"
-                placeholder={`默认值：${scriptConfig.auditionScript}`}
-                rows={2}
-                value={formData.sampleText}
-                onChange={(e) => handleInputChange('sampleText', e.target.value)}
-              />
-              {isEdit && cloneTaskStatus !== 0 && (
-                <div className="preview-hint" style={{ marginTop: '8px', fontSize: '14px', color: '#888' }}>
-                  {cloneTaskStatus === 1 && '克隆任务进行中...'}
-                  {cloneTaskStatus === 2 && '克隆完成'}
-                  {cloneTaskStatus === 3 && '克隆失败'}
-                </div>
-              )}
-            </div>
-          </div>
+          <SampleTextSection
+            formData={formData}
+            auditionScript={scriptConfig.auditionScript}
+            isEdit={isEdit}
+            cloneTaskStatus={cloneTaskStatus}
+            onInputChange={handleInputChange}
+          />
 
           {/* 状态设置 - 仅新增模式的管理员可见 */}
           {!isEdit && isAdminUser && (
@@ -882,44 +786,18 @@ export default function VoiceAdd() {
           )}
 
           {/* 操作按钮 */}
-          <div className="form-actions">
-            {isEdit ? (
-              // 编辑模式：保存修改按钮
-              <button type="submit" className="btn-submit" disabled={saving}>
-                {saving ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i>
-                    保存中...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-save"></i>
-                    保存修改
-                  </>
-                )}
-              </button>
-            ) : (
-              // 新增模式：保存并自动克隆
-              <button type="submit" className="btn-submit" disabled={loading}>
-                {loading ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin"></i>
-                    保存并克隆中...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-save"></i>
-                    保存并开始克隆
-                  </>
-                )}
-              </button>
-            )}
-            <Link to={voiceListPath} className="btn-cancel">
-              取消
-            </Link>
-          </div>
+          <ActionsSection
+            isEdit={isEdit}
+            loading={loading}
+            saving={saving}
+            voiceListPath={voiceListPath}
+          />
         </form>
       </ReadOnlyWrapper>
     </div>
   );
 }
+
+
+
+

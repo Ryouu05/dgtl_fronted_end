@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import FileManager from '@/components/ResourceLibrary/FileManager';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
-import { GetLibraryList } from '@/api/resourceLibrary';
+import { GetLibraryList } from '@/services/api/resourceLibrary';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 import { canManageResource } from '@/utils/resourcePermission';

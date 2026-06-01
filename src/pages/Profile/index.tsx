@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CreateExternalApp, GetExternalApps } from '@/services/api/apps';
 import {
+  CancelCurrentUserAccount,
   GetCurrentUser,
   UpdatePasswordInLogin,
   UpdateUser,
@@ -13,6 +14,7 @@ import {
   getCurrentUserId,
   getCurrentUsername,
   getUserRole,
+  logout,
   syncCurrentUserProfile,
 } from '@/utils/auth';
 import { getFullImageUrl } from '@/utils/image';
@@ -365,20 +367,27 @@ export default function Profile() {
     setShowCancelConfirm(true);
   };
 
-  const confirmCancelAccount = () => {
+  const confirmCancelAccount = async () => {
+    if (!userId) {
+      show('未获取到当前用户信息', { type: 'error' });
+      return;
+    }
+
     setCancelLoading(true);
 
-    setTimeout(() => {
+    try {
+      await CancelCurrentUserAccount({ id: userId });
       show('账号注销成功，即将退出登录', { type: 'success' });
-      setCancelLoading(false);
       setShowCancelConfirm(false);
 
       setTimeout(() => {
-        localStorage.clear();
-        sessionStorage.clear();
-        navigate('/login');
+        logout();
       }, 1000);
-    }, 1000);
+    } catch (error: any) {
+      show(error?.message || '账号注销失败', { type: 'error' });
+    } finally {
+      setCancelLoading(false);
+    }
   };
 
   const cancelDeleteAccount = () => {

@@ -29,7 +29,7 @@ export default function FigureList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(12);
+  const [pageSize] = useState(8);
   const [total, setTotal] = useState(0);
   const [figureData, setFigureData] = useState<FigureListItem[]>([]);
   const [loading, setLoading] = useState(false);

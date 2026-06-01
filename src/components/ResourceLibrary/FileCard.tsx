@@ -131,8 +131,8 @@ export default function FileCard({
 
       <div className="file-actions">
         {canEdit && (
-          <button className="action-btn config-btn" onClick={() => onConfig(file)} title="配置">
-            <i className="fas fa-cog"></i>
+          <button className="action-btn rename-btn" onClick={() => onConfig(file)} title="编辑">
+            <i className="fas fa-edit"></i>
           </button>
         )}
         <button className="action-btn preview-btn" onClick={() => onPreview(file)} title="预览">
@@ -150,11 +150,6 @@ export default function FileCard({
             title={file.status === LibraryStatus.ENABLED ? '禁用' : '启用'}
           >
             <i className={`fas fa-${file.status === LibraryStatus.ENABLED ? 'ban' : 'check'}`}></i>
-          </button>
-        )}
-        {canEdit && (
-          <button className="action-btn rename-btn" onClick={() => onRename(file)} title="重命名">
-            <i className="fas fa-edit"></i>
           </button>
         )}
         {canEdit && (

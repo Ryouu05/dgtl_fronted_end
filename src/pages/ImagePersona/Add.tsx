@@ -1,10 +1,6 @@
-﻿import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileUpload from '@/components/FileUpload';
-import FormSelect from '@/components/FormSelect';
-import MobileCirclePreview, {
-  DEFAULT_MOBILE_CIRCLE_POSITION,
-} from '@/components/MobileCirclePreview';
+import { DEFAULT_MOBILE_CIRCLE_POSITION } from '@/components/MobileCirclePreview';
 import { useQuotaCheck } from '@/hooks/useQuotaCheck';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -16,138 +12,31 @@ import {
 import { fetchScriptManagementData } from '@/services/copywriting.service';
 import { fetchUserSelectOptions } from '@/services/user.service';
 import type { FileInfo } from '@/components/FileUpload';
-import type {
-  FigureEditViewData,
-  FigureGender,
-  FigureUploadVideosMap,
-  MobileCirclePosition,
-} from '@/types/figure.types';
+import type { FigureEditViewData } from '@/types/figure.types';
 import type { UserSelectOption } from '@/types/user.types';
 import { isAdmin } from '@/utils/auth';
+import { extractErrorMessage } from '@/utils/error';
+import { ACTION_TYPE_LABELS, CREATE_TYPE, type ActionType } from '@/utils/constants';
+import { validateTriggers } from './helpers';
+import BasicInfoSection from './components/BasicInfoSection';
+import CreateTypeSection from './components/CreateTypeSection';
+import OwnerSection from './components/OwnerSection';
+import AiGenerationProgressSection from './components/AiGenerationProgressSection';
+import UploadProcessingProgressSection from './components/UploadProcessingProgressSection';
 import {
-  ACTION_TYPE,
-  ACTION_TYPE_LABELS,
-  CREATE_TYPE,
-  type ActionType,
-  type CreateType,
-} from '@/utils/constants';
-import { updateVideoFiles, updateVideoTriggers, validateTriggers } from './helpers';
+  AI_TASK_POLL_INTERVAL_MS,
+  AI_TASK_STATUS_DONE,
+  AI_TASK_STATUS_PENDING,
+  AI_TASK_STATUS_RUNNING,
+  UPLOAD_TASK_POLL_INTERVAL_MS,
+  getExpectedUploadVideoCount,
+  getProcessedUploadVideoCount,
+  hasAllAiVideosReady,
+  hasAllUploadedVideosReady,
+  isActionRequired,
+} from './addShared';
+import type { FigureAddFormData } from './addShared';
 import './Add.scss';
-
-const AI_TASK_POLL_INTERVAL_MS = 15000;
-const UPLOAD_TASK_POLL_INTERVAL_MS = 5000;
-const AI_TASK_STATUS_PENDING = 0;
-const AI_TASK_STATUS_RUNNING = 1;
-const AI_TASK_STATUS_DONE = 2;
-const AI_TASK_STATUS_FAILED = 3;
-
-interface FigureAddFormData {
-  name: string;
-  gender: FigureGender;
-  description: string;
-  imageFile: File | null;
-  removeBackground: boolean;
-  createType: CreateType;
-  uploadVideos: FigureUploadVideosMap;
-  targetUserType: 'system' | 'user';
-  selectedUserId: string;
-  enabled: boolean;
-  /** 移动端圆圈位置 */
-  mobileCirclePosition: MobileCirclePosition;
-}
-
-const getAiTaskStatusText = (status: number | null): string => {
-  if (status === AI_TASK_STATUS_DONE) return '已完成';
-  if (status === AI_TASK_STATUS_FAILED) return '生成失败';
-  if (status === AI_TASK_STATUS_RUNNING) return '生成中';
-  if (status === AI_TASK_STATUS_PENDING) return '排队中';
-  return '准备中';
-};
-
-const getAiTaskProgressValue = (status: number | null): number => {
-  if (status === AI_TASK_STATUS_DONE || status === AI_TASK_STATUS_FAILED) return 100;
-  if (status === AI_TASK_STATUS_RUNNING) return 65;
-  if (status === AI_TASK_STATUS_PENDING) return 20;
-  return 5;
-};
-
-const getAiTaskCardClassName = (status: number | null): string => {
-  if (status === AI_TASK_STATUS_DONE) return 'task-completed';
-  if (status === AI_TASK_STATUS_FAILED) return 'task-failed';
-  if (status === AI_TASK_STATUS_RUNNING) return 'task-generating';
-  return 'task-pending';
-};
-
-const AI_PROGRESS_STEPS = [
-  {
-    key: 'submit',
-    title: '任务创建',
-    resolveStatus: () => AI_TASK_STATUS_DONE,
-  },
-  {
-    key: 'generate',
-    title: '视频生成',
-    resolveStatus: (taskStatus: number | null) => {
-      if (taskStatus === AI_TASK_STATUS_FAILED) return AI_TASK_STATUS_FAILED;
-      if (taskStatus === AI_TASK_STATUS_DONE) return AI_TASK_STATUS_DONE;
-      if (taskStatus === AI_TASK_STATUS_RUNNING) return AI_TASK_STATUS_RUNNING;
-      return AI_TASK_STATUS_PENDING;
-    },
-  },
-  {
-    key: 'archive',
-    title: '结果回写',
-    resolveStatus: (taskStatus: number | null, hasResult: boolean) => {
-      if (taskStatus === AI_TASK_STATUS_FAILED) return AI_TASK_STATUS_FAILED;
-      if (taskStatus === AI_TASK_STATUS_DONE && hasResult) return AI_TASK_STATUS_DONE;
-      if (taskStatus === AI_TASK_STATUS_DONE) return AI_TASK_STATUS_RUNNING;
-      return AI_TASK_STATUS_PENDING;
-    },
-  },
-] as const;
-
-const hasAllAiVideosReady = (result: FigureEditViewData | null): boolean => {
-  if (!result) {
-    return false;
-  }
-
-  return [
-    ACTION_TYPE.IDLE,
-    ACTION_TYPE.GREETING,
-    ACTION_TYPE.EXPLAINING,
-    ACTION_TYPE.CUSTOM,
-  ].every((actionType) => (result.videosMap[actionType] || []).length > 0);
-};
-
-const getExpectedUploadVideoCount = (uploadVideos: FigureUploadVideosMap): number =>
-  Object.values(uploadVideos).reduce((total, groups) => (
-    total + (groups || []).reduce((sum, group) => sum + group.files.length, 0)
-  ), 0);
-
-const getProcessedUploadVideoCount = (result: FigureEditViewData | null): number => {
-  if (!result) {
-    return 0;
-  }
-
-  return Object.values(result.videosMap)
-    .flat()
-    .filter((video) => Boolean(video.movUrl?.trim() || video.zipUrl?.trim()))
-    .length;
-};
-
-const hasAllUploadedVideosReady = (
-  result: FigureEditViewData | null,
-  expectedCount: number,
-): boolean => {
-  if (!result || expectedCount <= 0) {
-    return false;
-  }
-
-  const totalCount = Object.values(result.videosMap).flat().length;
-  const processedCount = getProcessedUploadVideoCount(result);
-
-  return totalCount >= expectedCount && processedCount >= expectedCount;
-};
 
 export default function FigureAdd() {
   const navigate = useNavigate();
@@ -176,14 +65,13 @@ export default function FigureAdd() {
   const [userList, setUserList] = useState<UserSelectOption[]>([]);
   const aiImageUploadSeqRef = useRef(0);
 
-  // 文案管理配置
   const [scriptConfig, setScriptConfig] = useState({
     videoTriggers: {
       idle: '',
-      greeting: '你好,打招呼,哈喽',
-      explaining: '讲解,介绍,说明',
-      custom: '跳个舞,来一段'
-    }
+      greeting: '浣犲ソ,鎵撴嫑鍛?鍝堝柦',
+      explaining: '璁茶В,浠嬬粛,璇存槑',
+      custom: 'custom',
+    },
   });
 
   const [formData, setFormData] = useState<FigureAddFormData>({
@@ -200,19 +88,18 @@ export default function FigureAdd() {
     mobileCirclePosition: { ...DEFAULT_MOBILE_CIRCLE_POSITION },
   });
 
-  // 图片预览 URL，避免在 JSX 中反复 createObjectURL 导致泄漏
   const imagePreviewUrl = useMemo(() => {
     if (!formData.imageFile) return '';
     return URL.createObjectURL(formData.imageFile);
   }, [formData.imageFile]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(() => (
+    () => {
       if (imagePreviewUrl) {
         URL.revokeObjectURL(imagePreviewUrl);
       }
-    };
-  }, [imagePreviewUrl]);
+    }
+  ), [imagePreviewUrl]);
 
   const showAIGenerationView =
     formData.createType === CREATE_TYPE.AI &&
@@ -279,8 +166,8 @@ export default function FigureAdd() {
       if (aiImageUploadSeqRef.current !== uploadSeq) {
         return;
       }
-      console.error('AI 褰㈣薄鍥剧墖棰勪笂浼犲け璐?', error);
-      toast.show('图片已选择，创建时将重新上传', 'info');
+      console.error('AI image pre-upload failed:', error);
+      toast.show('Image selected. It will be uploaded again during creation.', 'info');
     } finally {
       if (aiImageUploadSeqRef.current === uploadSeq) {
         setIsAiImageUploading(false);
@@ -312,7 +199,6 @@ export default function FigureAdd() {
     void loadUserList();
   }, [showUserSelector]);
 
-  // 加载文案管理配置
   useEffect(() => {
     if (!isAdminUser) {
       return;
@@ -322,10 +208,10 @@ export default function FigureAdd() {
       try {
         const config = await fetchScriptManagementData();
         setScriptConfig({
-          videoTriggers: config.videoTriggers
+          videoTriggers: config.videoTriggers,
         });
       } catch (error) {
-        console.error('鍔犺浇鏂囨閰嶇疆澶辫触锛屼娇鐢ㄩ粯璁ゅ€?', error);
+        console.error('Failed to load script config, using defaults:', error);
       }
     };
 
@@ -348,8 +234,8 @@ export default function FigureAdd() {
         setAiTaskStatus(nextStatus);
       } catch (error) {
         if (!cancelled) {
-          console.error('获取形象生成状态失败:', error);
-          setAiTaskError('生成状态暂时获取失败，请稍后到形象管理中查看。');
+          console.error('Failed to fetch figure generation status:', error);
+          setAiTaskError('Failed to fetch generation status. Please check the figure list later.');
         }
       }
     };
@@ -381,13 +267,13 @@ export default function FigureAdd() {
             setAiTaskError('');
           } else {
             setAiGeneratedResult(null);
-            setAiTaskError('动作视频仍在处理中，四条动作视频全部就绪后才可进入编辑。');
+            setAiTaskError('Action videos are still being processed. Please wait until all videos are ready.');
           }
         }
       } catch (error) {
         if (!cancelled) {
-          console.error('加载 AI 生成结果失败:', error);
-          setAiTaskError('生成已完成，但结果回显失败，请前往形象管理查看。');
+          console.error('Failed to load AI generation result:', error);
+          setAiTaskError('Generation finished, but loading the result failed. Please check the figure list.');
         }
       }
     };
@@ -419,18 +305,22 @@ export default function FigureAdd() {
         if (hasAllUploadedVideosReady(result, uploadExpectedVideoCount)) {
           setUploadTaskActive(false);
           setUploadTaskError('');
-          toast.show('形象视频处理完成，正在进入编辑页', 'success');
+          toast.show('褰㈣薄瑙嗛澶勭悊瀹屾垚锛屾鍦ㄨ繘鍏ョ紪杈戦〉', 'success');
           window.setTimeout(() => {
             navigate(`/avatar/edit/${uploadAvatarId}?from=${from}`);
           }, 500);
           return;
         }
 
-        setUploadTaskError(`动作视频处理中，当前已完成 ${processedCount}/${uploadExpectedVideoCount}`);
+        setUploadTaskError(
+          `Action videos are processing: ${processedCount}/${uploadExpectedVideoCount} completed`,
+        );
       } catch (error) {
         if (!cancelled) {
-          console.error('加载上传形象处理结果失败:', error);
-          setUploadTaskError('视频处理中，结果同步稍有延迟，请稍后自动进入编辑页。');
+          console.error('鍔犺浇涓婁紶褰㈣薄澶勭悊缁撴灉澶辫触:', error);
+          setUploadTaskError(
+            'Video processing is still running. Result sync may be delayed, please try again later.',
+          );
         }
       }
     };
@@ -448,7 +338,7 @@ export default function FigureAdd() {
 
   const validateAllFields = (): boolean => {
     if (showUserSelector && formData.targetUserType === 'user' && !formData.selectedUserId) {
-      toast.show('请选择要创建形象的用户', 'error');
+      toast.show('璇烽€夋嫨瑕佸垱寤哄舰璞＄殑鐢ㄦ埛', 'error');
       const userSelector = document.getElementById('user-selector');
       userSelector?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       userSelector?.focus();
@@ -456,7 +346,7 @@ export default function FigureAdd() {
     }
 
     if (!formData.name.trim()) {
-      toast.show('请输入形象名称', 'error');
+      toast.show('Please enter a figure name', 'error');
       const nameInput = document.getElementById('name-input');
       nameInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       nameInput?.focus();
@@ -464,7 +354,7 @@ export default function FigureAdd() {
     }
 
     if (!formData.imageFile) {
-      toast.show('请上传形象图片', 'error');
+      toast.show('Please upload a figure image', 'error');
       document.getElementById('create-type-section')?.scrollIntoView({
         behavior: 'smooth',
         block: 'center',
@@ -473,9 +363,9 @@ export default function FigureAdd() {
     }
 
     if (formData.createType === CREATE_TYPE.UPLOAD) {
-      const idleVideoGroups = formData.uploadVideos[ACTION_TYPE.IDLE] || [];
+      const idleVideoGroups = formData.uploadVideos.idle || [];
       if (idleVideoGroups.length === 0 || !idleVideoGroups[0] || idleVideoGroups[0].files.length === 0) {
-        toast.show('请至少上传一个待机动作视频', 'error');
+        toast.show('Please upload at least one idle action video', 'error');
         document.getElementById('create-type-section')?.scrollIntoView({
           behavior: 'smooth',
           block: 'center',
@@ -489,7 +379,7 @@ export default function FigureAdd() {
           for (const group of groups) {
             const validation = validateTriggers(group.triggers);
             if (!validation.valid) {
-              toast.show(validation.error || '触发词格式错误', 'error');
+              toast.show(validation.error || 'Invalid trigger words format', 'error');
               return false;
             }
           }
@@ -503,7 +393,7 @@ export default function FigureAdd() {
   const handleSubmit = async () => {
     if (isSubmitting || isAiTaskActive || isAiImageUploading) {
       if (isAiImageUploading) {
-        toast.show('图片上传中，请稍后再创建', 'info');
+        toast.show('鍥剧墖涓婁紶涓紝璇风◢鍚庡啀鍒涘缓', 'info');
       }
       return;
     }
@@ -555,23 +445,40 @@ export default function FigureAdd() {
       });
 
       if (formData.createType === CREATE_TYPE.AI) {
-        toast.show('AI 生成任务已提交，可在形象管理中查看进度', 'success');
+        if (!result.id) {
+          toast.show('鍒涘缓鎴愬姛锛屼絾鏈繑鍥炲舰璞?ID锛岃鍒板舰璞＄鐞嗛〉鏌ョ湅杩涘害', 'warning');
+          window.setTimeout(() => {
+            navigate(`/avatar?tab=${from}&t=${Date.now()}`);
+          }, 800);
+          return;
+        }
+
+        setAiAvatarId(result.id);
+        setAiTaskStatus(result.taskStatus ?? AI_TASK_STATUS_PENDING);
+        setAiTaskError('');
+        toast.show('AI 鐢熸垚浠诲姟宸叉彁浜わ紝姝ｅ湪绛夊緟鐢熸垚缁撴灉', 'success');
+        return;
+      }
+
+      if (!result.id) {
+        toast.show('鍒涘缓鎴愬姛锛屼絾鏈繑鍥炲舰璞?ID锛岃鍒板舰璞＄鐞嗛〉鏌ョ湅澶勭悊缁撴灉', 'warning');
         window.setTimeout(() => {
           navigate(`/avatar?tab=${from}&t=${Date.now()}`);
         }, 800);
         return;
       }
 
-      toast.show('形象创建成功，动作视频正在后台处理中', 'success');
-      window.setTimeout(() => {
-        navigate(`/avatar?tab=${from}&t=${Date.now()}`);
-      }, 800);
-    } catch (error: any) {
+      setUploadAvatarId(result.id);
+      setUploadExpectedVideoCount(getExpectedUploadVideoCount(formData.uploadVideos));
+      setUploadProcessedVideoCount(0);
+      setUploadTaskActive(true);
+      setUploadTaskError('');
+      toast.show('褰㈣薄鍒涘缓鎴愬姛锛屽姩浣滆棰戞鍦ㄥ悗鍙板鐞嗕腑', 'success');
+      return;
+
+    } catch (error: unknown) {
       console.error('淇濆瓨褰㈣薄寮傚父:', error);
-      toast.show(
-        error.message || error.response?.data?.message || '淇濆瓨澶辫触锛岃绋嶅悗閲嶈瘯',
-        'error',
-      );
+      toast.show(extractErrorMessage(error, 'Save failed, please try again later'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -601,8 +508,6 @@ export default function FigureAdd() {
     }
   };
 
-  const isActionRequired = (actionType: ActionType): boolean => actionType === ACTION_TYPE.IDLE;
-
   return (
     <div className="figure-add-page">
       <div className="page-header">
@@ -610,7 +515,7 @@ export default function FigureAdd() {
           <Link to={`/avatar?tab=${from}`} className="back-btn">
             <i className="fas fa-arrow-left"></i>
           </Link>
-          <h1 className="page-title">新增形象</h1>
+          <h1 className="page-title">鏂板褰㈣薄</h1>
         </div>
       </div>
 
@@ -622,439 +527,53 @@ export default function FigureAdd() {
         className="figure-form"
       >
         {showUserSelector && (
-          <div className="form-section">
-            <div className="section-title">资源归属</div>
-            <div className="owner-type-wrapper">
-              <button
-                type="button"
-                className={`type-option ${formData.targetUserType === 'system' ? 'active' : ''}`}
-                onClick={() => updateField('targetUserType', 'system')}
-              >
-                <i className="fas fa-globe"></i>
-                <span>公共资源</span>
-              </button>
-              <button
-                type="button"
-                className={`type-option ${formData.targetUserType === 'user' ? 'active' : ''}`}
-                onClick={() => updateField('targetUserType', 'user')}
-              >
-                <i className="fas fa-user"></i>
-                <span>指定用户</span>
-              </button>
-            </div>
-
-            {formData.targetUserType === 'user' && (
-              <div className="form-group" style={{ marginTop: 16 }}>
-                <label className="form-label">
-                  选择用户 <span className="required">*</span>
-                </label>
-                <FormSelect
-                  id="user-selector"
-                  value={formData.selectedUserId}
-                  onChange={(event) => updateField('selectedUserId', event.target.value)}
-                >
-                  <option value="">请选择用户</option>
-                  {userList.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
-                    </option>
-                  ))}
-                </FormSelect>
-              </div>
-            )}
-          </div>
+          <OwnerSection
+            formData={formData}
+            userList={userList}
+            onFieldChange={updateField}
+          />
         )}
 
-        <div className="form-section" id="basic-info-section">
-          <div className="section-title">基本信息</div>
+        <BasicInfoSection formData={formData} onFieldChange={updateField} />
 
-          <div className="form-group">
-            <label className="form-label">
-              名称 <span className="required">*</span>
-            </label>
-            <input
-              id="name-input"
-              type="text"
-              className="form-input"
-              placeholder="请输入形象名称（不超过 20 字）"
-              value={formData.name}
-              onChange={(event) => updateField('name', event.target.value)}
-              maxLength={20}
-            />
-            <div className="char-count">{formData.name.length}/20</div>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">描述</label>
-            <textarea
-              className="form-textarea"
-              placeholder="请输入形象描述（不超过 100 字）"
-              value={formData.description}
-              onChange={(event) => updateField('description', event.target.value)}
-              maxLength={100}
-              rows={3}
-            />
-            <div className="char-count">{formData.description.length}/100</div>
-          </div>
-        </div>
-
-        <div className="form-section" id="create-type-section">
-          <div className="section-title">创建方式</div>
-
-          <div className="tab-container">
-            <button
-              type="button"
-              className={`tab-button ${formData.createType === CREATE_TYPE.AI ? 'active' : ''}`}
-                onClick={() => {
-                  updateField('createType', CREATE_TYPE.AI);
-                  resetAIGenerationState();
-                  resetUploadProcessingState();
-                }}
-            >
-              <i className="fas fa-robot"></i>
-              AI 生成
-            </button>
-            {showUploadOption && (
-              <button
-                type="button"
-                className={`tab-button ${formData.createType === CREATE_TYPE.UPLOAD ? 'active' : ''}`}
-                onClick={() => {
-                  updateField('createType', CREATE_TYPE.UPLOAD);
-                  resetAIGenerationState();
-                  resetUploadProcessingState();
-                }}
-              >
-                <i className="fas fa-upload"></i>
-                上传文件
-              </button>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">
-              形象图片 <span className="required">*</span>
-            </label>
-            <FileUpload
-              accept="image/jpeg,image/jpg,image/png"
-              maxSize={10 * 1024 * 1024}
-              maxImageCount={1}
-              showImagePreview={true}
-              uploadText="拖拽图片到此处或点击上传"
-              uploadHint="支持 JPG、JPEG、PNG 格式，建议 9:16 竖屏，不超过 10MB"
-              files={formData.imageFile ? [{
-                name: formData.imageFile.name,
-                size: formData.imageFile.size,
-                file: formData.imageFile,
-              }] : []}
-              onFilesChange={handleImageUpload}
-            />
-          </div>
-
-          {formData.imageFile && (
-            <div className="form-group" style={{ marginTop: 16 }}>
-              <label className="form-label">去除背景</label>
-              <div className="remove-background-options">
-                <label className={`radio-option ${!formData.removeBackground ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="removeBackground"
-                    checked={!formData.removeBackground}
-                    onChange={() => updateField('removeBackground', false)}
-                  />
-                  <span className="radio-label">否</span>
-                  <span className="radio-desc">数字人使用原图背景，替换背景功能受限</span>
-                </label>
-                <label className={`radio-option ${formData.removeBackground ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="removeBackground"
-                    checked={formData.removeBackground}
-                    onChange={() => updateField('removeBackground', true)}
-                  />
-                  <span className="radio-label">是</span>
-                  <span className="radio-desc">去除背景后，配置数字人时可更换背景</span>
-                </label>
-              </div>
-            </div>
-          )}
-
-          {/* 移动端圆圈定位预览，AI 生成模式上传图片后直接显示 */}
-          {formData.imageFile && formData.createType === CREATE_TYPE.AI && (
-            <div className="form-group" style={{ marginTop: 16 }}>
-              <MobileCirclePreview
-                imageSrc={imagePreviewUrl}
-                position={formData.mobileCirclePosition}
-                onPositionChange={(pos) => updateField('mobileCirclePosition', pos)}
-              />
-            </div>
-          )}
-
-          {formData.createType === CREATE_TYPE.UPLOAD && (
-            <div className="action-videos-section">
-              {[ACTION_TYPE.IDLE, ACTION_TYPE.GREETING, ACTION_TYPE.EXPLAINING, ACTION_TYPE.CUSTOM].map((actionType) => {
-                const videoGroups = formData.uploadVideos[actionType] || [];
-                const isRequired = isActionRequired(actionType);
-                const actionName = ACTION_TYPE_LABELS[actionType];
-
-                return (
-                  <div key={actionType} className="action-video-section">
-                    <div className="action-section-title">
-                      {actionName}
-                      {isRequired && <span className="required">*</span>}
-                    </div>
-
-                    {videoGroups.length === 0 ? (
-                      <>
-                        <FileUpload
-                          accept="video/webm"
-                          maxSize={30 * 1024 * 1024}
-                          maxFiles={3}
-                          multiple={true}
-                          uploadText={`上传${actionName}视频`}
-                          uploadHint="支持 WebM 格式，单个视频不超过 30MB，最多 3 个"
-                          files={[]}
-                          onFilesChange={(files) => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              uploadVideos: updateVideoFiles(prev.uploadVideos, actionType, 0, files, scriptConfig.videoTriggers),
-                            }));
-                          }}
-                        />
-
-                        {showTriggerFields && (
-                          <div className="form-group">
-                            <label className="form-label">触发词</label>
-                            <input
-                              type="text"
-                              className="form-input"
-                              placeholder="多个关键词用英文逗号分隔，例如：你好,hello"
-                              onChange={(event) => {
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  uploadVideos: updateVideoTriggers(
-                                    prev.uploadVideos,
-                                    actionType,
-                                    0,
-                                    event.target.value,
-                                  ),
-                                }));
-                              }}
-                            />
-                            <div className="form-hint">触发词用于匹配该动作视频。</div>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      videoGroups.map((group, groupIndex) => (
-                        <Fragment key={`${actionType}-${groupIndex}`}>
-                          <FileUpload
-                            accept="video/webm"
-                            maxSize={30 * 1024 * 1024}
-                            maxFiles={3}
-                            multiple={true}
-                            uploadText={`上传${actionName}视频`}
-                            uploadHint="支持 WebM 格式，单个视频不超过 30MB，最多 3 个"
-                            files={group.files}
-                            onFilesChange={(files) => {
-                              setFormData((prev) => ({
-                                ...prev,
-                                uploadVideos: updateVideoFiles(
-                                  prev.uploadVideos,
-                                  actionType,
-                                  groupIndex,
-                                  files,
-                                ),
-                              }));
-                            }}
-                          />
-
-                          {showTriggerFields && (
-                            <div className="form-group">
-                              <label className="form-label">触发词</label>
-                              <input
-                                type="text"
-                                className="form-input"
-                                placeholder="多个关键词用英文逗号分隔，例如：你好,hello"
-                                value={group.triggers}
-                                onChange={(event) => {
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    uploadVideos: updateVideoTriggers(
-                                      prev.uploadVideos,
-                                      actionType,
-                                      groupIndex,
-                                      event.target.value,
-                                    ),
-                                  }));
-                                }}
-                              />
-                              <div className="form-hint">触发词用于匹配该动作视频。</div>
-                            </div>
-                          )}
-                        </Fragment>
-                      ))
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <CreateTypeSection
+          formData={formData}
+          showUploadOption={showUploadOption}
+          showTriggerFields={showTriggerFields}
+          imagePreviewUrl={imagePreviewUrl}
+          scriptConfig={scriptConfig}
+          onFieldChange={updateField}
+          onImageUpload={handleImageUpload}
+          onResetAIGenerationState={resetAIGenerationState}
+          onResetUploadProcessingState={resetUploadProcessingState}
+          isActionRequired={isActionRequired}
+          setFormData={setFormData}
+        />
 
         {showAIGenerationView && (
-          <div className="form-section generation-progress-view">
-            <div className="section-title">AI 生成进度</div>
-            <p className="summary-text">
-              <i className="fas fa-circle-notch"></i>
-              当前形象 ID：{aiAvatarId}，状态：{getAiTaskStatusText(aiTaskStatus)}
-            </p>
-
-            <div className="tasks-container" style={{ width: '100%', marginTop: 20 }}>
-              {AI_PROGRESS_STEPS.map((step) => {
-                const stepStatus = step.resolveStatus(aiTaskStatus, aiVideosReady);
-                return (
-                  <div key={step.key} className={`task-progress-card ${getAiTaskCardClassName(stepStatus)}`}>
-                    <div className="task-icon">
-                      <i className="fas fa-film"></i>
-                    </div>
-                    <div className="task-info">
-                      <div className="task-name">{step.title}</div>
-                      <div className="task-status">{getAiTaskStatusText(stepStatus)}</div>
-                    </div>
-                    <div className="task-progress-bar">
-                      <progress
-                        className="progress-bar"
-                        max={100}
-                        value={getAiTaskProgressValue(stepStatus)}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {aiTaskError && (
-              <div className="config-summary" style={{ width: '100%', marginTop: 20 }}>
-                <p className="summary-text">
-                  <i className="fas fa-triangle-exclamation"></i>
-                  {aiTaskError}
-                </p>
-              </div>
-            )}
-
-            {aiTaskStatus === AI_TASK_STATUS_DONE && aiVideosReady && aiGeneratedResult && (
-              <div className="ai-triggers-config-view" style={{ width: '100%', marginTop: 24 }}>
-                <h3 className="config-view-title">生成结果</h3>
-                <div className="generated-videos-container">
-                  {generatedVideoSummaries.map((video) => (
-                    <div key={video.id} className="generated-video-card">
-                      <div className="video-header">
-                        <div className="video-icon-wrapper">
-                          <i className="fas fa-video video-icon"></i>
-                        </div>
-                        <div className="video-info">
-                          <h4 className="video-title">{video.title}</h4>
-                          <span className="video-status-badge status-completed">已生成</span>
-                        </div>
-                      </div>
-                      <div className="trigger-config-section">
-                        <span className="triggers-label">触发词</span>
-                        <span className="triggers-value">
-                          {video.triggerWords?.trim() || '未配置触发词'}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="btn-submit"
-                    onClick={() => navigate(`/avatar/edit/${aiAvatarId}?from=${from}`)}
-                  >
-                    继续完善形象
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-cancel"
-                    onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
-                  >
-                    返回形象列表
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {aiTaskStatus === AI_TASK_STATUS_FAILED && (
-              <div className="form-actions" style={{ marginTop: 20 }}>
-                <button
-                  type="button"
-                  className="btn-submit"
-                  onClick={resetAIGenerationState}
-                >
-                  重新提交
-                </button>
-                <button
-                  type="button"
-                  className="btn-cancel"
-                  onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
-                >
-                  返回形象列表
-                </button>
-              </div>
-            )}
-          </div>
+          <AiGenerationProgressSection
+            aiAvatarId={aiAvatarId}
+            aiTaskStatus={aiTaskStatus}
+            aiTaskError={aiTaskError}
+            aiVideosReady={aiVideosReady}
+            aiGeneratedResult={aiGeneratedResult}
+            generatedVideoSummaries={generatedVideoSummaries}
+            from={from}
+            navigate={navigate}
+            onRetry={resetAIGenerationState}
+          />
         )}
 
         {showUploadProcessingView && (
-          <div className="form-section generation-progress-view">
-            <div className="section-title">上传处理进度</div>
-            <p className="summary-text">
-              <i className="fas fa-circle-notch"></i>
-              当前形象 ID：{uploadAvatarId}，已完成 {uploadProcessedVideoCount}/{uploadExpectedVideoCount} 个动作视频处理
-            </p>
-
-            <div className="tasks-container" style={{ width: '100%', marginTop: 20 }}>
-              <div className={`task-progress-card ${uploadTaskActive ? 'task-generating' : 'task-completed'}`}>
-                <div className="task-icon">
-                  <i className="fas fa-upload"></i>
-                </div>
-                <div className="task-info">
-                  <div className="task-name">上传视频处理</div>
-                  <div className="task-status">
-                    {uploadTaskActive ? '处理中' : '已完成'}
-                  </div>
-                </div>
-                <div className="task-progress-bar">
-                  <progress
-                    className="progress-bar"
-                    max={Math.max(uploadExpectedVideoCount, 1)}
-                    value={Math.min(uploadProcessedVideoCount, uploadExpectedVideoCount)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {uploadTaskError && (
-              <div className="config-summary" style={{ width: '100%', marginTop: 20 }}>
-                <p className="summary-text">
-                  <i className="fas fa-clock"></i>
-                  {uploadTaskError}
-                </p>
-              </div>
-            )}
-
-            <div className="form-actions">
-              <button
-                type="button"
-                className="btn-cancel"
-                onClick={() => navigate(`/avatar?tab=${from}&t=${Date.now()}`)}
-              >
-                返回形象列表
-              </button>
-            </div>
-          </div>
+          <UploadProcessingProgressSection
+            uploadAvatarId={uploadAvatarId}
+            uploadProcessedVideoCount={uploadProcessedVideoCount}
+            uploadExpectedVideoCount={uploadExpectedVideoCount}
+            uploadTaskActive={uploadTaskActive}
+            uploadTaskError={uploadTaskError}
+            from={from}
+            navigate={navigate}
+          />
         )}
 
         <div className="form-section">
@@ -1076,10 +595,10 @@ export default function FigureAdd() {
             disabled={isSubmitting || isAiTaskActive || isAiImageUploading}
           >
             {isSubmitting
-              ? '提交中...'
+              ? '鎻愪氦涓?..'
               : (isAiImageUploading
-                ? '图片上传中...'
-                : (isAiTaskActive ? '生成中...' : '创建'))}
+                ? '鍥剧墖涓婁紶涓?..'
+                : (isAiTaskActive ? '鐢熸垚涓?..' : '鍒涘缓'))}
           </button>
           <button
             type="button"
@@ -1087,10 +606,12 @@ export default function FigureAdd() {
             onClick={() => navigate(`/avatar?tab=${from}`)}
             disabled={isSubmitting || isAiImageUploading}
           >
-            取消
+            鍙栨秷
           </button>
         </div>
       </form>
     </div>
   );
 }
+
+

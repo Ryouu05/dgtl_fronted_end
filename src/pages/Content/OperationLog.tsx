@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormSelect from '@/components/FormSelect';
-import { get } from '@/api/axios-init';
+import { GetOperationLogList, GetOperationLogStatistics } from '@/services/api/operationLog';
 import EmptyState from '@/components/EmptyState';
 import Pagination from '@/components/Pagination';
 import '@/components/Pagination/index.scss';
@@ -34,28 +34,28 @@ interface Statistics {
 
 // 模块映射
 const MODULE_MAP: Record<string, string> = {
-  'Avatar': '形象管理',
-  'Voice': '声音管理',
-  'Background': '背景管理',
-  'DigitalHuman': '数字人管理',
-  'DocKnowledge': '文档知识库',
-  'QAKnowledge': '问答知识库',
-  'VideoLibrary': '视频资源库',
-  'DocLibrary': '文档资源库',
-  'Application': '应用信息',
-  'UserInfo': '用户管理',
+  Avatar: '形象管理',
+  Voice: '声音管理',
+  Background: '背景管理',
+  DigitalHuman: '数字人管理',
+  DocKnowledge: '文档知识库',
+  QAKnowledge: '问答知识库',
+  VideoLibrary: '视频资源库',
+  DocLibrary: '文档资源库',
+  Application: '应用信息',
+  UserInfo: '用户管理',
 };
 
 // 操作类型映射
 const OPERATION_MAP: Record<string, string> = {
-  'Create': '创建',
-  'Update': '更新',
-  'Delete': '删除',
-  'Upload': '上传',
-  'ToggleStatus': '切换状态',
-  'Clone': '克隆',
-  'Import': '导入',
-  'Export': '导出',
+  Create: '创建',
+  Update: '更新',
+  Delete: '删除',
+  Upload: '上传',
+  ToggleStatus: '切换状态',
+  Clone: '克隆',
+  Import: '导入',
+  Export: '导出',
 };
 
 export default function OperationLog() {
@@ -83,14 +83,11 @@ export default function OperationLog() {
       if (operationFilter) params.operation = operationFilter;
       if (statusFilter !== null) params.status = statusFilter;
 
-      const res = await get('/OperationLog/list', params) as any;
+      const res = await GetOperationLogList(params) as any;
 
       if (res?.code === 200) {
         const result = res?.result;
         if (Array.isArray(result?.records)) {
-          setLogs(result.records);
-          setTotal(result.total || 0);
-        } else if (Array.isArray(result?.records)) {
           setLogs(result.records);
           setTotal(result.total || 0);
         } else {
@@ -110,7 +107,7 @@ export default function OperationLog() {
   // 加载统计数据
   const fetchStatistics = async () => {
     try {
-      const res = await get('/OperationLog/statistics', { days: 7 }) as any;
+      const res = await GetOperationLogStatistics({ days: 7 }) as any;
 
       if (res?.code === 200) {
         setStatistics(res?.result);
@@ -121,8 +118,8 @@ export default function OperationLog() {
   };
 
   useEffect(() => {
-    fetchLogs();
-    fetchStatistics();
+    void fetchLogs();
+    void fetchStatistics();
   }, [page, moduleFilter, operationFilter, statusFilter]);
 
   // 格式化时间
@@ -167,7 +164,6 @@ export default function OperationLog() {
 
   return (
     <div className="operation-log-page">
-      {/* 页面标题 */}
       <div className="page-header">
         <div className="header-left">
           <Link to="/content" className="back-link">
@@ -181,7 +177,6 @@ export default function OperationLog() {
         </div>
       </div>
 
-      {/* 统计卡片 */}
       {statistics && (
         <div className="stats-cards">
           <div className="stat-card">
@@ -189,7 +184,6 @@ export default function OperationLog() {
               <div className="stat-info">
                 <div className="stat-label">总操作数</div>
                 <div className="stat-value primary">{statistics.totalOps}</div>
-                {/*<div className="stat-description">7天累计操作</div>*/}
               </div>
               <div className="stat-icon primary">
                 <i className="fas fa-chart-line"></i>
@@ -223,7 +217,6 @@ export default function OperationLog() {
         </div>
       )}
 
-      {/* 筛选栏 */}
       <div className="filter-bar">
         <FormSelect
           value={moduleFilter}
@@ -266,7 +259,7 @@ export default function OperationLog() {
         <FormSelect
           value={statusFilter === null ? '' : statusFilter.toString()}
           onChange={(e) => {
-            setStatusFilter(e.target.value === '' ? null : parseInt(e.target.value));
+            setStatusFilter(e.target.value === '' ? null : parseInt(e.target.value, 10));
             setPage(1);
           }}
           className="filter-select"
@@ -281,7 +274,6 @@ export default function OperationLog() {
         </button>
       </div>
 
-      {/* 日志列表 */}
       <div className="log-table-container">
         {loading ? (
           <div className="loading-container">
@@ -326,7 +318,6 @@ export default function OperationLog() {
               </tbody>
             </table>
 
-            {/* 分页 */}
             <Pagination
               current={page}
               total={total}

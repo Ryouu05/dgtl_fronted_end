@@ -1,5 +1,5 @@
 import { GetKBKnowledgeBaseList, GetQAKnowledgeList } from '@/services/api/knowledge';
-import { GetLibraryList } from '@/api/resourceLibrary';
+import { GetLibraryList } from '@/services/api/resourceLibrary';
 import { GetBackgroundList } from '@/services/api/background';
 import {
   GenerateDigitalHumanUrl,
@@ -155,7 +155,7 @@ export const fetchDigitalHumanClientConfig = async (): Promise<DigitalHumanClien
 
 export const fetchDigitalHumanListViewData = async (
   tab: DigitalHumanOwnerType,
-  query?: { page?: number; pageSize?: number; keyword?: string; status?: string },
+  query?: { page?: number; pageSize?: number; keyword?: string; status?: string; sortColumn?: string; sortType?: string },
 ): Promise<DigitalHumanListViewData> => {
   // 列表卡片需要同时展示数字人本身和关联资源名称，因此在 service 层完成拼装
   const params: Record<string, unknown> = { tab };
@@ -164,6 +164,8 @@ export const fetchDigitalHumanListViewData = async (
   if (query?.pageSize) params.pageSize = query.pageSize;
   if (query?.keyword?.trim()) params.keyword = query.keyword.trim();
   if (query?.status?.trim()) params.status = query.status.trim();
+  if (query?.sortColumn) params.sortColumn = query.sortColumn;
+  if (query?.sortType) params.sortType = query.sortType;
 
   // 获取数字人列表时，关联资源需要同时包含公共资源和用户资源
   // 这样才能正确显示数字人的预览图和资源名称

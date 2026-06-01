@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import Sidebar from '../sidebar/Sidebar';
 import Header from './Header';
 import { checkAndRefreshToken } from '@/utils/tokenManager';
@@ -12,7 +12,8 @@ interface MainLayoutProps {
 export default function MainLayout({ children }: MainLayoutProps) {
   const { pathname } = useLocation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const tokenCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const tokenCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   // Token检查函数
   const checkToken = useCallback(async () => {
@@ -50,8 +51,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
     });
   }, [pathname]);
 
+  // 检测屏幕尺寸变化
+  useEffect(() => {
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
+
   return (
-    <div className="main-layout">
+    <div className={`main-layout ${isMobile ? 'mobile' : ''}`}>
       <div className="layout-sidebar">
         <Sidebar />
       </div>

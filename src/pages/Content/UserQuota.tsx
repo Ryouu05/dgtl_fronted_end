@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/useToast';
-import { GetQuotaConfig, SaveQuotaConfig, UpdateQuotaConfig } from '@/api/quota';
+import { GetQuotaConfig, SaveQuotaConfig, UpdateQuotaConfig } from '@/services/api/quota';
 import { isAdmin } from '@/utils/auth';
 import './UserQuota.scss';
 
@@ -72,7 +72,7 @@ export default function UserQuota() {
         accent: 'cyan',
       },
     ],
-    []
+    [],
   );
 
   const loadQuotaConfig = async () => {
@@ -84,7 +84,9 @@ export default function UserQuota() {
           id: res.result.id,
           figureCount: Number(res.result.figureCount ?? defaultConfig.figureCount),
           figureEditLimit: Number(res.result.figureEditLimit ?? defaultConfig.figureEditLimit),
-          videoGenerationCount: Number(res.result.videoGenerationCount ?? defaultConfig.videoGenerationCount),
+          videoGenerationCount: Number(
+            res.result.videoGenerationCount ?? defaultConfig.videoGenerationCount,
+          ),
           voiceCloneCount: Number(res.result.voiceCloneCount ?? defaultConfig.voiceCloneCount),
           storageSpace: Number(res.result.storageSpace ?? defaultConfig.storageSpace),
         });
@@ -113,7 +115,9 @@ export default function UserQuota() {
           id: res.result.id,
           figureCount: Number(res.result.figureCount ?? quotaConfig.figureCount),
           figureEditLimit: Number(res.result.figureEditLimit ?? quotaConfig.figureEditLimit),
-          videoGenerationCount: Number(res.result.videoGenerationCount ?? quotaConfig.videoGenerationCount),
+          videoGenerationCount: Number(
+            res.result.videoGenerationCount ?? quotaConfig.videoGenerationCount,
+          ),
           voiceCloneCount: Number(res.result.voiceCloneCount ?? quotaConfig.voiceCloneCount),
           storageSpace: Number(res.result.storageSpace ?? quotaConfig.storageSpace),
         });
@@ -128,7 +132,7 @@ export default function UserQuota() {
   };
 
   useEffect(() => {
-    loadQuotaConfig();
+    void loadQuotaConfig();
   }, []);
 
   if (!admin) {
@@ -223,7 +227,9 @@ export default function UserQuota() {
             </div>
             <div>
               <h2 className="panel-title">额度配置</h2>
-              <p className="panel-desc">所有配置即时影响新注册用户的默认额度，不影响存量用户已生成的数据。</p>
+              <p className="panel-desc">
+                所有配置即时影响新注册用户的默认额度，不影响存量用户已生成的数据。
+              </p>
             </div>
           </div>
 

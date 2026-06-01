@@ -1,8 +1,12 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import FormSelect from '@/components/FormSelect';
 import EmptyState from '@/components/EmptyState';
 import { BACKGROUND_ORIENTATION_TEXT } from '@/config/index';
+import AppearanceSection from './components/AppearanceSection';
+import BasicInfoSection from './components/BasicInfoSection';
+import OwnerSection from './components/OwnerSection';
+import ResourceConfigSection from './components/ResourceConfigSection';
+import type { DigitalHumanWordField } from './addShared';
 import {
   createDigitalHuman,
   fetchDigitalHumanClientConfig,
@@ -451,7 +455,7 @@ export default function DigitalHumanAdd() {
   };
 
   const renderWordList = (
-    field: 'openingWords' | 'waitingWords' | 'wakeWords' | 'interruptWords',
+    field: DigitalHumanWordField,
     label: string,
     placeholder: string,
     maxLength: number,
@@ -547,291 +551,85 @@ export default function DigitalHumanAdd() {
 
       <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="avatar-form">
         {isAdminUser && !isEdit && (
-          <div className="form-section">
-            <div className="section-title">资源所有者</div>
-            <div className="owner-type-wrapper">
-              <button
-                type="button"
-                className={`type-option ${ownerType === 'system' ? 'active' : ''}`}
-                onClick={() => {
-                  setOwnerType('system');
-                  setSelectedUserId('');
-                  // 切换到系统资源时清空已选资源
-                  setFormData((prev) => ({
-                    ...prev,
-                    figure: '',
-                    background: '',
-                    voice: '',
-                    knowledgeBases: [],
-                    resourceLibraries: [],
-                  }));
-                }}
-              >
-                <i className="fas fa-globe"></i>
-                <span>公共资源</span>
-              </button>
-              <button
-                type="button"
-                className={`type-option ${ownerType === 'user' ? 'active' : ''}`}
-                onClick={() => {
-                  setOwnerType('user');
-                  setSelectedUserId('');
-                  // 切换到用户资源时清空已选资源
-                  setFormData((prev) => ({
-                    ...prev,
-                    figure: '',
-                    background: '',
-                    voice: '',
-                    knowledgeBases: [],
-                    resourceLibraries: [],
-                  }));
-                }}
-              >
-                <i className="fas fa-user"></i>
-                <span>指定用户</span>
-              </button>
-            </div>
-            {ownerType === 'user' && (
-              <div className="form-group" style={{ marginTop: '16px' }}>
-                <label className="form-label">用户 <span className="required">*</span></label>
-                <FormSelect
-                  value={selectedUserId}
-                  onChange={(e) => {
-                    setSelectedUserId(e.target.value);
-                    // 切换用户时清空已选资源
-                    setFormData((prev) => ({
-                      ...prev,
-                      figure: '',
-                      background: '',
-                      voice: '',
-                      knowledgeBases: [],
-                      resourceLibraries: [],
-                    }));
-                  }}
-                >
-                  <option value="">请选择用户</option>
-                  {userList.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name || user.username} ({user.phone || user.email || '无联系方式'})
-                    </option>
-                  ))}
-                </FormSelect>
-              </div>
-            )}
-          </div>
+          <OwnerSection
+            ownerType={ownerType}
+            selectedUserId={selectedUserId}
+            userList={userList}
+            onSelectSystem={() => {
+              setOwnerType('system');
+              setSelectedUserId('');
+              setFormData((prev) => ({
+                ...prev,
+                figure: '',
+                background: '',
+                voice: '',
+                knowledgeBases: [],
+                resourceLibraries: [],
+              }));
+            }}
+            onSelectUserOwner={() => {
+              setOwnerType('user');
+              setSelectedUserId('');
+              setFormData((prev) => ({
+                ...prev,
+                figure: '',
+                background: '',
+                voice: '',
+                knowledgeBases: [],
+                resourceLibraries: [],
+              }));
+            }}
+            onUserChange={(value) => {
+              setSelectedUserId(value);
+              setFormData((prev) => ({
+                ...prev,
+                figure: '',
+                background: '',
+                voice: '',
+                knowledgeBases: [],
+                resourceLibraries: [],
+              }));
+            }}
+          />
         )}
 
-        <div className="form-section">
-          <div className="section-title">基本信息</div>
-          <div className="form-group">
-            <label className="form-label">名称 <span className="required">*</span></label>
-            <input id="name-input" type="text" className="form-input" placeholder="请输入数字人名称（不超过10字）" value={formData.name} onChange={(e) => updateField('name', e.target.value)} maxLength={10} />
-            <div className="char-count">{formData.name.length}/10</div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">描述</label>
-            <textarea className="form-textarea" placeholder="请输入描述（不超过50字）" value={formData.description} onChange={(e) => updateField('description', e.target.value)} maxLength={50} rows={3} />
-            <div className="char-count">{formData.description.length}/50</div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">设定 {isEdit && <span className="required">*</span>}</label>
-            <div className="form-hint">
-              {isEdit ? '编辑后不能完全清空，但可以删除部分内容或替换全部文字。' : '可在这里调整角色背景、表达风格和展示内容。'}
-              即使修改或清空本项，系统的基础规则仍会继续生效。
-            </div>
-            <textarea
-              className="form-textarea"
-              placeholder="请输入数字人设定（不超过2000字）"
-              value={formData.setting}
-              onChange={(e) => updateTextFieldWithValidation('setting', e.target.value, '设定')}
-              maxLength={2000}
-              rows={6}
-            />
-            <div className="char-count">{formData.setting.length}/2000</div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">自我介绍 {isEdit && <span className="required">*</span>}</label>
-            <div className="form-hint">
-              {isEdit ? '编辑后不能完全清空，但可以删除部分内容或替换全部文字。' : '可在这里填写角色的自我介绍内容，用户在需要了解角色时会优先参考这里的表述。'}
-              系统的基础规则不会因本项修改而失效。
-            </div>
-            <textarea
-              className="form-textarea"
-              placeholder="请输入自我介绍（不超过500字）"
-              value={formData.intro}
-              onChange={(e) => updateTextFieldWithValidation('intro', e.target.value, '自我介绍')}
-              maxLength={500}
-              rows={4}
-            />
-            <div className="char-count">{formData.intro.length}/500</div>
-          </div>
-        </div>
+        <BasicInfoSection
+          formData={formData}
+          isEdit={isEdit}
+          onUpdateField={updateField}
+          onUpdateTextFieldWithValidation={updateTextFieldWithValidation}
+        />
 
-        <div className="form-section" id="appearance-section">
-          <div className="section-title">形象与声音</div>
-          <div className="form-group">
-            <label className="form-label">选择形象 <span className="required">*</span></label>
-            {figures.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
-            ) : figures.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
-            ) : (
-              <FormSelect value={formData.figure} onChange={(e) => updateField('figure', e.target.value)}>
-                <option value="">请选择形象</option>
-                {figures.map((figure) => <option key={figure.id} value={figure.id}>{figure.name}</option>)}
-              </FormSelect>
-            )}
-          </div>
-          <div className="form-group">
-            <label className="form-label">选择背景 <span className="required">*</span></label>
-            {backgrounds.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
-            ) : backgrounds.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
-            ) : (
-              <FormSelect value={formData.background} onChange={(e) => updateField('background', e.target.value)}>
-                <option value="">请选择背景</option>
-                {backgrounds.map((background) => <option key={background.id} value={background.id}>{getBackgroundOptionText(background)}</option>)}
-              </FormSelect>
-            )}
-          </div>
-          <div className="form-group">
-            <label className="form-label">选择声音 <span className="required">*</span></label>
-            {voices.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
-            ) : voices.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
-            ) : (
-              <FormSelect value={formData.voice} onChange={(e) => updateField('voice', e.target.value)}>
-                <option value="">请选择声音</option>
-                {voices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
-              </FormSelect>
-            )}
-          </div>
-          <div className="form-group">
-            <label className="form-label">语速</label>
-            <div className="slider-track-group">
-              <input
-                type="range"
-                className="form-slider"
-                min="0.5"
-                max="2"
-                step="0.1"
-                value={formData.voiceSpeed}
-                onChange={(e) => updateField('voiceSpeed', parseFloat(e.target.value))}
-              />
-              <span
-                className="slider-floating-value"
-                style={{ left: getSliderValuePosition(formData.voiceSpeed) }}
-              >
-                {formData.voiceSpeed.toFixed(1)}
-              </span>
-            </div>
-            <div className="slider-labels slider-labels-with-value">
-              <span>0.5</span>
-              <span
-                className="slider-inline-value"
-                style={{ left: getSliderValuePosition(formData.voiceSpeed) }}
-              >
-                {formData.voiceSpeed.toFixed(1)}
-              </span>
-              <span>2.0</span>
-            </div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">音高</label>
-            <div className="slider-track-group">
-              <input
-                type="range"
-                className="form-slider"
-                min="0.5"
-                max="2"
-                step="0.1"
-                value={formData.voicePitch}
-                onChange={(e) => updateField('voicePitch', parseFloat(e.target.value))}
-              />
-              <span
-                className="slider-floating-value"
-                style={{ left: getSliderValuePosition(formData.voicePitch) }}
-              >
-                {formData.voicePitch.toFixed(1)}
-              </span>
-            </div>
-            <div className="slider-labels slider-labels-with-value">
-              <span>0.5</span>
-              <span
-                className="slider-inline-value"
-                style={{ left: getSliderValuePosition(formData.voicePitch) }}
-              >
-                {formData.voicePitch.toFixed(1)}
-              </span>
-              <span>2.0</span>
-            </div>
-          </div>
-        </div>
+        <AppearanceSection
+          formData={formData}
+          figures={figures}
+          backgrounds={backgrounds}
+          voices={voices}
+          isAdminUser={isAdminUser}
+          isEdit={isEdit}
+          ownerType={ownerType}
+          selectedUserId={selectedUserId}
+          getBackgroundOptionText={getBackgroundOptionText}
+          getSliderValuePosition={getSliderValuePosition}
+          onUpdateField={updateField}
+        />
 
-        <div className="form-section">
-          <div className="section-title">终端与资源配置</div>
-          <div className="form-group">
-            <label className="form-label">终端版本</label>
-            <div className="owner-type-wrapper">
-              <button type="button" className={`type-option ${formData.terminalVersion === 'mobile' ? 'active' : ''}`} onClick={() => updateField('terminalVersion', 'mobile')}>
-                <i className="fas fa-mobile-alt"></i><span>移动端</span>
-              </button>
-              <button type="button" className={`type-option ${formData.terminalVersion === 'pc' ? 'active' : ''}`} onClick={() => updateField('terminalVersion', 'pc')}>
-                <i className="fas fa-desktop"></i><span>PC端</span>
-              </button>
-            </div>
-          </div>
-
-          {formData.terminalVersion === 'pc' && (
-            <>
-              {renderWordList('wakeWords', '唤醒词', '请输入唤醒词', 30)}
-              <div className="form-group">
-                <label className="form-label">唤醒词灵敏度</label>
-                <input type="range" className="form-slider" min="0" max="1" step="0.05" value={formData.wakeSensitivity} onChange={(e) => updateField('wakeSensitivity', parseFloat(e.target.value))} />
-                <div className="slider-labels"><span>0</span><span className="slider-value">{formData.wakeSensitivity.toFixed(2)}</span><span>1</span></div>
-              </div>
-              {renderWordList('interruptWords', '打断词', '请输入打断词', 30)}
-              <div className="form-group">
-                <label className="form-label">打断词灵敏度</label>
-                <input type="range" className="form-slider" min="0" max="1" step="0.05" value={formData.interruptSensitivity} onChange={(e) => updateField('interruptSensitivity', parseFloat(e.target.value))} />
-                <div className="slider-labels"><span>0</span><span className="slider-value">{formData.interruptSensitivity.toFixed(2)}</span><span>1</span></div>
-              </div>
-            </>
-          )}
-
-          {renderWordList('openingWords', '开场白', '请输入开场白（不超过200字）', 200)}
-          {renderWordList('waitingWords', '等待词', '请输入等待词（不超过20字）', 20)}
-
-          <div className="form-group">
-            <label className="form-label">关联知识库</label>
-            {knowledgeOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
-            ) : knowledgeOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
-            ) : (
-              <div className="checkbox-group">
-                {renderSelectedSummary(selectedKnowledgeOptions, 'knowledgeBases', '当前还没有关联知识库')}
-                {renderKnowledgeSelector()}
-              </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">关联资源库</label>
-            {resourceOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'user' && !selectedUserId ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>请先选择用户</div>
-            ) : resourceOptions.length === 0 && isAdminUser && !isEdit && ownerType === 'system' ? (
-              <div className="form-hint" style={{ color: '#f59e0b' }}>系统数字人不显示用户私人资源</div>
-            ) : (
-              <div className="checkbox-group">
-                {renderSelectedSummary(selectedResourceOptions, 'resourceLibraries', '当前还没有关联资源库')}
-                {renderResourceSelector()}
-              </div>
-            )}
-          </div>
-        </div>
+        <ResourceConfigSection
+          formData={formData}
+          isAdminUser={isAdminUser}
+          isEdit={isEdit}
+          ownerType={ownerType}
+          selectedUserId={selectedUserId}
+          knowledgeOptions={knowledgeOptions}
+          resourceOptions={resourceOptions}
+          selectedKnowledgeOptions={selectedKnowledgeOptions}
+          selectedResourceOptions={selectedResourceOptions}
+          renderWordList={renderWordList}
+          renderSelectedSummary={renderSelectedSummary}
+          renderKnowledgeSelector={renderKnowledgeSelector}
+          renderResourceSelector={renderResourceSelector}
+          onUpdateField={updateField}
+        />
 
         {!isEdit && (
           <div className="form-section">

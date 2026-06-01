@@ -25,7 +25,6 @@ import type {
   FigureEditViewData,
   FigureListQuery,
   FigureListViewData,
-  FigureTab,
   FigureUploadVideosMap,
   FigureVideosMap,
   UpdateFigurePayload,
@@ -279,7 +278,6 @@ export const updateFigure = async (
 export const replaceFigureImage = async (
   id: string,
   file: File,
-  _removeBackground: boolean,
 ): Promise<string> => {
   const imageUrl = await uploadFigureImageAsset(file);
 

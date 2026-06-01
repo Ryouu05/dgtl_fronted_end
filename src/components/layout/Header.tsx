@@ -1,12 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
-import MessageDropdown from '../Message/MessageDropdown';
 import { getCurrentAvatarUrl, getCurrentDisplayName, getCurrentUsername, logout } from '@/utils/auth';
 import './Header.scss';
 
-export default function Header() {
-  const { theme, toggleTheme } = useTheme();
+interface HeaderProps {
+  children?: ReactNode;
+}
+
+export default function Header({ children }: HeaderProps) {
+  useTheme();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [, setProfileVersion] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -38,9 +41,11 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-left">
-        <button className="menu-toggle" aria-label="切换菜单">
-          <i className="fas fa-bars"></i>
-        </button>
+        {children || (
+          <button className="menu-toggle" aria-label="切换菜单">
+            <i className="fas fa-bars"></i>
+          </button>
+        )}
       </div>
 
       <div className="header-right">

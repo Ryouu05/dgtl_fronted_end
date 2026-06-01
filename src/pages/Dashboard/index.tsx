@@ -1,8 +1,11 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
-import ReactDatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { GetDigitalHumanList } from '@/services/api/digitalHuman';
+import AnalyticsSection from './components/AnalyticsSection';
+import CoreStatsSection from './components/CoreStatsSection';
+import StatusSection from './components/StatusSection';
+import type { CoreStatCard, DateRange, DigitalHumanOption } from './dashboardShared';
 
 import {
   createEmptyDashboardModelStatusViewData,
@@ -26,25 +29,6 @@ import type {
 import './Dashboard.scss';
 
 Chart.register(...registerables);
-
-type CoreStatCard = {
-  label: string;
-  value: string;
-  meta: string;
-  trend: string;
-  tone: 'primary' | 'secondary' | 'warning' | 'violet' | 'success';
-  icon: string;
-};
-
-type DigitalHumanOption = {
-  id: string;
-  name: string;
-};
-
-type DateRange = {
-  start: string;
-  end: string;
-};
 
 function formatNumber(value: number) {
   if (value >= 10000) {
@@ -185,7 +169,7 @@ function getStorageTone(index: number) {
 }
 
 export default function Dashboard() {
-  const [lastRefreshTime, setLastRefreshTime] = useState('');
+  const [lastRefreshTime, setLastRefreshTime] = useState(() => new Date().toLocaleString('zh-CN'));
   const [overview, setOverview] = useState<DashboardOverviewViewData>(
     createEmptyDashboardOverviewViewData(),
   );
@@ -211,10 +195,6 @@ export default function Dashboard() {
   const pieChartRef = useRef<Chart | null>(null);
   const trendChartCanvasRef = useRef<HTMLCanvasElement>(null);
   const pieChartCanvasRef = useRef<HTMLCanvasElement>(null);
-
-  const updateLastRefreshTime = useCallback(() => {
-    setLastRefreshTime(new Date().toLocaleString('zh-CN'));
-  }, []);
 
   const updateTrendChart = useCallback((data: DashboardTrendPointViewData[]) => {
     if (!trendChartRef.current) return;
@@ -315,22 +295,23 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    updateLastRefreshTime();
-    void fetchOverview();
-    void fetchTrend(
-      trendTimeFilter,
-      trendDateRange.start || undefined,
-      trendDateRange.end || undefined,
-      digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
-    );
-    void fetchResourceDistribution();
-    void fetchModelStatus(
-      modelTimeFilter,
-      modelDateRange.start || undefined,
-      modelDateRange.end || undefined,
-    );
-    void fetchStorageStatus();
-    void fetchDigitalHumanOptions();
+    queueMicrotask(() => {
+      void fetchOverview();
+      void fetchTrend(
+        trendTimeFilter,
+        trendDateRange.start || undefined,
+        trendDateRange.end || undefined,
+        digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
+      );
+      void fetchResourceDistribution();
+      void fetchModelStatus(
+        modelTimeFilter,
+        modelDateRange.start || undefined,
+        modelDateRange.end || undefined,
+      );
+      void fetchStorageStatus();
+      void fetchDigitalHumanOptions();
+    });
 
     const interval = setInterval(() => {
       void fetchOverview();
@@ -340,7 +321,7 @@ export default function Dashboard() {
         modelDateRange.end || undefined,
       );
       void fetchStorageStatus();
-      updateLastRefreshTime();
+      setLastRefreshTime(new Date().toLocaleString('zh-CN'));
     }, 30000);
 
     return () => clearInterval(interval);
@@ -358,7 +339,6 @@ export default function Dashboard() {
     trendDateRange.end,
     trendDateRange.start,
     trendTimeFilter,
-    updateLastRefreshTime,
   ]);
 
   useEffect(() => {
@@ -545,449 +525,53 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <section className="dashboard-section">
-        <div className="section-header">
-          <h2 className="section-title">
-            <i className="fas fa-chart-bar"></i>
-            系统核心数据
-            <span className="section-badge">实时</span>
-          </h2>
-        </div>
+      <CoreStatsSection coreStats={coreStats} />
 
-        <div className="stats-grid">
-          {coreStats.map((item) => (
-            <article className={`stat-card tone-${item.tone}`} key={item.label}>
-              <div className="stat-card-head">
-                <div>
-                  <div className="stat-label">{item.label}</div>
-                  <div className="stat-value">{item.value}</div>
-                  <div className="stat-meta">{item.meta}</div>
-                </div>
-                <div className="stat-icon">
-                  <i className={`fas ${item.icon}`}></i>
-                </div>
-              </div>
-              <div className="stat-divider"></div>
-              <div className="stat-footer">
-                <span className="stat-trend">
-                  <i className="fas fa-chart-line"></i>
-                  {item.trend}
-                </span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <AnalyticsSection
+        digitalHumanFilter={digitalHumanFilter}
+        digitalHumanOptions={digitalHumanOptions}
+        trendTimeFilter={trendTimeFilter}
+        showTrendDateRange={showTrendDateRange}
+        trendDateRange={trendDateRange}
+        trendData={trendData}
+        resourceDistribution={resourceDistribution}
+        trendChartCanvasRef={trendChartCanvasRef}
+        pieChartCanvasRef={pieChartCanvasRef}
+        calculatePercentage={calculatePercentage}
+        parseDateValue={parseDateValue}
+        formatDateValue={formatDateValue}
+        setDigitalHumanFilter={setDigitalHumanFilter}
+        setTrendTimeFilter={setTrendTimeFilter}
+        setShowTrendDateRange={setShowTrendDateRange}
+        setTrendDateRange={setTrendDateRange}
+        fetchTrend={fetchTrend}
+      />
 
-      <section className="dashboard-section">
-        <div className="section-header">
-          <h2 className="section-title">
-            <i className="fas fa-chart-line"></i>
-            系统数据分析
-          </h2>
-        </div>
-
-        <div className="analytics-grid">
-          <article className="panel-card chart-panel trend-panel">
-            <div className="panel-header">
-              <h3 className="panel-title">数字人使用趋势</h3>
-              <div className="panel-actions">
-                <select
-                  className="chart-select"
-                  value={digitalHumanFilter}
-                  onChange={(event) => setDigitalHumanFilter(event.target.value)}
-                >
-                  <option value="all">全部数字人</option>
-                  {digitalHumanOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="chart-select"
-                  value={trendTimeFilter}
-                  onChange={(event) => {
-                    const value = event.target.value as StatisticsTrendTimeType;
-                    setTrendTimeFilter(value);
-                    setShowTrendDateRange(value === 'custom');
-                    if (value !== 'custom') {
-                      void fetchTrend(
-                        value,
-                        undefined,
-                        undefined,
-                        digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
-                      );
-                    }
-                  }}
-                >
-                  <option value="day">按日</option>
-                  <option value="month">按月</option>
-                  <option value="year">按年</option>
-                  <option value="custom">自定义</option>
-                </select>
-              </div>
-            </div>
-
-            {showTrendDateRange && (
-              <div className="date-range-picker">
-                <div className="date-range-item">
-                  <label className="date-range-label">开始日期</label>
-                  <ReactDatePicker
-                    selected={parseDateValue(trendDateRange.start)}
-                    onChange={(date) =>
-                      setTrendDateRange((current) => ({
-                        ...current,
-                        start: formatDateValue(date),
-                      }))
-                    }
-                    className="date-range-input"
-                    dateFormat="yyyy-MM-dd"
-                    placeholderText="选择开始日期"
-                  />
-                </div>
-                <div className="date-range-item">
-                  <label className="date-range-label">结束日期</label>
-                  <ReactDatePicker
-                    selected={parseDateValue(trendDateRange.end)}
-                    onChange={(date) =>
-                      setTrendDateRange((current) => ({
-                        ...current,
-                        end: formatDateValue(date),
-                      }))
-                    }
-                    className="date-range-input"
-                    dateFormat="yyyy-MM-dd"
-                    placeholderText="选择结束日期"
-                    minDate={parseDateValue(trendDateRange.start) ?? undefined}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="chart-select chart-button"
-                  onClick={() =>
-                    void fetchTrend(
-                      'custom',
-                      trendDateRange.start,
-                      trendDateRange.end,
-                      digitalHumanFilter === 'all' ? undefined : digitalHumanFilter,
-                    )
-                  }
-                >
-                  查询
-                </button>
-              </div>
-            )}
-
-            <div className="chart-container trend-container">
-              <canvas ref={trendChartCanvasRef}></canvas>
-            </div>
-
-            <div className="chart-card-legend">
-              <div className="legend-item">
-                <div className="legend-dot primary"></div>
-                <span className="legend-label">交互次数</span>
-              </div>
-              <div className="legend-note">已加载 {trendData.length} 个时间点</div>
-            </div>
-          </article>
-
-          <article className="panel-card chart-panel pie-panel">
-            <div className="panel-header">
-              <h3 className="panel-title">资源类型分布</h3>
-            </div>
-
-            <div className="chart-container pie-container">
-              <canvas ref={pieChartCanvasRef}></canvas>
-            </div>
-
-            <div className="pie-chart-legend">
-              <div className="legend-item">
-                <div className="legend-dot primary"></div>
-                <span>视频资源 {calculatePercentage(resourceDistribution.videoCount)}%</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-dot info"></div>
-                <span>文档资源 {calculatePercentage(resourceDistribution.documentCount)}%</span>
-              </div>
-              <div className="legend-item">
-                <div className="legend-dot warning"></div>
-                <span>形象资源 {calculatePercentage(resourceDistribution.modelCount)}%</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section className="dashboard-section">
-        <div className="section-header">
-          <h2 className="section-title">
-            <i className="fas fa-server"></i>
-            系统状态监测
-          </h2>
-        </div>
-
-        <div className="status-grid">
-          <article className="panel-card status-panel">
-            <div className="panel-header">
-              <h3 className="panel-title">模型运行状态</h3>
-              <div className="panel-actions">
-                <select
-                  className="chart-select"
-                  value={modelTimeFilter}
-                  onChange={(event) => {
-                    const value = event.target.value as StatisticsTrendTimeType;
-                    setModelTimeFilter(value);
-                    setShowModelDateRange(value === 'custom');
-                    if (value !== 'custom') {
-                      void fetchModelStatus(value, undefined, undefined);
-                    }
-                  }}
-                >
-                  <option value="day">最近一天</option>
-                  <option value="month">最近一月</option>
-                  <option value="year">最近一年</option>
-                  <option value="custom">自定义</option>
-                </select>
-              </div>
-            </div>
-
-            {showModelDateRange && (
-              <div className="date-range-picker">
-                <div className="date-range-item">
-                  <label className="date-range-label">开始日期</label>
-                  <ReactDatePicker
-                    selected={parseDateValue(modelDateRange.start)}
-                    onChange={(date) =>
-                      setModelDateRange((current) => ({
-                        ...current,
-                        start: formatDateValue(date),
-                      }))
-                    }
-                    className="date-range-input"
-                    dateFormat="yyyy-MM-dd"
-                    placeholderText="选择开始日期"
-                  />
-                </div>
-                <div className="date-range-item">
-                  <label className="date-range-label">结束日期</label>
-                  <ReactDatePicker
-                    selected={parseDateValue(modelDateRange.end)}
-                    onChange={(date) =>
-                      setModelDateRange((current) => ({
-                        ...current,
-                        end: formatDateValue(date),
-                      }))
-                    }
-                    className="date-range-input"
-                    dateFormat="yyyy-MM-dd"
-                    placeholderText="选择结束日期"
-                    minDate={parseDateValue(modelDateRange.start) ?? undefined}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="chart-select chart-button"
-                  onClick={() =>
-                    void fetchModelStatus('custom', modelDateRange.start, modelDateRange.end)
-                  }
-                >
-                  查询
-                </button>
-              </div>
-            )}
-
-            <div className="model-stats">
-              <div className="model-stat">
-                <div className="model-stat-value primary">{modelStatus.monitoredModels}</div>
-                <div className="model-stat-label">监测模型数</div>
-              </div>
-              <div className="model-stat">
-                <div className="model-stat-value success">{modelStatus.successRate.toFixed(1)}%</div>
-                <div className="model-stat-label">整体成功率</div>
-              </div>
-              <div className="model-stat">
-                <div className="model-stat-value accent">
-                  {modelStatus.usageAvailable ? formatCurrency(modelStatus.totalCost) : '--'}
-                </div>
-                <div className="model-stat-label">总花费</div>
-              </div>
-              <div className="model-stat">
-                <div className="model-stat-value neutral">{formatNumber(modelStatus.totalCalls)}</div>
-                <div className="model-stat-label">调用次数</div>
-              </div>
-            </div>
-
-            <div className="model-list">
-              {modelStatus.modelDetails.map((model, index) => {
-                const badge = getStatusBadge(model.status);
-                const totalCostForCalc = modelStatus.totalCost > 0 ? modelStatus.totalCost : 1;
-                const costPercentage = calculateCostPercentage(model.cost, totalCostForCalc);
-                const usageUnit = resolveUsageUnit(model.unit, model.name);
-                const usagePercentage =
-                  maxModelUsage > 0 && model.totalTokens > 0
-                    ? Math.min((model.totalTokens / maxModelUsage) * 100, 100)
-                    : 0;
-                const usageText = formatUsageValue(model.totalTokens, usageUnit);
-                const usageLabel = getUsageLabel(usageUnit);
-                return (
-                  <div className="model-item" key={`${model.name}-${index}`}>
-                    <div className="model-item-left">
-                      <div className={`model-status-dot ${badge.dot}`}></div>
-                      <div className="model-copy">
-                        <div className="model-name">{model.name}</div>
-                        <div className="model-stat-info">
-                          状态：{model.statusText}
-                          <span className="model-stat-divider">·</span>
-                          调用 {formatNumber(model.totalCalls)} 次
-                          {model.totalTokens > 0 && usageText && (
-                            <>
-                              <span className="model-stat-divider">·</span>
-                              {usageLabel} {usageText}
-                            </>
-                          )}
-                        </div>
-                        {model.cost > 0 ? (
-                          <div className="model-cost-info">
-                            <div className="model-cost-bar-container">
-                              <div className="model-cost-bar">
-                                <div
-                                  className="model-cost-bar-fill"
-                                  style={{ width: `${costPercentage}%` }}
-                                ></div>
-                              </div>
-                              <div className="model-cost-text">
-                                <span className="model-cost-value">{formatCurrency(model.cost)}</span>
-                                <span className="model-cost-percent">{costPercentage.toFixed(1)}%</span>
-                              </div>
-                            </div>
-                          </div>
-                        ) : model.totalTokens > 0 && usageText ? (
-                          <div className="model-cost-info">
-                            <div className="model-cost-bar-container">
-                              <div className="model-cost-bar">
-                                <div
-                                  className="model-cost-bar-fill usage-bar"
-                                  style={{ width: '100%' }}
-                                ></div>
-                              </div>
-                              <div className="model-cost-text">
-                                <span className="model-cost-value">{usageLabel} {usageText}</span>
-                                <span className="model-cost-percent">统计中</span>
-                              </div>
-                            </div>
-                          </div>
-                        ) : model.totalCalls > 0 ? (
-                          <div className="model-cost-info">
-                            <div className="model-cost-bar-container">
-                              <div className="model-cost-bar">
-                                <div
-                                  className="model-cost-bar-fill calls-bar"
-                                  style={{ width: '100%' }}
-                                ></div>
-                              </div>
-                              <div className="model-cost-text">
-                                <span className="model-cost-value">调用 {formatNumber(model.totalCalls)} 次</span>
-                                <span className="model-cost-percent">统计中</span>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="model-cost-info">
-                            <div className="model-cost-bar-container">
-                              <div className="model-cost-bar">
-                                <div
-                                  className="model-cost-bar-fill empty-bar"
-                                  style={{ width: '0%' }}
-                                ></div>
-                              </div>
-                              <div className="model-cost-text">
-                                <span className="model-cost-value empty-text">暂无使用数据</span>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="model-item-right">
-                      <span className={`model-badge ${badge.className}`}>{model.statusText}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-          </article>
-
-          <article className="panel-card status-panel">
-            <div className="panel-header">
-              <h3 className="panel-title">存储使用状态</h3>
-            </div>
-
-            {storageStatus ? (
-              <div className="storage-panel-body">
-                <div className="storage-summary">
-                  <div className="storage-summary-row">
-                    <span>系统总容量</span>
-                    <strong>{formatBytes(storageStatus.totalSpace)}</strong>
-                  </div>
-                  <div className="storage-summary-row">
-                    <span>已用容量</span>
-                    <strong className="used">
-                      {formatBytes(storageStatus.usedSpace)} ({storagePercent < 0.01 ? '<0.01' : storagePercent.toFixed(2)}%)
-                    </strong>
-                  </div>
-                  <div className="storage-summary-row">
-                    <span>剩余容量</span>
-                    <strong className="free">
-                      {formatBytes(storageStatus.availableSpace)} ({(() => { const r = 100 - storagePercent; return r > 99.99 ? '>99.99' : r.toFixed(2); })()}%)
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="storage-progress">
-                  <div className="storage-progress-bar" style={{ width: `${storagePercent}%` }}></div>
-                </div>
-
-                <div className="storage-breakdown">
-                  {storageBreakdown.map((detail, index) => {
-                    const tone = getStorageTone(index);
-                    const percent = storageStatus.usedSpace
-                      ? (detail.size / storageStatus.usedSpace) * 100
-                      : 0;
-
-                    return (
-                      <div className="storage-item" key={`${detail.label}-${index}`}>
-                        <div className="storage-item-left">
-                          <span className={`storage-item-dot ${tone}`}></span>
-                          <span className="storage-item-label">
-                            {detail.label}
-                            {detail.count > 0 ? ` (${detail.count})` : ''}
-                          </span>
-                        </div>
-                        <div className="storage-item-right">
-                          <span className="storage-item-value">{formatBytes(detail.size)}</span>
-                          <div className="storage-item-bar">
-                            <div
-                              className={`storage-item-bar-fill ${tone}`}
-                              style={{ width: `${Math.min(percent, 100)}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="dashboard-loading">
-                <div className="loading-spinner"></div>
-                <p>加载中...</p>
-              </div>
-            )}
-          </article>
-        </div>
-      </section>
+      <StatusSection
+        modelTimeFilter={modelTimeFilter}
+        showModelDateRange={showModelDateRange}
+        modelDateRange={modelDateRange}
+        modelStatus={modelStatus}
+        maxModelUsage={maxModelUsage}
+        storageStatus={storageStatus}
+        storagePercent={storagePercent}
+        storageBreakdown={storageBreakdown}
+        parseDateValue={parseDateValue}
+        formatDateValue={formatDateValue}
+        setModelTimeFilter={setModelTimeFilter}
+        setShowModelDateRange={setShowModelDateRange}
+        setModelDateRange={setModelDateRange}
+        fetchModelStatus={fetchModelStatus}
+        getStatusBadge={getStatusBadge}
+        calculateCostPercentage={calculateCostPercentage}
+        resolveUsageUnit={resolveUsageUnit}
+        formatUsageValue={formatUsageValue}
+        getUsageLabel={getUsageLabel}
+        formatCurrency={formatCurrency}
+        formatNumber={formatNumber}
+        formatBytes={formatBytes}
+        getStorageTone={getStorageTone}
+      />
     </div>
   );
 }

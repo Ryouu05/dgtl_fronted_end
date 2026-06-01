@@ -8,6 +8,7 @@ import type {
   DigitalHumanDto,
   DigitalHumanFigureOption,
   DigitalHumanFormState,
+  DigitalHumanKnowledgeConfig,
   DigitalHumanKnowledgeOption,
   DigitalHumanListItem,
   DigitalHumanResourceOption,

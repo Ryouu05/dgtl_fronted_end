@@ -9,7 +9,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import LibraryForm from '@/components/ResourceLibrary/LibraryForm';
 import type { BaseLibrary } from '@/types/resourceLibrary';
 import { LibraryType } from '@/types/resourceLibrary';
-import { GetLibrary } from '@/api/resourceLibrary';
+import { GetLibrary } from '@/services/api/resourceLibrary';
 import { isAdmin } from '@/utils/auth';
 import { useToast } from '@/hooks/useToast';
 import './Edit.scss';

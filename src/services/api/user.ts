@@ -99,6 +99,9 @@ export const UploadUserAvatar = (data: FormData) =>
 export const RemoveUser = (data: { id: string }) =>
   post('/UserInfo/remove', data);
 
+export const CancelCurrentUserAccount = (data: { id: string }) =>
+  post('/UserInfo/cancel', data);
+
 export const ToggleUserStatus = (data: { id: string; status: number }) =>
   post('/UserInfo/toggleStatus', data);
 

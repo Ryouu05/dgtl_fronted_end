@@ -117,7 +117,12 @@ export default function DocPreview({ file, onClose }: DocPreviewProps) {
             <pre className="preview-text">{previewState.content || '文档内容为空'}</pre>
           )}
           {previewState.kind === 'office' && (
-            <iframe className="preview-frame" src={previewState.url} title={file.name} />
+            <iframe 
+              className="preview-frame" 
+              src={previewState.url} 
+              title={file.name}
+              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+            />
           )}
         </div>
 

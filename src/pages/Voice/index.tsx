@@ -32,7 +32,7 @@ export default function VoiceList() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(14);
+  const [pageSize] = useState(15);
   const [total, setTotal] = useState(0);
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState<VoiceModalState | null>(null);

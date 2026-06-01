@@ -4,7 +4,7 @@ import {
   CheckCanCreateFigure,
   CheckStorageSpace,
   GetUserQuotaUsage,
-} from '@/api/quota';
+} from '@/services/api/quota';
 import { useToast } from '@/hooks/useToast';
 import { isAdmin } from '@/utils/auth';
 
@@ -63,7 +63,7 @@ export const useQuotaCheck = () => {
       if (res?.code === 200) {
         const result = res.result || res;
         if (result.canProceed === false) {
-          const message = customMessage || result.message || '已达到额度限制，无法继续操作';
+          const message = customMessage || result.message || '当前额度不足，无法继续操作';
           if (showAlert) {
             show(message, { type: 'warning' });
           }
@@ -73,14 +73,14 @@ export const useQuotaCheck = () => {
         return true;
       }
 
-      const message = customMessage || res?.message || '额度检查失败，请稍后重试';
+      const message = customMessage || res?.message || '额度校验失败';
       if (showAlert) {
         show(message, { type: 'error' });
       }
       return false;
     } catch (error) {
       console.error('Quota check failed:', error);
-      const message = customMessage || '额度检查异常，请稍后重试';
+      const message = customMessage || '额度校验失败';
       if (showAlert) {
         show(message, { type: 'error' });
       }
@@ -98,7 +98,7 @@ export const useQuotaCheck = () => {
       {
         ...options,
         customMessage: options?.customMessage ||
-          '您已达到形象生成次数限制，无法继续创建新的数字人形象。\n\n建议：\n1. 升级套餐可获得更多形象生成次数\n2. 联系管理员申请额外额度',
+          '当前数字人创建额度不足，无法继续操作。\n\n建议：\n1. 删除不再使用的资源\n2. 联系管理员提升额度',
       },
     );
   }, [checkQuota]);
@@ -109,7 +109,7 @@ export const useQuotaCheck = () => {
       {
         ...options,
         customMessage: options?.customMessage ||
-          '您已达到声音克隆次数限制，无法继续克隆新声音。\n\n建议：\n1. 升级套餐可获得更多声音克隆次数\n2. 联系管理员申请额外额度',
+          '当前声音克隆额度不足，无法继续操作。\n\n建议：\n1. 删除不再使用的资源\n2. 联系管理员提升额度',
       },
     );
   }, [checkQuota]);
@@ -123,7 +123,7 @@ export const useQuotaCheck = () => {
       {
         ...options,
         customMessage: options?.customMessage ||
-          `存储空间不足（需要 ${requiredMB.toFixed(1)} MB）。\n\n建议：\n1. 清理不需要的文件释放空间\n2. 升级套餐可获得更大存储空间\n3. 联系管理员申请额外额度`,
+          `当前存储空间不足，至少需要 ${requiredMB.toFixed(1)} MB。\n\n建议：\n1. 清理不再使用的资源文件\n2. 联系管理员扩容`,
       },
     );
   }, [checkQuota]);

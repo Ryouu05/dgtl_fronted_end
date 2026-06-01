@@ -2,24 +2,27 @@
 .sidebar {
   width: 260px;
   height: 100vh;
-  background-color: var(--color-bg-secondary);
+  background: linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg-primary) 100%);
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
+  flex-shrink: 0;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
 
   // Logo区域
   &-logo {
     height: 64px;
     padding: 0 var(--spacing-lg);
     border-bottom: 1px solid var(--color-border);
-    background-color: var(--color-bg-secondary);
+    background: linear-gradient(135deg, rgba(96, 93, 255, 0.05) 0%, transparent 100%);
     position: sticky;
     top: 0;
     z-index: 10;
     display: flex;
     align-items: center;
+    backdrop-filter: blur(10px);
   }
 
   // Logo内容区域
@@ -97,23 +100,51 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-md);
-    padding: var(--spacing-md);
-    border-radius: var(--radius-md);
+    padding: 12px var(--spacing-md);
+    border-radius: var(--radius-lg);
     color: var(--color-text-secondary);
     text-decoration: none;
-    transition: all var(--transition-normal);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     cursor: pointer;
+    margin: 2px 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%) scaleY(0);
+      width: 3px;
+      height: 20px;
+      background: linear-gradient(180deg, var(--color-primary) 0%, rgba(96, 93, 255, 0.5) 100%);
+      border-radius: 0 3px 3px 0;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
     &:hover {
-      background-color: rgba(96, 93, 255, 0.08);
+      background: linear-gradient(90deg, rgba(96, 93, 255, 0.1) 0%, rgba(96, 93, 255, 0.05) 100%);
       color: var(--color-text-primary);
+      transform: translateX(4px);
+
+      .menu-icon {
+        color: var(--color-primary);
+        transform: scale(1.1);
+      }
     }
 
     &.active {
-      background-color: var(--color-primary-light);
+      background: linear-gradient(90deg, rgba(96, 93, 255, 0.15) 0%, rgba(96, 93, 255, 0.05) 100%);
       color: var(--color-primary);
       font-weight: 500;
+
+      &::before {
+        transform: translateY(-50%) scaleY(1);
+      }
+
+      .menu-icon {
+        color: var(--color-primary);
+      }
     }
   }
 
@@ -122,6 +153,8 @@
     text-align: center;
     font-size: 16px;
     flex-shrink: 0;
+    transition: all 0.25s ease;
+    color: var(--color-text-tertiary);
   }
 
   .menu-label {
@@ -219,3 +252,4 @@
     }
   }
 }
+

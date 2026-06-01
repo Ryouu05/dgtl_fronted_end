@@ -39,7 +39,16 @@ const pickArray = (source: unknown): unknown[] => {
   }
 
   const record = asRecord(source);
-  const candidates = [record.records, record.list, record.content, record.data];
+  const candidates = [
+    record.records,
+    record.Records,
+    record.list,
+    record.List,
+    record.content,
+    record.Content,
+    record.data,
+    record.Data,
+  ];
   return (candidates.find(Array.isArray) as unknown[] | undefined) ?? [];
 };
 
@@ -88,11 +97,10 @@ const normalizeListResult = (
   response: BackgroundEnvelope<unknown>,
 ): BackgroundEnvelope<BackgroundListDto> => {
   const sourceResult = response?.result ?? response?.data;
-  const resultRecord = asRecord(sourceResult);
   const records = pickArray(sourceResult).map((item) => mapBackgroundDto(item));
-  const totalValue = Number(resultRecord.total ?? records.length);
-  const pageValue = Number(resultRecord.page ?? 1);
-  const pageSizeValue = Number(resultRecord.pageSize ?? 10);
+  const totalValue = pickNumber(sourceResult, ['total', 'Total', 'totalCount', 'TotalCount'], records.length);
+  const pageValue = pickNumber(sourceResult, ['page', 'Page', 'pageNum', 'PageNum', 'current', 'Current'], 1);
+  const pageSizeValue = pickNumber(sourceResult, ['pageSize', 'PageSize', 'size', 'Size'], 10);
 
   const result: BackgroundListDto = {
     records,

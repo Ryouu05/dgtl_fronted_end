@@ -23,7 +23,7 @@ import {
   GetLibraryList,
   ToggleLibraryStatus,
   DeleteLibrary
-} from '@/api/resourceLibrary';
+} from '@/services/api/resourceLibrary';
 import EmptyState from '@/components/EmptyState';
 import { getFullImageUrl } from '@/utils/image';
 import { getDocFileIconPath } from '@/utils/fileIcon';

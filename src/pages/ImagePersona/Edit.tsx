@@ -373,7 +373,7 @@ export default function FigureEdit() {
 
     setUploadingImage(true);
     try {
-      const imageUrl = await replaceFigureImage(id, file, false);
+      const imageUrl = await replaceFigureImage(id, file);
       setFigureData((prev) => (prev ? { ...prev, previewUrl: imageUrl } : prev));
 
       if (figureData?.createType === CREATE_TYPE.AI && aiPollingTimerRef.current !== null) {

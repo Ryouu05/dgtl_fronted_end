@@ -6,7 +6,6 @@ import FileUpload from '@/components/FileUpload';
 import type { FileInfo } from '@/components/FileUpload';
 import { useToast } from '@/hooks/useToast';
 import { getFullImageUrl } from '@/utils/image';
-import { buildKkFileViewPreviewUrl } from '@/utils/kkFileView';
 import type { DocFile, DocFileConfig, VideoFile, VideoFileConfig } from '@/types/resourceLibrary';
 import { LibraryStatus, LibraryType, VideoDriveMode } from '@/types/resourceLibrary';
 import {
@@ -18,7 +17,7 @@ import {
   UpdateVideoFile,
   UploadDocFile,
   UploadVideoFile
-} from '@/api/resourceLibrary';
+} from '@/services/api/resourceLibrary';
 import DriveModeSelect from './DriveModeSelect';
 import DocPreview from './DocPreview';
 import FileCard from './FileCard';
@@ -46,7 +45,6 @@ const allowedDocExts = ['.pdf', '.doc', '.docx', '.txt', '.xls', '.xlsx'];
 const allowedDocAccept =
   '.pdf,.doc,.docx,.txt,.xls,.xlsx,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const inlinePreviewDocExts = ['pdf', 'txt', 'md', 'doc', 'docx', 'xlsx', 'xls'];
-const kkFileViewDocExts: string[] = [];
 
 function getConfigFromFile(file: VideoFile | DocFile): ConfigState {
   const rawConfig = (file as VideoFile).config || (file as DocFile).config;
@@ -343,31 +341,8 @@ export default function FileManager({
     const ext = getFileExtension(file);
 
     if (ext && !inlinePreviewDocExts.includes(ext)) {
-      show(`${ext.toUpperCase()} 格式暂不支持在线预览，已转为下载`, { type: 'info' });
+      show(`${ext.toUpperCase()} ????????????????????????`, { type: 'info' });
       handleDownload(file);
-      return;
-    }
-
-    setShowPreviewModal(true);
-    return;
-
-    if (kkFileViewDocExts.includes(ext)) {
-      const fileUrl = getFullImageUrl(file.fileUrl);
-      const kkPreviewUrl = buildKkFileViewPreviewUrl(
-        fileUrl,
-        file.originalName || file.name || '',
-      );
-      if (!kkPreviewUrl) {
-        show('未找到可预览链接', { type: 'error' });
-        return;
-      }
-
-      const opened = window.open(kkPreviewUrl, '_blank', 'noopener,noreferrer');
-      if (opened) {
-        return;
-      }
-
-      window.location.href = kkPreviewUrl;
       return;
     }
 
